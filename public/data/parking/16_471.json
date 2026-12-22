@@ -1,0 +1,23 @@
+[
+{"id":"n12361054789","at":[4.24631,117.89376],"edited":"2024-11-21","near":"LA Hotel","area":"Fajar"},
+{"id":"w1285919064","at":[4.2441,117.89087],"type":"surface","operator":"Tawau Carparks Sdn Bhd","edited":"2024-05-23","near":"Sabindo Plaza","area":"Fajar"},
+{"id":"w1285919066","at":[4.24171,117.88591],"type":"surface","edited":"2024-05-23","near":"Taman Traulsen","area":"Tawau"},
+{"id":"w1285919093","at":[4.24219,117.89027],"edited":"2024-05-23","near":"Tawau State Library","area":"Fajar"},
+{"id":"w1285919094","at":[4.24265,117.89211],"access":"permit","edited":"2024-05-23","near":"Sabindo Plaza","area":"Fajar"},
+{"id":"w1285919095","at":[4.24234,117.89178],"edited":"2024-05-23","near":"Tawau State Library","area":"Fajar"},
+{"id":"w1285919099","at":[4.24294,117.89304],"edited":"2024-05-23","near":"Sabindo Plaza","area":"Fajar"},
+{"id":"w1287100809","at":[4.24959,117.88162],"edited":"2024-05-27","near":"Hospital Tawau","area":"Tawau"},
+{"id":"w1288165011","at":[4.24406,117.89468],"edited":"2024-05-30","near":"Taman Persisiran Tawau","area":"Fajar"},
+{"id":"w1288165012","at":[4.24254,117.89425],"edited":"2024-05-30","near":"Taman Persisiran Tawau","area":"Fajar"},
+{"id":"w1288165033","at":[4.24827,117.8907],"edited":"2024-05-30","near":"Taman Poket Fajar","area":"Fajar"},
+{"id":"w1288165034","at":[4.24706,117.89043],"edited":"2024-05-30","near":"Taman Poket Fajar","area":"Fajar"},
+{"id":"w1288165041","at":[4.24709,117.8895],"edited":"2024-05-30","near":"King Park Hotel","area":"Fajar"},
+{"id":"w1289511010","at":[4.24256,117.88404],"edited":"2024-06-19","near":"Pasar Ikan Tawau","area":"Tawau"},
+{"id":"w1289654844","at":[4.24503,117.88051],"edited":"2024-06-05","near":"Astana Hotel","area":"Tawau"},
+{"id":"w1289654845","at":[4.24466,117.88091],"edited":"2024-06-05","near":"Astana Hotel","area":"Tawau"},
+{"id":"w1289753738","at":[4.24301,117.88599],"edited":"2024-06-05","near":"Pasar Tanjung Tawau","area":"Tawau"},
+{"id":"w1290084133","at":[4.24636,117.8833],"type":"street_side","edited":"2024-06-06","near":"OYO 89568 Mangrove Hotel Tawau","area":"Tawau"},
+{"id":"w1290084134","at":[4.24572,117.88319],"type":"street_side","edited":"2024-06-06","near":"Terminal Bas Tawau (Jalan Stephen Tan)","area":"Tawau"},
+{"id":"w1290084135","at":[4.24689,117.88262],"edited":"2024-06-06","near":"Hotel Emas","area":"Tawau"},
+{"id":"w1296345495","at":[4.24589,117.88712],"edited":"2024-06-26","near":"Marco Polo Hotel","area":"Fajar"}
+]

@@ -1,0 +1,18 @@
+[
+{"id":"n13122924314","at":[6.01589,116.59292],"name":"Desa Dairy Farm","edited":"2025-09-06","near":"Desa Dairy Farm"},
+{"id":"n13122924315","at":[6.01608,116.59283],"name":"Desa Dairy Farm","edited":"2025-09-06","near":"Desa Dairy Farm"},
+{"id":"n1698439844","at":[6.0046,116.53832],"access":"yes","edited":"2024-03-19","area":"Tinompok"},
+{"id":"n4343801687","at":[6.00298,116.52843],"access":"yes","edited":"2024-03-19","near":"Puncak Borneo Resort","area":"Tinompok"},
+{"id":"n915898714","at":[6.00918,116.54245],"type":"surface","fee":"no","access":"customers","edited":"2026-07-24","near":"Kinabalu Lodge","area":"Tinompok"},
+{"id":"n915899393","at":[6.01045,116.54039],"type":"surface","fee":"no","access":"yes","edited":"2026-07-24","area":"Tinompok"},
+{"id":"w1301924444","at":[6.04595,116.70381],"type":"surface","edited":"2025-08-20","near":"Sutera Sanctuary Lodge","area":"Poring"},
+{"id":"w1427288622","at":[6.0165,116.59244],"name":"Desa Dairy Farm","edited":"2025-09-06","near":"Desa Dairy Farm"},
+{"id":"w1427288626","at":[6.01071,116.59405],"edited":"2025-09-05","area":"Kauluan"},
+{"id":"w1427288632","at":[6.00977,116.59407],"edited":"2025-09-05","area":"Kauluan"},
+{"id":"w1427468555","at":[6.01704,116.59145],"name":"Desa Dairy Farm","edited":"2025-09-06","near":"Desa Dairy Farm"},
+{"id":"w154216638","at":[6.00466,116.54206],"type":"surface","access":"yes","edited":"2024-03-19","area":"Tinompok"},
+{"id":"w154216702","at":[6.0052,116.54222],"type":"surface","edited":"2017-01-31","area":"Tinompok"},
+{"id":"w154216721","at":[6.00576,116.54279],"type":"surface","fee":"no","access":"customers","edited":"2026-07-24","area":"Tinompok"},
+{"id":"w530982350","at":[6.04544,116.70366],"edited":"2017-10-08","near":"Sutera Sanctuary Lodge","area":"Poring"},
+{"id":"w530982351","at":[6.04629,116.7039],"edited":"2017-10-08","near":"Sutera Sanctuary Lodge","area":"Poring"}
+]

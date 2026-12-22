@@ -1,0 +1,23 @@
+[
+{"id":"n12520347775","at":[2.45506,101.85783],"edited":"2025-01-21","near":"Dataran Sri Kemang Recreation Park","area":"Batu 8"},
+{"id":"n1574851411","at":[2.4452,101.85482],"edited":"2012-12-19","near":"Klana Beach Resort","area":"Batu 8"},
+{"id":"n417965583","at":[2.45746,101.85647],"edited":"2017-05-12","near":"Seri Kemang Recreation park","area":"Teluk Kemang"},
+{"id":"n4849149831","at":[2.44359,101.85617],"name":"Lot Parkir Pantai Sri Purnama","type":"surface","edited":"2017-05-12","near":"Klana Beach Resort","area":"Batu 8"},
+{"id":"w1073696320","at":[2.41275,101.85538],"edited":"2022-06-27","near":"Villea Port Dickson","area":"Batu 10"},
+{"id":"w1262211557","at":[2.41483,101.85842],"edited":"2024-03-13","area":"Batu 10"},
+{"id":"w1301259675","at":[2.41408,101.94261],"edited":"2024-07-14","area":"Taman Bukit Cendana"},
+{"id":"w1353711030","at":[2.44537,101.85483],"type":"surface","fee":"yes","edited":"2025-01-23","near":"Klana Beach Resort","area":"Batu 8"},
+{"id":"w1421367894","at":[2.41329,101.85643],"access":"customers","edited":"2025-08-10","near":"Villea Port Dickson","area":"Batu 10"},
+{"id":"w1595422235","at":[2.47408,101.85901],"edited":"2026-12-18","near":"Kolej Jururawat Masyarakat Port Dickson","area":"Taman Melati"},
+{"id":"w1595422261","at":[2.47501,101.8556],"type":"multi-storey","edited":"2026-12-18","near":"Kolej Jururawat Masyarakat Port Dickson","area":"Taman Melati"},
+{"id":"w492683541","at":[2.47872,101.85666],"edited":"2017-05-11","near":"Hospital Port Dickson","area":"Taman Melati"},
+{"id":"w493370719","at":[2.49182,101.84118],"name":"Bus Parking Lot","edited":"2017-05-14","near":"Cahaya Negeri Beach Park","area":"Bandar Tentera"},
+{"id":"w493383153","at":[2.49528,101.84396],"edited":"2017-05-14","area":"Bandar Tentera"},
+{"id":"w493383172","at":[2.49648,101.8472],"edited":"2026-12-18","near":"Port Dickson Army Musuem","area":"Bandar Tentera"},
+{"id":"w493573955","at":[2.49648,101.8397],"edited":"2017-05-15","area":"Taman Eastern"},
+{"id":"w638686440","at":[2.41851,101.89629],"edited":"2018-10-28","near":"The Academy","area":"Teluk Pelanduk"},
+{"id":"w888560714","at":[2.47482,101.85722],"edited":"2020-12-26","near":"Kolej Jururawat Masyarakat Port Dickson","area":"Taman Melati"},
+{"id":"w904964612","at":[2.45062,101.87442],"edited":"2021-02-08","area":"Taman Intan Perdana"},
+{"id":"w921544567","at":[2.48247,101.84844],"edited":"2021-03-24","near":"The Grand Beach Resort","area":"Bandar Sunggala"},
+{"id":"w964089871","at":[2.41267,101.85608],"type":"surface","capacity":32,"edited":"2025-05-23","near":"Villea Port Dickson","area":"Batu 10"}
+]

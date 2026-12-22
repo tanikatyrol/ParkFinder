@@ -19,7 +19,7 @@ import { useToast } from "../ui/Toast";
 type Confirm = "sign-out" | "clear" | null;
 
 export function SettingsView() {
-  const { account, ready, sync, pendingCount, syncNow, signOut, clearRecords, sessions } = useParking();
+  const { account, ready, sync, pendingCount, syncNow, signOut, clearRecords, sessions, favourites } = useParking();
   const toast = useToast();
   const router = useRouter();
   const now = useNow();
@@ -41,7 +41,7 @@ export function SettingsView() {
 
   const header = (
     <header className="px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-3">
-      <h1 className="text-3xl font-bold tracking-tight text-navy-900">Settings</h1>
+      <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
     </header>
   );
 
@@ -60,7 +60,7 @@ export function SettingsView() {
           <Card>
             <CardTitle icon={UserRound}>Account</CardTitle>
             <p className="font-semibold wrap-break-word">{account.email ?? "Signed in"}</p>
-            <p className="mt-1 text-sm text-muted">
+            <p className="mt-1 text-sm text-text-secondary">
               {sync?.status === "syncing"
                 ? "Syncing…"
                 : sync?.status === "offline"
@@ -86,11 +86,16 @@ export function SettingsView() {
         ) : (
           <Card>
             <CardTitle icon={Database}>Your records</CardTitle>
-            <p className="text-muted">
-              Saved on this phone only. Sign-in and cloud backup turn on once Supabase is connected — the README
-              explains how.
+            <p className="text-text-secondary">
+              Your parking records and saved car parks are kept on this phone only. Clearing your browser&apos;s data
+              deletes them.
             </p>
-            <Button variant="danger" className="mt-4 w-full" onClick={() => setConfirm("clear")} disabled={!sessions.length}>
+            <Button
+              variant="danger"
+              className="mt-4 w-full"
+              onClick={() => setConfirm("clear")}
+              disabled={!sessions.length && !favourites.length}
+            >
               <Trash2 aria-hidden className="size-4.5" />
               Delete all records
             </Button>
@@ -102,7 +107,7 @@ export function SettingsView() {
 
         <Card>
           <CardTitle icon={CircleHelp}>How ParkFinder works</CardTitle>
-          <p className="text-muted">See the short introduction again.</p>
+          <p className="text-text-secondary">See the short introduction again.</p>
           <Button variant="soft" className="mt-4 w-full" onClick={replayIntro}>
             Show introduction
           </Button>
@@ -110,13 +115,14 @@ export function SettingsView() {
 
         <Card>
           <CardTitle icon={ShieldCheck}>Privacy</CardTitle>
-          <ul className="list-disc space-y-1.5 pl-5 text-muted">
-            <li>Your location is only read when you save a spot.</li>
+          <ul className="list-disc space-y-1.5 pl-5 text-text-secondary">
+            <li>Your location is only read to save a spot, find car parks near you, or show how far you are from your car.</li>
+            <li>Searching happens on your phone. Map pictures come from OpenStreetMap, which sees the area shown.</li>
             <li>Photos are resized and stripped of hidden camera data before saving.</li>
             {account.status === "signed-in" && <li>Only your account can see your records and photos.</li>}
           </ul>
         </Card>
-        <p className="pb-2 text-center text-xs text-muted">ParkFinder · version {process.env.NEXT_PUBLIC_BUILD_ID}</p>
+        <p className="pb-2 text-center text-xs text-text-secondary">ParkFinder · version {process.env.NEXT_PUBLIC_BUILD_ID}</p>
       </div>
 
       <ConfirmSheet
@@ -125,7 +131,7 @@ export function SettingsView() {
         message={
           pendingCount > 0
             ? `${pendingCount} change(s) haven't been uploaded yet. If they can't upload now, they stay on this phone until you sign in again.`
-            : "Your records stay safe in your account. They're removed from this device."
+            : "Your records stay safe in your account. They're removed from this device, along with saved car parks."
         }
         confirmLabel="Sign out"
         busy={busy}
@@ -140,7 +146,7 @@ export function SettingsView() {
       <ConfirmSheet
         open={confirm === "clear"}
         title="Delete all records?"
-        message="Every parking record on this device will be removed."
+        message="Every parking record and saved car park on this device will be removed."
         confirmLabel="Delete everything"
         busy={busy}
         onClose={() => setConfirm(null)}
@@ -157,7 +163,7 @@ function NotificationCard() {
   return (
     <Card>
       <CardTitle icon={Bell}>Reminder alerts</CardTitle>
-      <p className="text-muted">
+      <p className="text-text-secondary">
         {state === "granted"
           ? "Alerts are on. They show while ParkFinder is open or in the background."
           : state === "denied"
@@ -203,16 +209,16 @@ function InstallCard() {
     <Card>
       <CardTitle icon={Smartphone}>Install on your phone</CardTitle>
       {platform === "installed" ? (
-        <p className="text-muted">ParkFinder is installed. Open it from your home screen.</p>
+        <p className="text-text-secondary">ParkFinder is installed. Open it from your home screen.</p>
       ) : canPrompt ? (
         <>
-          <p className="text-muted">Get a home screen icon that opens full screen, even with weak signal.</p>
-          <Button className="mt-4 w-full" onClick={() => void install()}>
+          <p className="text-text-secondary">Get a home screen icon that opens full screen, even with weak signal.</p>
+          <Button variant="soft" className="mt-4 w-full" onClick={() => void install()}>
             Install ParkFinder
           </Button>
         </>
       ) : platform === "ios" ? (
-        <ol className="list-decimal space-y-1.5 pl-5 text-muted">
+        <ol className="list-decimal space-y-1.5 pl-5 text-text-secondary">
           <li>Open this page in Safari.</li>
           <li>
             Tap the <b>Share</b> button.
@@ -222,7 +228,7 @@ function InstallCard() {
           </li>
         </ol>
       ) : (
-        <p className="text-muted">
+        <p className="text-text-secondary">
           Open your browser menu <EllipsisVertical aria-label="(three dots)" className="inline size-4" /> and choose{" "}
           <b>Install app</b> or <b>Add to Home screen</b>.
         </p>

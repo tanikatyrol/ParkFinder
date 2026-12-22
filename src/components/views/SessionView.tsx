@@ -18,6 +18,7 @@ export function SessionView() {
 
   return (
     <Screen
+      width={session ? "wide" : "narrow"}
       header={
         <TopBar title="Parking record" backHref="/history" action={session && <ShareButton session={session} />} />
       }

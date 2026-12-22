@@ -1,12 +1,11 @@
 "use client";
 
 import { Camera, ImageOff, Images, LoaderCircle, X } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef } from "react";
 import { usePhotoBlob } from "@/hooks/usePhotoBlob";
+import type { DraftPhoto } from "@/hooks/usePhotoDrafts";
 import { MAX_PHOTOS_PER_SESSION } from "@/lib/config";
-import { compressImage } from "@/lib/image";
 import type { ParkingPhoto } from "@/lib/types";
-import { useToast } from "../ui/Toast";
 
 /** Shows an on-device image; the temporary URL is released with the element. */
 export function BlobImage({ blob, alt, className }: { blob: Blob; alt: string; className?: string }) {
@@ -19,7 +18,8 @@ export function BlobImage({ blob, alt, className }: { blob: Blob; alt: string; c
     },
     [blob],
   );
-  return <img ref={attach} alt={alt} className={className} />;
+  // Lazy and async: long lists only decode what's on screen, off the main thread.
+  return <img ref={attach} alt={alt} className={className} loading="lazy" decoding="async" />;
 }
 
 export function StoredPhoto({
@@ -36,7 +36,7 @@ export function StoredPhoto({
   const { blob, loading } = usePhotoBlob(sessionId, photo);
   if (blob) return <BlobImage blob={blob} alt={alt} className={`object-cover ${className}`} />;
   return (
-    <div className={`grid place-items-center bg-navy-50 text-navy-300 ${className}`}>
+    <div className={`grid place-items-center bg-elevated text-text-muted ${className}`}>
       {loading ? (
         <LoaderCircle aria-label="Loading photo" className="size-6 animate-spin" />
       ) : (
@@ -46,16 +46,12 @@ export function StoredPhoto({
   );
 }
 
-export interface DraftPhoto {
-  key: string;
-  blob: Blob;
-}
-
 /** "Take photo" opens the camera; "From gallery" allows several at once. */
 export function PhotoPicker({
   existing = [],
   sessionId,
   drafts,
+  processing,
   onAdd,
   onRemoveDraft,
   onRemoveExisting,
@@ -63,47 +59,26 @@ export function PhotoPicker({
   existing?: ParkingPhoto[];
   sessionId?: string;
   drafts: DraftPhoto[];
-  onAdd: (photos: DraftPhoto[]) => void;
+  /** How many chosen photos are still being shrunk. */
+  processing: number;
+  onAdd: (files: File[]) => void;
   onRemoveDraft: (key: string) => void;
   onRemoveExisting?: (photoId: string) => void;
 }) {
-  const toast = useToast();
   const camera = useRef<HTMLInputElement>(null);
   const gallery = useRef<HTMLInputElement>(null);
-  const [processing, setProcessing] = useState(0);
-  const counter = useRef(0);
   const count = existing.length + drafts.length;
-  const full = count >= MAX_PHOTOS_PER_SESSION;
+  const full = count + processing >= MAX_PHOTOS_PER_SESSION;
 
-  const mounted = useRef(true);
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-    };
-  }, []);
-
-  async function handleFiles(input: HTMLInputElement) {
+  function handleFiles(input: HTMLInputElement) {
     const files = [...(input.files ?? [])];
     input.value = ""; // allow choosing the same file again
-    if (!files.length) return;
-    const room = MAX_PHOTOS_PER_SESSION - count;
-    if (files.length > room) toast(`You can attach up to ${MAX_PHOTOS_PER_SESSION} photos.`, "info");
-    const selected = files.slice(0, room);
-    setProcessing((n) => n + selected.length);
-    for (const file of selected) {
-      try {
-        const blob = await compressImage(file);
-        if (mounted.current) onAdd([{ key: `draft-${Date.now()}-${counter.current++}`, blob }]);
-      } catch (error) {
-        toast(error instanceof Error ? error.message : "Couldn't add that photo.", "error");
-      } finally {
-        setProcessing((n) => n - 1);
-      }
-    }
+    if (files.length) onAdd(files);
   }
 
-  const tile = "relative aspect-square overflow-hidden rounded-2xl bg-navy-50";
+  const pickClass =
+    "flex min-h-16 items-center justify-center gap-2 rounded-2xl bg-elevated font-semibold ring-1 transition not-disabled:active:scale-[0.98] disabled:text-text-muted disabled:ring-border-subtle [&_svg]:text-primary disabled:[&_svg]:text-text-muted";
+  const tile = "relative aspect-square overflow-hidden rounded-2xl bg-elevated";
 
   return (
     <div>
@@ -116,7 +91,7 @@ export function PhotoPicker({
         tabIndex={-1}
         aria-hidden
         data-testid="camera-input"
-        onChange={(event) => void handleFiles(event.currentTarget)}
+        onChange={(event) => handleFiles(event.currentTarget)}
       />
       <input
         ref={gallery}
@@ -127,25 +102,25 @@ export function PhotoPicker({
         tabIndex={-1}
         aria-hidden
         data-testid="gallery-input"
-        onChange={(event) => void handleFiles(event.currentTarget)}
+        onChange={(event) => handleFiles(event.currentTarget)}
       />
       <div className="grid grid-cols-2 gap-3">
         <button
           type="button"
           disabled={full}
           onClick={() => camera.current?.click()}
-          className="flex min-h-24 flex-col items-center justify-center gap-1.5 rounded-2xl bg-navy-900 font-semibold text-white transition active:scale-[0.98] disabled:opacity-40"
+          className={`${pickClass} ring-primary/60 not-disabled:hover:ring-primary`}
         >
-          <Camera aria-hidden className="size-7" />
+          <Camera aria-hidden className="size-6" />
           Take photo
         </button>
         <button
           type="button"
           disabled={full}
           onClick={() => gallery.current?.click()}
-          className="flex min-h-24 flex-col items-center justify-center gap-1.5 rounded-2xl bg-accent-50 font-semibold text-accent-600 transition active:scale-[0.98] disabled:opacity-40"
+          className={`${pickClass} ring-border not-disabled:hover:ring-primary/60`}
         >
-          <Images aria-hidden className="size-7" />
+          <Images aria-hidden className="size-6" />
           From gallery
         </button>
       </div>
@@ -167,7 +142,7 @@ export function PhotoPicker({
           ))}
           {processing > 0 && (
             <li className={`${tile} grid place-items-center`}>
-              <LoaderCircle aria-label="Processing photo" className="size-6 animate-spin text-accent" />
+              <LoaderCircle aria-label="Processing photo" className="size-6 animate-spin text-primary" />
             </li>
           )}
         </ul>
@@ -182,9 +157,11 @@ function RemoveButton({ onClick }: { onClick: () => void }) {
       type="button"
       onClick={onClick}
       aria-label="Remove photo"
-      className="absolute top-1.5 right-1.5 grid size-8 place-items-center rounded-full bg-navy-900/80 text-white backdrop-blur"
+      className="absolute top-0 right-0 grid size-11 place-items-center"
     >
-      <X aria-hidden className="size-4.5" />
+      <span className="grid size-8 place-items-center rounded-full bg-black/75 text-white backdrop-blur">
+        <X aria-hidden className="size-4.5" />
+      </span>
     </button>
   );
 }

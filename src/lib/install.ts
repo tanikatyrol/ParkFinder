@@ -44,6 +44,11 @@ function platform(): Platform {
   return /android/i.test(ua) ? "android" : "other";
 }
 
+const apple = () => /iphone|ipad|ipod|macintosh/i.test(navigator.userAgent);
+
+/** Apple Maps is only worth offering on Apple devices. */
+export const useAppleDevice = () => useSyncExternalStore(subscribe, apple, () => false);
+
 export function useInstall() {
   const canPrompt = useSyncExternalStore(subscribe, () => deferred !== null, () => false);
   const device = useSyncExternalStore(subscribe, platform, (): Platform => "other");

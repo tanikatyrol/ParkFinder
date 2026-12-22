@@ -55,7 +55,7 @@ export function ReminderCard({ session }: { session: ParkingSession }) {
       {remindAt && !editing ? (
         <>
           <p className="text-lg font-bold">{formatDateTime(remindAt, now)}</p>
-          <p className="mb-4 text-muted">
+          <p className="mb-4 text-text-secondary">
             {remaining > 0 ? `In ${shortDuration(remaining + 59_000)}` : "It's time to head back to your car."}
           </p>
           <div className="grid grid-cols-2 gap-2">
@@ -90,14 +90,14 @@ export function ReminderCard({ session }: { session: ParkingSession }) {
             }}
           />
           {choice.kind === "at" && (
-            <Button className="mt-3 w-full" onClick={() => void save(choice)}>
+            <Button variant="soft" className="mt-3 w-full" onClick={() => void save(choice)}>
               Set reminder
             </Button>
           )}
         </>
       )}
 
-      <p className="mt-3 text-xs text-muted">
+      <p className="mt-3 text-xs text-text-secondary">
         {notificationState() === "granted"
           ? "You'll get an alert while ParkFinder is open. Add it to your calendar to be sure."
           : "ParkFinder reminds you while it's open. For an alert when closed, use Add to calendar."}

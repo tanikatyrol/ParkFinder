@@ -32,11 +32,11 @@ export function Sheet({
       aria-labelledby={titleId}
       onClose={onClose}
       onClick={(event) => event.target === ref.current && onClose()}
-      className="mx-auto mt-auto mb-0 max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-t-4xl bg-white text-ink shadow-lift backdrop:bg-navy-900/45 backdrop:backdrop-blur-[2px] open:animate-sheet"
+      className="mx-auto mt-auto mb-0 max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-t-4xl border border-b-0 border-border bg-surface text-text shadow-overlay backdrop:bg-black/70 backdrop:backdrop-blur-sm open:animate-sheet"
     >
       {open && (
         <div className="px-6 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
-          <div aria-hidden className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-navy-100" />
+          <div aria-hidden className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-border" />
           <div className="mb-3 flex items-start justify-between gap-4">
             <h2 id={titleId} className="pt-1 text-xl font-bold tracking-tight">
               {title}
@@ -45,7 +45,7 @@ export function Sheet({
               type="button"
               onClick={onClose}
               aria-label="Close"
-              className="grid size-9 shrink-0 place-items-center rounded-full bg-canvas text-muted"
+              className="grid size-11 shrink-0 place-items-center rounded-full bg-elevated text-text-secondary transition-colors hover:text-primary"
             >
               <X aria-hidden className="size-5" />
             </button>
@@ -76,7 +76,7 @@ export function ConfirmSheet({
 }) {
   return (
     <Sheet open={open} onClose={onClose} title={title}>
-      <p className="mb-6 text-muted">{message}</p>
+      <p className="mb-6 text-text-secondary">{message}</p>
       <div className="grid gap-3">
         <Button variant="danger" size="lg" loading={busy} onClick={onConfirm}>
           {confirmLabel}

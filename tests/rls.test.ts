@@ -121,6 +121,32 @@ describe.each([
     expect((await as(ALICE, "delete from storage.objects")).affectedRows).toBe(1);
   });
 
+  it("caps how much one account can upload", async () => {
+    const upload = "insert into storage.objects (bucket_id, name) values ('parking-photos', $1)";
+    await db.query(
+      "insert into storage.objects (bucket_id, name) select 'parking-photos', $1 || '/s/' || n || '.jpg' from generate_series(1, 999) n",
+      [ALICE],
+    );
+    await as(ALICE, upload, [`${ALICE}/s/last.jpg`]);
+    await expect(as(ALICE, upload, [`${ALICE}/s/one-too-many.jpg`])).rejects.toThrow(/row-level security/);
+    await as(BOB, upload, [`${BOB}/s/fine.jpg`]); // someone else's allowance
+    await db.exec("delete from storage.objects");
+
+    // Fill the account directly; the trigger would count on every one of these rows.
+    await db.exec("alter table parking_sessions disable trigger parking_sessions_limit");
+    const { rows } = await db.query<{ id: string }>(
+      "insert into parking_sessions (user_id, floor) select $1, 'cap' from generate_series(1, 10000) returning id",
+      [BOB],
+    );
+    await db.exec("alter table parking_sessions enable trigger parking_sessions_limit");
+    await expect(as(BOB, "insert into parking_sessions (floor) values ('B1')")).rejects.toThrow(/limit of 10,000/);
+    // A retried upload of an existing record still works.
+    await as(BOB, "insert into parking_sessions (id, floor) values ($1, 'B2') on conflict (id) do update set floor = 'B2'", [
+      rows[0].id,
+    ]);
+    await db.exec("delete from parking_sessions where user_id = '" + BOB + "'");
+  });
+
   it("keeps photos private even if someone adds a broad storage policy", async () => {
     await db.exec(`
       create policy "tutorial: anyone signed in" on storage.objects

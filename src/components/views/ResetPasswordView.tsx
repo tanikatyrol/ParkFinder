@@ -38,16 +38,16 @@ export function ResetPasswordView() {
     <Screen nav={false} header={<TopBar title="New password" />}>
       <Card className="mt-2">
         {mode !== "cloud" ? (
-          <p className="text-muted">Accounts aren&apos;t set up yet, so there is no password to change.</p>
+          <p className="text-text-secondary">Accounts aren&apos;t set up yet, so there is no password to change.</p>
         ) : (
           <form onSubmit={submit} className="space-y-4">
             {error && (
-              <p role="alert" className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-800">
+              <p role="alert" className="rounded-2xl bg-error/10 px-4 py-3 text-sm text-error ring-1 ring-error/30">
                 {error}
               </p>
             )}
             <PasswordField label="New password" value={password} onChange={setPassword} autoComplete="new-password" />
-            <Button type="submit" variant="accent" size="lg" className="w-full" loading={busy}>
+            <Button type="submit" variant="primary" size="lg" className="w-full" loading={busy}>
               Save new password
             </Button>
           </form>
