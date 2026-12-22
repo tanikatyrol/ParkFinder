@@ -6,12 +6,13 @@ export default function manifest(): MetadataRoute.Manifest {
     id: "/",
     name: "ParkFinder",
     short_name: "ParkFinder",
-    description: "Find a car park, then remember where you parked: photos, floor, zone, bay and GPS.",
+    description: "Remember where you parked: photos, floor, zone, bay and GPS.",
     start_url: "/",
     scope: "/",
     display: "standalone",
-    background_color: "#0b0b0b",
-    theme_color: "#0b0b0b",
+    orientation: "portrait",
+    background_color: "#f2f4f8",
+    theme_color: "#f2f4f8",
     categories: ["navigation", "utilities", "travel"],
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
@@ -21,7 +22,6 @@ export default function manifest(): MetadataRoute.Manifest {
     shortcuts: [
       { name: "Find My Car", url: "/find", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
       { name: "Save My Parking", url: "/save", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
-      { name: "Find a car park", url: "/parking", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
     ],
   };
 }

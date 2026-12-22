@@ -142,31 +142,6 @@ create policy "Delete own parking photos" on public.parking_photos
   );
 
 -- ---------------------------------------------------------------------------
--- Limits, far above normal use, so one account can't fill the project.
--- ---------------------------------------------------------------------------
-
-create or replace function public.limit_parking_sessions()
-returns trigger
-language plpgsql
-security definer
-set search_path = ''
-as $$
-begin
-  -- Saving an existing record again (a retried upload) must still work.
-  if not exists (select 1 from public.parking_sessions s where s.id = new.id)
-     and (select count(*) from public.parking_sessions s where s.user_id = new.user_id) >= 10000 then
-    raise exception 'This account has reached its limit of 10,000 parking records.';
-  end if;
-  return new;
-end;
-$$;
-
-drop trigger if exists parking_sessions_limit on public.parking_sessions;
-create trigger parking_sessions_limit
-  before insert on public.parking_sessions
-  for each row execute function public.limit_parking_sessions();
-
--- ---------------------------------------------------------------------------
 -- Photo storage: a private bucket where each user can only access their folder.
 -- ---------------------------------------------------------------------------
 
@@ -183,22 +158,6 @@ on conflict (id) do update
       file_size_limit = excluded.file_size_limit,
       allowed_mime_types = excluded.allowed_mime_types;
 
--- How many photo files the signed-in user has, for the limit on uploads below.
-create or replace function public.parking_photo_file_count()
-returns bigint
-language sql
-stable
-security definer
-set search_path = ''
-as $$
-  select count(*) from storage.objects o
-  where o.bucket_id = 'parking-photos'
-    and (storage.foldername(o.name))[1] = (select auth.uid())::text
-$$;
-
-revoke execute on function public.parking_photo_file_count() from public, anon;
-grant execute on function public.parking_photo_file_count() to authenticated;
-
 drop policy if exists "Read own parking photo files" on storage.objects;
 create policy "Read own parking photo files" on storage.objects
   for select to authenticated
@@ -213,7 +172,6 @@ create policy "Upload own parking photo files" on storage.objects
   with check (
     bucket_id = 'parking-photos'
     and (storage.foldername(name))[1] = (select auth.uid())::text
-    and public.parking_photo_file_count() < 1000
   );
 
 drop policy if exists "Delete own parking photo files" on storage.objects;

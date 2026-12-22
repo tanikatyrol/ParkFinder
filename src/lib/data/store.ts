@@ -4,7 +4,6 @@
  * changes to and from Supabase.
  */
 import { deleteDB, openDB, type DBSchema, type IDBPDatabase } from "idb";
-import type { CarPark, Favourite } from "../carparks/types";
 import type { LocalPhoto, LocalSession, ParkingDetails, ParkingSession, SyncState } from "../types";
 import { createId } from "./ids";
 
@@ -31,17 +30,8 @@ export interface StoreOptions {
 
 export const databaseName = (userId: string) => `parkfinder:${userId}`;
 
-/**
- * Signing out: removes this account's records and photos from the phone. Saved
- * car parks aren't backed up anywhere, so they stay for the same account.
- */
-export async function removeFromDevice(userId: string) {
-  const store = new ParkingStore({ userId, syncing: true });
-  await store.forgetRecords();
-  const keep = (await store.favourites()).length > 0;
-  await store.close();
-  // Not awaited: another open tab would hold the deletion until it closes.
-  if (!keep) void deleteDB(databaseName(userId));
+export async function deleteLocalDatabase(userId: string) {
+  await deleteDB(databaseName(userId));
 }
 
 async function toStored(id: string, sessionId: string, blob: Blob): Promise<StoredBlob> {
@@ -216,75 +206,6 @@ export class ParkingStore {
       }
     }
     await tx.done;
-    this.emit();
-  }
-
-  /* ---------- saved car parks (kept on this device) ---------- */
-
-  async favourites(): Promise<Favourite[]> {
-    const row = await (await this.db).get("meta", "favourites");
-    return (row?.value as Favourite[] | undefined) ?? [];
-  }
-
-  /** Saves or removes a car park. `note` replaces your note; leave it out to keep it. */
-  async setFavourite(carPark: CarPark, saved: boolean, note?: string): Promise<void> {
-    const tx = (await this.db).transaction("meta", "readwrite");
-    const row = await tx.store.get("favourites");
-    const list = (row?.value as Favourite[] | undefined) ?? [];
-    const existing = list.find((f) => f.carPark.id === carPark.id);
-    let value = list.filter((f) => f !== existing);
-    if (saved) {
-      const entry: Favourite = { carPark, savedAt: existing?.savedAt ?? this.now().toISOString() };
-      const kept = note ?? existing?.note;
-      if (kept) entry.note = kept;
-      // Editing a note keeps the list in the same order.
-      value = existing ? list.map((f) => (f === existing ? entry : f)) : [entry, ...value];
-    }
-    await tx.store.put({ key: "favourites", value });
-    await tx.done;
-    this.emit();
-  }
-
-  /* ---------- records from before this device had an account ---------- */
-
-  /**
-   * Copies everything from `source` into this store, to be uploaded like new
-   * records. Records already here are left alone, so it's safe to run again.
-   */
-  async adopt(source: ParkingStore): Promise<number> {
-    const db = await this.db;
-    let adopted = 0;
-    for (const session of await source.list()) {
-      if (await db.get("sessions", session.id)) continue;
-      const blobs: StoredBlob[] = [];
-      for (const photo of session.photos) {
-        const blob = await source.getPhotoBlob(photo.id);
-        if (blob) blobs.push(await toStored(photo.id, session.id, blob));
-      }
-      const tx = db.transaction(["sessions", "photos"], "readwrite");
-      for (const blob of blobs) await tx.objectStore("photos").put(blob);
-      await tx.objectStore("sessions").put({
-        ...session,
-        userId: this.options.userId,
-        photos: session.photos
-          .filter((p) => blobs.some((b) => b.id === p.id))
-          .map((p) => ({ ...p, storagePath: null, state: this.localState })),
-        state: this.localState,
-        rev: session.rev + 1,
-      });
-      await tx.done;
-      adopted++;
-    }
-    const mine = await this.favourites();
-    const theirs = (await source.favourites()).filter((f) => !mine.some((m) => m.carPark.id === f.carPark.id));
-    if (theirs.length) await db.put("meta", { key: "favourites", value: [...mine, ...theirs] });
-    this.emit();
-    return adopted;
-  }
-
-  async forgetRecords(): Promise<void> {
-    const tx = (await this.db).transaction(["sessions", "photos"], "readwrite");
-    await Promise.all([tx.objectStore("sessions").clear(), tx.objectStore("photos").clear(), tx.done]);
     this.emit();
   }
 

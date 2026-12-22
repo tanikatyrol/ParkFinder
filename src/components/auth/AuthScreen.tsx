@@ -10,7 +10,7 @@ import { Button } from "../ui/Button";
 type Mode = "sign-in" | "sign-up" | "forgot";
 
 export const fieldClass =
-  "min-h-13 w-full rounded-2xl bg-surface px-4 ring-1 ring-border";
+  "min-h-13 w-full rounded-2xl bg-canvas px-4 ring-1 ring-line placeholder:text-muted/80 focus:bg-white";
 
 export function PasswordField({
   value,
@@ -27,7 +27,7 @@ export function PasswordField({
   const [visible, setVisible] = useState(false);
   return (
     <div>
-      <label htmlFor={id} className="mb-1.5 block text-sm font-semibold text-text-secondary">
+      <label htmlFor={id} className="mb-1.5 block text-sm font-semibold text-muted">
         {label}
       </label>
       <div className="relative">
@@ -45,7 +45,7 @@ export function PasswordField({
           type="button"
           onClick={() => setVisible((v) => !v)}
           aria-label={visible ? "Hide password" : "Show password"}
-          className="absolute top-1/2 right-1 grid size-11 -translate-y-1/2 place-items-center rounded-xl text-text-secondary transition-colors hover:text-primary"
+          className="absolute top-1/2 right-2 grid size-10 -translate-y-1/2 place-items-center rounded-xl text-muted"
         >
           {visible ? <EyeOff aria-hidden className="size-5" /> : <Eye aria-hidden className="size-5" />}
         </button>
@@ -115,13 +115,15 @@ export function AuthScreen() {
     <main className="mx-auto flex min-h-dvh w-full max-w-md animate-rise flex-col justify-center px-5 py-10">
       <div className="mb-7 text-center">
         <LogoMark className="mx-auto mb-4 size-20" />
-        <h1 className="text-3xl font-bold tracking-tight">ParkFinder</h1>
-        <p className="mt-1.5 text-text-secondary">Never forget where you parked.</p>
+        <h1 className="text-3xl font-bold tracking-tight text-navy-900">
+          Park<span className="text-accent">Finder</span>
+        </h1>
+        <p className="mt-1.5 text-muted">Never forget where you parked.</p>
       </div>
 
-      <div className="rounded-4xl border border-border-subtle bg-card p-6">
+      <div className="rounded-4xl bg-white p-6 shadow-card">
         {mode !== "forgot" ? (
-          <div role="tablist" aria-label="Sign in or create account" className="mb-5 grid grid-cols-2 gap-1 rounded-2xl bg-surface p-1">
+          <div role="tablist" aria-label="Sign in or create account" className="mb-5 grid grid-cols-2 gap-1 rounded-2xl bg-canvas p-1">
             {(["sign-in", "sign-up"] as const).map((tab) => (
               <button
                 key={tab}
@@ -129,7 +131,7 @@ export function AuthScreen() {
                 role="tab"
                 aria-selected={mode === tab}
                 onClick={() => switchMode(tab)}
-                className={`min-h-11 rounded-xl text-sm font-bold transition ${mode === tab ? "bg-elevated text-primary ring-1 ring-border" : "text-text-secondary hover:text-text"}`}
+                className={`min-h-11 rounded-xl text-sm font-bold transition ${mode === tab ? "bg-white text-ink shadow-card" : "text-muted"}`}
               >
                 {titles[tab]}
               </button>
@@ -138,25 +140,25 @@ export function AuthScreen() {
         ) : (
           <div className="mb-5">
             <h2 className="text-xl font-bold">Reset password</h2>
-            <p className="text-sm text-text-secondary">We&apos;ll email you a link to choose a new one.</p>
+            <p className="text-sm text-muted">We&apos;ll email you a link to choose a new one.</p>
           </div>
         )}
 
         {sent && (
-          <p role="status" className="mb-4 flex gap-2.5 rounded-2xl bg-success/10 px-4 py-3 text-sm ring-1 ring-success/30">
-            <MailCheck aria-hidden className="mt-0.5 size-5 shrink-0 text-success" />
-            <span className="min-w-0 wrap-break-word">{sent}</span>
+          <p role="status" className="mb-4 flex gap-2.5 rounded-2xl bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
+            <MailCheck aria-hidden className="mt-0.5 size-5 shrink-0" />
+            {sent}
           </p>
         )}
         {error && (
-          <p role="alert" className="mb-4 rounded-2xl bg-error/10 px-4 py-3 text-sm text-error ring-1 ring-error/30">
+          <p role="alert" className="mb-4 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-800">
             {error}
           </p>
         )}
 
         <form onSubmit={submit} className="space-y-4">
           <div>
-            <label htmlFor={emailId} className="mb-1.5 block text-sm font-semibold text-text-secondary">
+            <label htmlFor={emailId} className="mb-1.5 block text-sm font-semibold text-muted">
               Email
             </label>
             <input
@@ -178,7 +180,7 @@ export function AuthScreen() {
               autoComplete={mode === "sign-up" ? "new-password" : "current-password"}
             />
           )}
-          <Button type="submit" variant="primary" size="lg" className="w-full" loading={busy}>
+          <Button type="submit" variant="accent" size="lg" className="w-full" loading={busy}>
             {mode === "forgot" ? "Send reset link" : titles[mode]}
           </Button>
         </form>
@@ -187,14 +189,14 @@ export function AuthScreen() {
           <button
             type="button"
             onClick={() => switchMode(mode === "forgot" ? "sign-in" : "forgot")}
-            className="rounded-lg p-2 text-sm font-semibold text-primary hover:text-primary-light"
+            className="rounded-lg p-2 text-sm font-semibold text-accent"
           >
             {mode === "forgot" ? "Back to sign in" : "Forgot password?"}
           </button>
         </div>
       </div>
 
-      <p className="mt-6 text-center text-sm text-text-secondary">Your parking records are private to your account.</p>
+      <p className="mt-6 text-center text-sm text-muted">Your parking records are private to your account.</p>
     </main>
   );
 }

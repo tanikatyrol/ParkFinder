@@ -14,14 +14,12 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import type { CarPark, Favourite } from "@/lib/carparks/types";
 import { config, type AppMode } from "@/lib/config";
-import { LOCAL_USER, moveLocalRecords, removeOldSamples } from "@/lib/data/local";
-import { ParkingStore, removeFromDevice } from "@/lib/data/store";
+import { LOCAL_USER, removeOldSamples } from "@/lib/data/local";
+import { ParkingStore, deleteLocalDatabase } from "@/lib/data/store";
 import { SupabaseRemote } from "@/lib/data/supabase-remote";
 import { SyncEngine, type SyncState } from "@/lib/data/sync";
 import { getSupabase, parseStoredUser, storedLogin } from "@/lib/supabase/client";
-import { useToast } from "../ui/Toast";
 import type { LocalSession, ParkingDetails } from "@/lib/types";
 
 export type Account =
@@ -33,7 +31,6 @@ export type Account =
 interface Data {
   userId: string;
   sessions: LocalSession[];
-  favourites: Favourite[];
   pending: number;
 }
 
@@ -46,9 +43,6 @@ export interface ParkingContextValue {
   sessions: LocalSession[];
   /** The car that is parked right now, if any. */
   current: LocalSession | null;
-  /** Saved car parks, newest first. */
-  favourites: Favourite[];
-  setFavourite: (carPark: CarPark, saved: boolean, note?: string) => Promise<void>;
   sync: SyncState | null;
   pendingCount: number;
   /** True after following a password-reset email link. */
@@ -63,8 +57,6 @@ export interface ParkingContextValue {
   deleteParking: (id: string) => Promise<void>;
   /** "I found my car": the spot is no longer current but stays in history. */
   endParking: (id: string) => Promise<void>;
-  /** Undoes "I found my car". */
-  resumeParking: (id: string, remindAt: string | null) => Promise<void>;
   loadPhoto: (sessionId: string, photo: { id: string; storagePath: string | null }) => Promise<Blob | null>;
   syncNow: () => Promise<void>;
   /** Deletes every record kept on this device (used when there are no accounts). */
@@ -88,7 +80,6 @@ interface Services {
 }
 
 const NO_SESSIONS: LocalSession[] = [];
-const NO_FAVOURITES: Favourite[] = [];
 const noSubscription = () => () => {};
 const savedLogin = () => (config.mode === "cloud" ? storedLogin() : null);
 
@@ -99,7 +90,6 @@ const signedIn = (user: { id: string; email?: string | null }): Account => ({
 });
 
 export function ParkingProvider({ children }: { children: React.ReactNode }) {
-  const toast = useToast();
   const [auth, setAccount] = useState<Account>(
     config.mode === "local" ? { status: "local" } : { status: "loading" },
   );
@@ -152,12 +142,8 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
     let active = true;
 
     const refresh = async () => {
-      const [sessions, favourites, pending] = await Promise.all([
-        store.list(),
-        store.favourites(),
-        store.pendingCount(),
-      ]);
-      if (active) setData({ userId, sessions, favourites, pending });
+      const [sessions, pending] = await Promise.all([store.list(), store.pendingCount()]);
+      if (active) setData({ userId, sessions, pending });
     };
     services.current = { store, engine, refresh };
 
@@ -177,11 +163,6 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
         if (local) await removeOldSamples(store);
         await refresh();
         if (active) setLoadError(null);
-        if (!local) {
-          // A failure here leaves the records where they were, to try again next time.
-          const moved = await moveLocalRecords(store).catch((error) => console.error(error));
-          if (moved) toast(`${moved} parking record${moved === 1 ? "" : "s"} from this phone moved into your account`);
-        }
         await engine?.sync();
       } catch (error) {
         console.error(error);
@@ -204,7 +185,7 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
       setSync(null);
       void store.close();
     };
-  }, [userId, attempt, toast]);
+  }, [userId, attempt]);
 
   const need = useCallback(() => {
     if (!services.current) throw new Error("Still loading — please try again in a moment.");
@@ -255,25 +236,6 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
     [need],
   );
 
-  const resumeParking = useCallback(
-    async (id: string, remindAt: string | null) => {
-      const { store, engine, refresh } = need();
-      await store.update(id, { endedAt: null, remindAt });
-      await refresh();
-      void engine?.sync();
-    },
-    [need],
-  );
-
-  const setFavourite = useCallback(
-    async (carPark: CarPark, saved: boolean, note?: string) => {
-      const { store, refresh } = need();
-      await store.setFavourite(carPark, saved, note);
-      await refresh();
-    },
-    [need],
-  );
-
   const loadPhoto = useCallback<ParkingContextValue["loadPhoto"]>(async (sessionId, photo) => {
     const current = services.current;
     if (!current) return null;
@@ -300,7 +262,7 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
     await getSupabase().auth.signOut({ scope: "local" });
     // Don't leave one person's photos behind on a shared phone, unless this is the only copy.
     await store.close();
-    if (!unsent) await removeFromDevice(store.userId);
+    if (!unsent) void deleteLocalDatabase(store.userId);
     setData(null);
   }, [need]);
 
@@ -320,9 +282,6 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
       loadError,
       sessions,
       current: sessions.find((s) => !s.endedAt) ?? null,
-      favourites: mine?.favourites ?? NO_FAVOURITES,
-      setFavourite,
-      resumeParking,
       sync,
       pendingCount: mine?.pending ?? 0,
       recovering,
@@ -348,8 +307,6 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
     updateParking,
     deleteParking,
     endParking,
-    resumeParking,
-    setFavourite,
     loadPhoto,
     syncNow,
     clearRecords,

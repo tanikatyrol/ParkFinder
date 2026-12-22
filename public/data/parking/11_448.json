@@ -1,9 +1,0 @@
-[
-{"id":"n13508145087","at":[2.88449,112.04772],"type":"surface","capacity":7,"access":"yes","operator":"Kuarters Met Mukah","disabled":7,"edited":"2026-01-29","area":"Kuarters Lapangan Terbang Mukah"},
-{"id":"w1190197943","at":[2.88783,112.04475],"name":"Bus","type":"surface","fee":"no","access":"yes","edited":"2026-05-21","near":"Mukah Airport Terminal","area":"Kuarters Lapangan Terbang Mukah"},
-{"id":"w1190197944","at":[2.88858,112.04425],"type":"surface","fee":"no","access":"yes","edited":"2026-05-21","near":"Mukah Airport Terminal","area":"Kuarters Lapangan Terbang Mukah"},
-{"id":"w1428771578","at":[2.89727,112.09506],"edited":"2025-09-10","near":"Mandarin Inn","area":"Kampung Penakub Hilir"},
-{"id":"w1428771584","at":[2.89758,112.09504],"edited":"2025-09-10","near":"Pasar Basah Mukah","area":"Kampung Penakub Hilir"},
-{"id":"w1428771585","at":[2.89761,112.09532],"edited":"2025-09-10","near":"Waterfront","area":"Kampung Penakub Hilir"},
-{"id":"w1567139874","at":[2.88466,112.07738],"edited":"2026-10-10","area":"Desa Permata"}
-]

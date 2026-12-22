@@ -50,7 +50,7 @@ export function ReminderPicker({
 
   return (
     <fieldset>
-      <legend className="mb-2 text-sm font-semibold text-text-secondary">Remind me to return</legend>
+      <legend className="mb-2 text-sm font-semibold text-muted">Remind me to return</legend>
       <div className="flex flex-wrap gap-2">
         <button type="button" aria-pressed={value.kind === "none"} onClick={() => select({ kind: "none" })} className={chipClass(value.kind === "none")}>
           No reminder
@@ -87,7 +87,7 @@ export function ReminderPicker({
             type="datetime-local"
             value={value.value}
             onChange={(event) => onChange({ kind: "at", value: event.target.value })}
-            className="mt-2 min-h-12 w-full rounded-xl bg-surface px-4 font-semibold ring-1 ring-border"
+            className="mt-2 min-h-12 w-full rounded-xl bg-canvas px-4 font-semibold ring-1 ring-line"
           />
         </>
       )}

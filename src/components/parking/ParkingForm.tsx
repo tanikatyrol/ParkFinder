@@ -1,12 +1,10 @@
 "use client";
 
-import { Camera, Check, Clock, Info, Layers, MapPin, StickyNote } from "lucide-react";
+import { Camera, Check, Clock, Layers, MapPin, StickyNote } from "lucide-react";
 import { useId, useState } from "react";
-import { useLocationCapture } from "@/hooks/useLocationCapture";
 import { useNow } from "@/hooks/useNow";
-import { usePhotoDrafts } from "@/hooks/usePhotoDrafts";
 import { LIMITS } from "@/lib/config";
-import { formatDateTime, sessionTitle, toLocalInputValue } from "@/lib/format";
+import { formatDateTime, toLocalInputValue } from "@/lib/format";
 import { suggestPlaces } from "@/lib/geo";
 import type { LocalSession, ParkingDetails } from "@/lib/types";
 import { useParking } from "../providers/ParkingProvider";
@@ -14,8 +12,8 @@ import { Button } from "../ui/Button";
 import { Card, CardTitle } from "../ui/Card";
 import { ChipSelect, chipClass } from "../ui/ChipSelect";
 import { useToast } from "../ui/Toast";
-import { LocationCapture } from "./LocationCapture";
-import { PhotoPicker } from "./Photos";
+import { LocationCapture, type Position } from "./LocationCapture";
+import { PhotoPicker, type DraftPhoto } from "./Photos";
 import { ReminderPicker, resolveReminder, type ReminderChoice } from "./ReminderPicker";
 
 export const FLOORS = [
@@ -24,57 +22,32 @@ export const FLOORS = [
 export const ZONES = ["A", "B", "C", "D", "E", "F"] as const;
 
 const inputClass =
-  "w-full rounded-xl bg-surface px-4 ring-1 ring-border";
-
-/** How long Save waits for a first GPS fix before saving without one. */
-const GPS_WAIT_MS = 5_000;
-
-const stepLabels = { photos: "Adding photos…", gps: "Getting your location…", saving: "Saving…" };
-
-/** On phone keyboards "Done" sends Enter: close the keyboard instead of saving a half-filled form. */
-function keepEnterFromSaving(event: React.KeyboardEvent<HTMLFormElement>) {
-  if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
-  if (event.target instanceof HTMLInputElement) {
-    event.preventDefault();
-    event.target.blur();
-  }
-}
+  "w-full rounded-xl bg-canvas px-4 ring-1 ring-line placeholder:text-muted/80 focus:bg-white";
 
 export function ParkingForm({
   initial,
-  currentSpot,
-  defaultPlace = "",
   submitLabel,
   onSubmit,
 }: {
   /** The record being edited; omit to create a new one. */
   initial?: LocalSession;
-  /** When creating: the spot that is current now, if any. */
-  currentSpot?: LocalSession | null;
-  /** When creating: a place name to start with. */
-  defaultPlace?: string;
   submitLabel: string;
-  onSubmit: (
-    details: ParkingDetails,
-    photos: { add: Blob[]; remove: string[] },
-    result: { gpsMissed: boolean },
-  ) => Promise<void>;
+  onSubmit: (details: ParkingDetails, photos: { add: Blob[]; remove: string[] }) => Promise<void>;
 }) {
   const { sessions } = useParking();
   const toast = useToast();
   const now = useNow();
   const ids = { place: useId(), bay: useId(), notes: useId(), time: useId() };
 
-  const [place, setPlace] = useState(initial?.parkingLocation ?? defaultPlace.slice(0, LIMITS.location));
+  const [place, setPlace] = useState(initial?.parkingLocation ?? "");
   const [floor, setFloor] = useState(initial?.floor ?? "");
   const [zone, setZone] = useState(initial?.parkingZone ?? "");
   const [bay, setBay] = useState(initial?.parkingBay ?? "");
   const [notes, setNotes] = useState(initial?.notes ?? "");
-  const location = useLocationCapture(
+  const [position, setPosition] = useState<Position | null>(
     initial && initial.latitude !== null && initial.longitude !== null
       ? { latitude: initial.latitude, longitude: initial.longitude, accuracy: initial.locationAccuracy }
       : null,
-    !initial,
   );
   /** null means "now" for a new record, or unchanged when editing. */
   const [parkedAt, setParkedAt] = useState<string | null>(null);
@@ -82,44 +55,30 @@ export function ParkingForm({
   const [reminder, setReminder] = useState<ReminderChoice>(
     keepIso ? { kind: "keep", iso: keepIso } : { kind: "none" },
   );
+  const [drafts, setDrafts] = useState<DraftPhoto[]>([]);
   const [removed, setRemoved] = useState<string[]>([]);
-  const [step, setStep] = useState<keyof typeof stepLabels | null>(null);
+  const [saving, setSaving] = useState(false);
 
   const existing = (initial?.photos ?? []).filter((p) => !removed.includes(p.id));
-  const photos = usePhotoDrafts(existing.length);
   const suggestions = suggestPlaces(
     sessions.filter((s) => s.id !== initial?.id),
-    location.position,
+    position,
   ).filter((s) => s.name !== place);
-  // A time before the current spot's means this record goes straight to history.
-  const backDated = Boolean(currentSpot && parkedAt && new Date(parkedAt) < new Date(currentSpot.parkedAt));
-  const canRemind = !initial?.endedAt && !backDated;
+  const canRemind = !initial?.endedAt;
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
-    if (step) return;
+    if (saving) return;
+    const hasSomething =
+      existing.length + drafts.length > 0 || position || [floor, zone, bay, place, notes].some((v) => v.trim());
+    if (!hasSomething) {
+      toast("Add a photo, floor, bay or location first, so you can find your car.", "error");
+      return;
+    }
     try {
       const time = parkedAt ? new Date(parkedAt) : null;
       if (time && !Number.isFinite(time.getTime())) throw new Error("Choose when you parked.");
       if (time && time.getTime() > Date.now() + 60_000) throw new Error("The parking time can't be in the future.");
-      if (time && initial?.endedAt && time > new Date(initial.endedAt)) {
-        throw new Error(`That's after you left this spot (${formatDateTime(initial.endedAt)}).`);
-      }
-      const remindAt = canRemind ? resolveReminder(reminder) : null;
-
-      setStep(photos.processing ? "photos" : "saving");
-      const added = await photos.whenReady();
-      const waitingForGps = location.locating && !location.position;
-      if (waitingForGps) setStep("gps");
-      const position = await location.waitForFix(GPS_WAIT_MS);
-
-      const hasSomething =
-        existing.length + added.length > 0 || position || [floor, zone, bay, place, notes].some((v) => v.trim());
-      if (!hasSomething) {
-        setStep(null);
-        toast("Add a photo, floor, bay or location first, so you can find your car.", "error");
-        return;
-      }
       const details: ParkingDetails = {
         parkingLocation: place.trim(),
         floor: floor.trim(),
@@ -130,12 +89,12 @@ export function ParkingForm({
         longitude: position?.longitude ?? null,
         locationAccuracy: position?.accuracy ?? null,
         parkedAt: time?.toISOString() ?? initial?.parkedAt ?? new Date().toISOString(),
-        remindAt,
+        remindAt: canRemind ? resolveReminder(reminder) : null,
       };
-      setStep("saving");
-      await onSubmit(details, { add: added, remove: removed }, { gpsMissed: waitingForGps && !position });
+      setSaving(true);
+      await onSubmit(details, { add: drafts.map((d) => d.blob), remove: removed });
     } catch (error) {
-      setStep(null);
+      setSaving(false);
       const full = (error as DOMException).name === "QuotaExceededError";
       toast(
         full ? "Your phone's storage is full. Remove some photos and try again." : (error as Error).message,
@@ -145,34 +104,26 @@ export function ParkingForm({
   }
 
   return (
-    <form onSubmit={submit} onKeyDown={keepEnterFromSaving} noValidate className="space-y-4 pt-2">
-      {currentSpot && (
-        <p role="status" className="flex gap-2.5 rounded-2xl bg-primary/10 px-4 py-3 text-sm ring-1 ring-primary/30">
-          <Info aria-hidden className="mt-0.5 size-4.5 shrink-0 text-primary" />
-          {backDated
-            ? `That's before you parked at “${sessionTitle(currentSpot)}”, so this goes into your history. “${sessionTitle(currentSpot)}” stays your current spot.`
-            : `This becomes your current spot. “${sessionTitle(currentSpot)}” stays in your history.`}
-        </p>
-      )}
-      <div inert={step !== null} className="space-y-4">
+    <form onSubmit={submit} noValidate className="space-y-4 pt-2">
       <Card>
         <CardTitle icon={Camera}>Photos</CardTitle>
-        <p className="-mt-2 mb-3 text-sm text-text-secondary">The floor sign or a landmark works well.</p>
+        <p className="mb-3 text-sm text-muted">Snap the floor sign, bay number or a landmark near your car.</p>
         <PhotoPicker
           sessionId={initial?.id}
           existing={existing}
-          drafts={photos.drafts}
-          processing={photos.processing}
-          onAdd={(files) => void photos.add(files)}
-          onRemoveDraft={photos.remove}
+          drafts={drafts}
+          onAdd={(photos) => setDrafts((list) => [...list, ...photos])}
+          onRemoveDraft={(key) => setDrafts((list) => list.filter((d) => d.key !== key))}
           onRemoveExisting={(id) => setRemoved((list) => [...list, id])}
         />
       </Card>
 
       <Card className="space-y-5">
         <CardTitle icon={Layers}>Where is your car?</CardTitle>
+        <ChipSelect label="Floor" options={FLOORS} value={floor} onChange={setFloor} placeholder="e.g. P3 or Level 6" maxLength={LIMITS.floor} />
+        <ChipSelect label="Zone / section" options={ZONES} value={zone} onChange={setZone} placeholder="e.g. Blue, G or North" maxLength={LIMITS.zone} />
         <div>
-          <label htmlFor={ids.bay} className="mb-2 block text-sm font-semibold text-text-secondary">
+          <label htmlFor={ids.bay} className="mb-2 block text-sm font-semibold text-muted">
             Parking bay number
           </label>
           <input
@@ -187,14 +138,12 @@ export function ParkingForm({
             className={`${inputClass} h-16 text-3xl font-extrabold tracking-wide placeholder:text-xl placeholder:font-medium`}
           />
         </div>
-        <ChipSelect label="Floor" options={FLOORS} value={floor} onChange={setFloor} placeholder="e.g. P3 or Level 6" maxLength={LIMITS.floor} />
-        <ChipSelect label="Zone / section" options={ZONES} value={zone} onChange={setZone} placeholder="e.g. Blue, G or North" maxLength={LIMITS.zone} />
       </Card>
 
       <Card>
         <CardTitle icon={MapPin}>Location</CardTitle>
-        <LocationCapture location={location} />
-        <label htmlFor={ids.place} className="mt-4 mb-2 block text-sm font-semibold text-text-secondary">
+        <LocationCapture value={position} onChange={setPosition} autoStart={!initial} />
+        <label htmlFor={ids.place} className="mt-4 mb-2 block text-sm font-semibold text-muted">
           Place name <span className="font-normal">(type it if there&apos;s no GPS)</span>
         </label>
         <input
@@ -210,8 +159,8 @@ export function ParkingForm({
         {suggestions.length > 0 && (
           <div className="mt-2 flex flex-wrap gap-2" aria-label="Places you've parked before">
             {suggestions.map((s) => (
-              <button key={s.name} type="button" onClick={() => setPlace(s.name)} className={`${chipClass(false)} text-sm`}>
-                {s.nearby && <MapPin aria-hidden className="mr-1 inline size-3.5 text-primary" />}
+              <button key={s.name} type="button" onClick={() => setPlace(s.name)} className={`${chipClass(false)} min-h-9 text-sm`}>
+                {s.nearby && <MapPin aria-hidden className="mr-1 inline size-3.5 text-accent" />}
                 {s.name}
               </button>
             ))}
@@ -239,7 +188,7 @@ export function ParkingForm({
         <CardTitle icon={Clock}>Time{canRemind ? " & reminder" : ""}</CardTitle>
         <div className="flex items-center justify-between gap-3">
           <div>
-            <p className="text-sm font-semibold text-text-secondary">Parked at</p>
+            <p className="text-sm font-semibold text-muted">Parked at</p>
             <p className="font-semibold">
               {parkedAt ? "Custom time" : initial ? formatDateTime(initial.parkedAt, now || undefined) : "Now"}
             </p>
@@ -270,12 +219,11 @@ export function ParkingForm({
         )}
         {canRemind && <ReminderPicker value={reminder} onChange={setReminder} keepIso={keepIso} />}
       </Card>
-      </div>
 
-      <div className="sticky bottom-0 -mx-4 bg-linear-to-t from-background via-background/95 to-transparent px-4 pt-6 pb-[max(1rem,env(safe-area-inset-bottom))] [@media(max-height:32rem)]:static">
-        <Button type="submit" variant="primary" size="lg" className="w-full" loading={step !== null}>
-          {!step && <Check aria-hidden className="size-6" />}
-          {step ? stepLabels[step] : submitLabel}
+      <div className="sticky bottom-0 -mx-4 bg-linear-to-t from-canvas via-canvas/95 to-transparent px-4 pt-6 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <Button type="submit" variant="accent" size="lg" className="w-full" loading={saving}>
+          {!saving && <Check aria-hidden className="size-6" />}
+          {saving ? "Saving…" : submitLabel}
         </Button>
       </div>
     </form>

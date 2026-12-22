@@ -13,7 +13,7 @@ export class GeoError extends Error {
 }
 
 export const geoErrorMessage: Record<GeoErrorCode, string> = {
-  denied: "Location access is off. Allow it in your browser's site settings, or just add the floor and bay below.",
+  denied: "Location access is off. You can still save — just add the floor and bay below.",
   unavailable: "No GPS signal here (common indoors). Add the place name and floor below.",
   timeout: "Finding your location took too long. Try again, or fill in the details below.",
   unsupported: "This browser can't share your location. Fill in the details below.",
@@ -30,14 +30,9 @@ export async function geolocationPermission(): Promise<PermissionState | "unknow
 
 /**
  * Watches the GPS for a few seconds and keeps the most accurate fix, which is
- * noticeably better than the first reading phones usually return. `onProgress`
- * hands over each better fix straight away, so nothing waits for the best one.
+ * noticeably better than the first reading phones usually return.
  */
-export function captureLocation({
-  maxWaitMs = 10_000,
-  goodEnoughMeters = 20,
-  onProgress,
-}: { maxWaitMs?: number; goodEnoughMeters?: number; onProgress?: (fix: Coordinates) => void } = {}) {
+export function captureLocation({ maxWaitMs = 10_000, goodEnoughMeters = 20 } = {}) {
   let cancel = () => {};
   const promise = new Promise<Coordinates>((resolve, reject) => {
     if (typeof navigator === "undefined" || !navigator.geolocation) {
@@ -63,7 +58,6 @@ export function captureLocation({
       ({ coords }) => {
         if (!best || coords.accuracy < best.accuracy) {
           best = { latitude: coords.latitude, longitude: coords.longitude, accuracy: coords.accuracy };
-          onProgress?.(best);
         }
         if (coords.accuracy <= goodEnoughMeters) finish();
       },
@@ -80,15 +74,11 @@ export function captureLocation({
   return { promise, cancel: () => cancel() };
 }
 
-export type TravelMode = "walking" | "driving";
-
-export function mapsLinks(latitude: number, longitude: number, mode: TravelMode = "walking") {
+export function mapsLinks(latitude: number, longitude: number) {
   const point = `${latitude.toFixed(6)},${longitude.toFixed(6)}`;
   return {
-    google: `https://www.google.com/maps/dir/?api=1&destination=${point}&travelmode=${mode}`,
-    apple: `https://maps.apple.com/?daddr=${point}&dirflg=${mode === "walking" ? "w" : "d"}`,
-    /** Waze has no walking mode: only offer it for driving. */
-    waze: `https://waze.com/ul?ll=${encodeURIComponent(point)}&navigate=yes`,
+    google: `https://www.google.com/maps/dir/?api=1&destination=${point}&travelmode=walking`,
+    apple: `https://maps.apple.com/?daddr=${point}&dirflg=w`,
     pin: `https://www.google.com/maps/search/?api=1&query=${point}`,
   };
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, Camera, Car, ChevronLeft, CircleParking, Lock, MapPin, Navigation, WifiOff } from "lucide-react";
+import { Bell, Camera, Car, ChevronLeft, Lock, MapPin, Navigation, WifiOff } from "lucide-react";
 import { useRef, useState } from "react";
 import { config } from "@/lib/config";
 import { useInstall } from "@/lib/install";
@@ -9,9 +9,9 @@ import { Button } from "../ui/Button";
 
 function WelcomeArt() {
   return (
-    <div aria-hidden className="grid size-56 place-items-center rounded-full bg-primary/5">
-      <div className="grid size-40 place-items-center rounded-full bg-primary/10">
-        <LogoMark className="size-24" />
+    <div aria-hidden className="grid size-56 place-items-center rounded-full bg-accent-50">
+      <div className="grid size-40 place-items-center rounded-full bg-accent-100">
+        <LogoMark className="size-24 drop-shadow-xl" />
       </div>
     </div>
   );
@@ -19,15 +19,15 @@ function WelcomeArt() {
 
 function SaveArt() {
   return (
-    <div aria-hidden className="w-64 rounded-4xl border border-border bg-card p-4 text-left">
-      <div className="grid h-28 place-items-center rounded-3xl bg-elevated text-primary">
+    <div aria-hidden className="w-64 rounded-4xl bg-white p-4 text-left shadow-card">
+      <div className="grid h-28 place-items-center rounded-3xl bg-navy-900 text-white">
         <Camera className="size-11" />
       </div>
-      <div className="mt-3 flex gap-2 text-base font-bold">
-        <span className="rounded-lg bg-text px-2.5 py-1 text-background">B2</span>
-        <span className="rounded-lg bg-primary px-2.5 py-1 text-on-primary">Bay 128</span>
+      <div className="mt-3 flex gap-2 text-base font-bold text-white">
+        <span className="rounded-lg bg-navy-900 px-2.5 py-1">B2</span>
+        <span className="rounded-lg bg-accent px-2.5 py-1">Bay 128</span>
       </div>
-      <p className="mt-3 flex items-center gap-1.5 text-sm font-semibold text-success">
+      <p className="mt-3 flex items-center gap-1.5 text-sm font-semibold text-emerald-700">
         <MapPin className="size-4" /> Location saved
       </p>
     </div>
@@ -36,22 +36,22 @@ function SaveArt() {
 
 function FindArt() {
   return (
-    <div aria-hidden className="w-64 overflow-hidden rounded-4xl border border-border bg-card">
-      <div className="relative h-40 overflow-hidden bg-surface">
-        <span className="absolute top-[68%] h-3.5 w-full bg-border" />
-        <span className="absolute left-[24%] h-full w-3.5 bg-border" />
-        <span className="absolute top-[28%] left-[68%] h-full w-3.5 bg-border" />
-        <span className="absolute top-[68%] left-[24%] mt-[5px] ml-1.5 w-[44%] border-t-4 border-dotted border-primary" />
-        <span className="absolute top-[48%] left-[68%] ml-[5px] h-[calc(20%+9px)] border-l-4 border-dotted border-primary" />
-        <span className="absolute top-[68%] left-[24%] -mt-0.5 size-4.5 rounded-full bg-info ring-4 ring-white" />
-        <span className="absolute top-[18%] left-[68%] -ml-4 grid size-12 place-items-center rounded-full bg-primary text-on-primary ring-4 ring-card">
+    <div aria-hidden className="w-64 overflow-hidden rounded-4xl bg-white shadow-card">
+      <div className="relative h-40 overflow-hidden bg-navy-100">
+        <span className="absolute top-[68%] h-3.5 w-full bg-white" />
+        <span className="absolute left-[24%] h-full w-3.5 bg-white" />
+        <span className="absolute top-[28%] left-[68%] h-full w-3.5 bg-white" />
+        <span className="absolute top-[68%] left-[24%] mt-[5px] ml-1.5 w-[44%] border-t-4 border-dotted border-accent" />
+        <span className="absolute top-[48%] left-[68%] ml-[5px] h-[calc(20%+9px)] border-l-4 border-dotted border-accent" />
+        <span className="absolute top-[68%] left-[24%] -mt-0.5 size-4.5 rounded-full bg-accent ring-4 ring-white" />
+        <span className="absolute top-[18%] left-[68%] -ml-4 grid size-12 place-items-center rounded-full bg-navy-900 text-white ring-4 ring-white">
           <Car className="size-6" />
         </span>
       </div>
       <div className="flex items-center justify-between gap-2 p-4">
-        <span className="rounded-lg bg-primary px-2.5 py-1 text-base font-bold text-on-primary">Bay 128</span>
-        <span className="flex items-center gap-1.5 rounded-xl bg-elevated px-3 py-2 text-sm font-semibold ring-1 ring-border">
-          <Navigation className="size-4 text-primary" /> Walk there
+        <span className="rounded-lg bg-accent px-2.5 py-1 text-base font-bold text-white">Bay 128</span>
+        <span className="flex items-center gap-1.5 rounded-xl bg-navy-900 px-3 py-2 text-sm font-semibold text-white">
+          <Navigation className="size-4" /> Walk there
         </span>
       </div>
     </div>
@@ -61,7 +61,6 @@ function FindArt() {
 function Extras() {
   const { platform } = useInstall();
   const items = [
-    { icon: CircleParking, text: "Find car parks near you or where you're going" },
     { icon: Bell, text: "Set a reminder to head back" },
     { icon: WifiOff, text: "Works with no signal, even in basements" },
     {
@@ -73,8 +72,8 @@ function Extras() {
     <div className="mt-6 w-full">
       <ul className="space-y-2.5 text-left">
         {items.map(({ icon: Icon, text }) => (
-          <li key={text} className="flex items-center gap-3.5 rounded-3xl border border-border-subtle bg-card p-3.5">
-            <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-primary/10 text-primary">
+          <li key={text} className="flex items-center gap-3.5 rounded-3xl bg-white p-3.5 shadow-card">
+            <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-accent-50 text-accent">
               <Icon aria-hidden className="size-5.5" />
             </span>
             <span className="font-semibold">{text}</span>
@@ -82,7 +81,7 @@ function Extras() {
         ))}
       </ul>
       {platform !== "installed" && (
-        <p className="mt-4 text-sm text-text-secondary">Tip: add ParkFinder to your Home Screen.</p>
+        <p className="mt-4 text-sm text-muted">Tip: add ParkFinder to your Home Screen.</p>
       )}
     </div>
   );
@@ -150,7 +149,7 @@ export function Intro({ replay, onDone }: { replay: boolean; onDone: () => void 
             type="button"
             onClick={() => go(-1)}
             aria-label="Previous"
-            className="grid size-11 place-items-center rounded-full border border-border bg-card transition-colors hover:border-primary hover:text-primary"
+            className="grid size-11 place-items-center rounded-full bg-white shadow-card"
           >
             <ChevronLeft aria-hidden className="size-6" />
           </button>
@@ -158,7 +157,7 @@ export function Intro({ replay, onDone }: { replay: boolean; onDone: () => void 
           <span />
         )}
         {!last && (
-          <button type="button" onClick={onDone} className="min-h-11 rounded-xl px-3 font-semibold text-text-secondary transition-colors hover:text-primary">
+          <button type="button" onClick={onDone} className="min-h-11 rounded-xl px-3 font-semibold text-muted">
             {replay ? "Close" : "Skip"}
           </button>
         )}
@@ -172,14 +171,14 @@ export function Intro({ replay, onDone }: { replay: boolean; onDone: () => void 
               {slide.art}
             </div>
           )}
-          {slide.step && <p className="text-sm font-bold tracking-wide text-primary uppercase">{slide.step}</p>}
-          <h1 className="mt-1 text-3xl font-bold tracking-tight">{slide.title}</h1>
-          {slide.text && <p className="mt-3 max-w-xs text-lg leading-relaxed text-text-secondary [&_b]:text-text">{slide.text}</p>}
+          {slide.step && <p className="text-sm font-bold tracking-wide text-accent uppercase">{slide.step}</p>}
+          <h1 className="mt-1 text-3xl font-bold tracking-tight text-navy-900">{slide.title}</h1>
+          {slide.text && <p className="mt-3 max-w-xs text-lg leading-relaxed text-muted [&_b]:text-ink">{slide.text}</p>}
           {slide.list}
         </div>
       </div>
 
-      <div className="sticky bottom-0 -mx-6 bg-background px-6 pt-2 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+      <div className="sticky bottom-0 -mx-6 bg-canvas px-6 pt-2 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
         <p className="sr-only">
           Page {index + 1} of {SLIDES.length}
         </p>
@@ -187,11 +186,11 @@ export function Intro({ replay, onDone }: { replay: boolean; onDone: () => void 
           {SLIDES.map((item, i) => (
             <span
               key={item.title}
-              className={`h-2 rounded-full transition-all ${i === index ? "w-6 bg-primary" : "w-2 bg-border"}`}
+              className={`h-2 rounded-full transition-all ${i === index ? "w-6 bg-accent" : "w-2 bg-navy-100"}`}
             />
           ))}
         </div>
-        <Button variant="primary" size="lg" className="w-full" onClick={() => (last ? onDone() : go(1))}>
+        <Button variant="accent" size="lg" className="w-full" onClick={() => (last ? onDone() : go(1))}>
           {last ? (replay ? "Done" : "Get started") : "Next"}
         </Button>
       </div>

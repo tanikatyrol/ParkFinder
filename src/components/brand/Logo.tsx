@@ -5,9 +5,9 @@ const LETTER =
 export function LogoMark({ className = "size-10" }: { className?: string }) {
   return (
     <svg viewBox="0 0 512 512" className={className} aria-hidden>
-      <rect width="512" height="512" rx="116" className="fill-card" />
-      <path d={PIN} className="fill-primary" />
-      <path d={LETTER} className="fill-on-primary" fillRule="evenodd" />
+      <rect width="512" height="512" rx="116" fill="#0a1a36" />
+      <path d={PIN} fill="#1673ff" />
+      <path d={LETTER} fill="#fff" fillRule="evenodd" />
     </svg>
   );
 }
@@ -16,7 +16,9 @@ export function Logo() {
   return (
     <span className="flex items-center gap-2.5">
       <LogoMark />
-      <span className="text-[1.35rem] font-bold tracking-tight">ParkFinder</span>
+      <span className="text-[1.35rem] font-bold tracking-tight text-navy-900">
+        Park<span className="text-accent">Finder</span>
+      </span>
     </span>
   );
 }

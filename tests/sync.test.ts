@@ -1,7 +1,6 @@
 import "fake-indexeddb/auto";
 import { beforeEach, describe, expect, it } from "vitest";
-import { moveLocalRecords } from "@/lib/data/local";
-import { ParkingStore, removeFromDevice } from "@/lib/data/store";
+import { ParkingStore } from "@/lib/data/store";
 import { RemoteError, SyncEngine, type RemoteStore } from "@/lib/data/sync";
 import type { LocalPhoto, ParkingDetails, ParkingSession } from "@/lib/types";
 
@@ -216,39 +215,5 @@ describe("server errors", () => {
     expect(engine.current.status).toBe("error");
     expect(engine.current.error).toMatch(/SQL setup/);
     expect(await store.pendingCount()).toBe(1);
-  });
-});
-
-describe("accounts switched on after using the app without one", () => {
-  it("moves the phone's records and saved car parks into the account", async () => {
-    const before = new ParkingStore({ userId: "demo", syncing: false });
-    const old = await before.create(details(), [photo("from before")]);
-    await before.setFavourite({ id: "w1", at: [3.1, 101.7], name: "Office" }, true, "RM5 a day");
-
-    expect(await moveLocalRecords(store)).toBe(1);
-    await engine.sync();
-
-    expect(remote.sessions.get(old.id)?.userId).toBe(store.userId);
-    expect(remote.sessions.get(old.id)?.photos).toHaveLength(1);
-    expect(remote.files.size).toBe(1);
-    expect((await store.favourites())[0]).toMatchObject({ note: "RM5 a day" });
-    expect(await before.list()).toHaveLength(0);
-    await before.close();
-    expect(await moveLocalRecords(store)).toBe(0); // nothing left to move
-    await new Promise((done) => setTimeout(done, 50)); // deletion finishes after the last close
-    expect((await indexedDB.databases()).map((d) => d.name)).not.toContain("parkfinder:demo");
-  });
-});
-
-describe("signing out", () => {
-  it("removes records and photos from the phone but keeps saved car parks", async () => {
-    const saved = await store.create(details(), [photo()]);
-    await store.setFavourite({ id: "w1", at: [3.1, 101.7] }, true, "RM5");
-    await store.close();
-    await removeFromDevice(store.userId);
-    const again = new ParkingStore({ userId: store.userId, syncing: true });
-    expect(await again.list()).toHaveLength(0);
-    expect(await again.getPhotoBlob(saved.photos[0].id)).toBeNull();
-    expect((await again.favourites())[0]?.note).toBe("RM5");
   });
 });
