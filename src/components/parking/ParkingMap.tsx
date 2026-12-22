@@ -1,0 +1,75 @@
+"use client";
+
+import type { Map as LeafletMap } from "leaflet";
+import { WifiOff } from "lucide-react";
+import { useEffect, useRef } from "react";
+import { useOnline } from "@/hooks/useOnline";
+
+const PIN_HTML = `<svg width="44" height="54" viewBox="0 0 44 54" aria-hidden="true">
+<path d="M22 53C22 53 3 35 3 21A19 19 0 0 1 41 21C41 35 22 53 22 53Z" fill="#0a66f5" stroke="#fff" stroke-width="3"/>
+<g fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" transform="translate(10 9)">
+<path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/>
+<circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></g></svg>`;
+
+export function ParkingMap({
+  latitude,
+  longitude,
+  accuracy,
+  className = "h-56",
+}: {
+  latitude: number;
+  longitude: number;
+  accuracy?: number | null;
+  className?: string;
+}) {
+  const container = useRef<HTMLDivElement>(null);
+  const online = useOnline();
+
+  useEffect(() => {
+    let map: LeafletMap | null = null;
+    let cancelled = false;
+    const draw = async () => {
+      const leaflet = await import("leaflet");
+      const L = leaflet.default ?? leaflet;
+      if (cancelled || !container.current) return;
+      map = L.map(container.current, {
+        center: [latitude, longitude],
+        zoom: 17,
+        scrollWheelZoom: false,
+        // Let one finger scroll the page on phones; pinch still zooms.
+        dragging: !L.Browser.mobile,
+        zoomControl: !L.Browser.mobile,
+      });
+      map.attributionControl.setPrefix(false);
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+      }).addTo(map);
+      if (accuracy && accuracy > 15) {
+        L.circle([latitude, longitude], { radius: accuracy, color: "#0a66f5", weight: 1, fillOpacity: 0.08 }).addTo(map);
+      }
+      L.marker([latitude, longitude], {
+        title: "Your car",
+        icon: L.divIcon({ className: "car-pin", html: PIN_HTML, iconSize: [44, 54], iconAnchor: [22, 53] }),
+      }).addTo(map);
+    };
+    // Offline before the map code was ever downloaded: the message below explains.
+    draw().catch(() => {});
+    return () => {
+      cancelled = true;
+      map?.remove();
+    };
+  }, [latitude, longitude, accuracy]);
+
+  return (
+    <div className={`relative isolate overflow-hidden rounded-2xl ${className}`}>
+      <div ref={container} className="size-full" role="img" aria-label="Map showing where your car is parked" />
+      {!online && (
+        <div className="absolute inset-x-2 top-2 z-1000 flex items-center gap-2 rounded-xl bg-white/95 px-3 py-2 text-xs font-medium text-muted shadow-card">
+          <WifiOff aria-hidden className="size-4 shrink-0" />
+          Map pictures need internet — your car&apos;s position is still saved.
+        </div>
+      )}
+    </div>
+  );
+}

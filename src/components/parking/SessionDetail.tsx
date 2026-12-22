@@ -1,0 +1,182 @@
+"use client";
+
+import { CircleCheckBig, CloudUpload, MapPinOff, Navigation, Pencil, Share2, StickyNote, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { useNow } from "@/hooks/useNow";
+import { formatDateTime, parkedAgoSentence, sessionTitle, spokenDuration } from "@/lib/format";
+import { mapsLinks } from "@/lib/geo";
+import { shareParking } from "@/lib/share";
+import type { LocalSession } from "@/lib/types";
+import { useParking } from "../providers/ParkingProvider";
+import { Button, buttonClass } from "../ui/Button";
+import { Card, CardTitle } from "../ui/Card";
+import { ConfirmSheet } from "../ui/Sheet";
+import { useToast } from "../ui/Toast";
+import { ParkingMap } from "./ParkingMap";
+import { PhotoGallery } from "./PhotoGallery";
+import { ReminderCard } from "./ReminderCard";
+import { SpotTiles } from "./SpotTiles";
+
+export function ShareButton({ session }: { session: LocalSession }) {
+  const toast = useToast();
+  return (
+    <button
+      type="button"
+      aria-label="Share parking spot"
+      onClick={async () => {
+        try {
+          if ((await shareParking(session)) === "copied") toast("Parking details copied");
+        } catch {
+          toast("Couldn't share from this browser.", "error");
+        }
+      }}
+      className="grid size-11 place-items-center rounded-full bg-white text-ink shadow-card"
+    >
+      <Share2 aria-hidden className="size-5" />
+    </button>
+  );
+}
+
+export function SessionDetail({ session, isCurrent }: { session: LocalSession; isCurrent: boolean }) {
+  const { deleteParking, endParking } = useParking();
+  const router = useRouter();
+  const toast = useToast();
+  const now = useNow();
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const { latitude, longitude } = session;
+  const hasGps = latitude !== null && longitude !== null;
+  const links = hasGps ? mapsLinks(latitude, longitude) : null;
+  const stayed = session.endedAt ? Date.parse(session.endedAt) - Date.parse(session.parkedAt) : null;
+  const editHref = `/edit?id=${session.id}`;
+
+  async function leaveAnd(task: () => Promise<void>, to: string, message: string) {
+    router.replace(to);
+    try {
+      await task();
+      toast(message);
+    } catch (error) {
+      toast((error as Error).message, "error");
+    }
+  }
+
+  return (
+    <div className="space-y-4 pt-2">
+      <div className="px-1">
+        {isCurrent && (
+          <span className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">
+            <span aria-hidden className="size-2 animate-pulse rounded-full bg-emerald-500" />
+            Parked now
+          </span>
+        )}
+        <h2 className="text-2xl font-bold tracking-tight wrap-break-word">{sessionTitle(session)}</h2>
+        <p className="mt-1 text-[1.05rem] text-muted" data-testid="parked-ago">
+          {isCurrent ? parkedAgoSentence(session.parkedAt, now) : `Parked ${formatDateTime(session.parkedAt, now)}`}
+        </p>
+      </div>
+
+      <SpotTiles floor={session.floor} zone={session.parkingZone} bay={session.parkingBay} />
+
+      {session.photos.length > 0 ? (
+        <PhotoGallery sessionId={session.id} photos={session.photos} />
+      ) : (
+        <Card className="flex items-center justify-between gap-3">
+          <p className="text-muted">No photos for this spot.</p>
+          <Link href={editHref} className={buttonClass("soft", "sm")}>
+            Add photo
+          </Link>
+        </Card>
+      )}
+
+      {session.notes && (
+        <Card>
+          <CardTitle icon={StickyNote}>Notes</CardTitle>
+          <p className="text-lg whitespace-pre-wrap wrap-break-word">{session.notes}</p>
+        </Card>
+      )}
+
+      <Card>
+        <CardTitle icon={Navigation}>Location</CardTitle>
+        {hasGps && links ? (
+          <>
+            <ParkingMap latitude={latitude} longitude={longitude} accuracy={session.locationAccuracy} />
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <a href={links.google} target="_blank" rel="noreferrer" className={buttonClass("primary", "md")}>
+                <Navigation aria-hidden className="size-5" />
+                Walk there
+              </a>
+              <a href={links.apple} target="_blank" rel="noreferrer" className={buttonClass("secondary", "md")}>
+                Apple Maps
+              </a>
+            </div>
+          </>
+        ) : (
+          <p className="flex items-center gap-2.5 text-muted">
+            <MapPinOff aria-hidden className="size-5 shrink-0" />
+            No GPS position was saved for this spot.
+          </p>
+        )}
+      </Card>
+
+      <Card>
+        <dl className="space-y-3">
+          <div className="flex justify-between gap-4">
+            <dt className="text-muted">Parked</dt>
+            <dd className="text-right font-semibold">{formatDateTime(session.parkedAt, now)}</dd>
+          </div>
+          {stayed !== null && (
+            <div className="flex justify-between gap-4">
+              <dt className="text-muted">Stayed for</dt>
+              <dd className="text-right font-semibold">{spokenDuration(stayed)}</dd>
+            </div>
+          )}
+        </dl>
+        {session.state === "pending" && (
+          <p className="mt-3 flex items-center gap-2 text-sm text-muted">
+            <CloudUpload aria-hidden className="size-4" />
+            Saved on this phone · uploads when you have signal
+          </p>
+        )}
+      </Card>
+
+      {isCurrent && <ReminderCard session={session} />}
+
+      <div className="space-y-2.5 pt-2">
+        {isCurrent && (
+          <Button
+            variant="accent"
+            size="lg"
+            className="w-full"
+            onClick={() => void leaveAnd(() => endParking(session.id), "/", "Welcome back! Saved to your history.")}
+          >
+            <CircleCheckBig aria-hidden className="size-6" />
+            I found my car
+          </Button>
+        )}
+        <div className="grid grid-cols-2 gap-2.5">
+          <Link href={editHref} className={buttonClass("secondary", "md")}>
+            <Pencil aria-hidden className="size-5" />
+            Edit
+          </Link>
+          <Button variant="danger" onClick={() => setConfirmDelete(true)}>
+            <Trash2 aria-hidden className="size-5" />
+            Delete
+          </Button>
+        </div>
+      </div>
+
+      <ConfirmSheet
+        open={confirmDelete}
+        title="Delete this parking record?"
+        message="Its photos, notes and location will be removed permanently."
+        confirmLabel="Delete"
+        onClose={() => setConfirmDelete(false)}
+        onConfirm={() => {
+          setConfirmDelete(false);
+          void leaveAnd(() => deleteParking(session.id), isCurrent ? "/" : "/history", "Parking record deleted");
+        }}
+      />
+    </div>
+  );
+}

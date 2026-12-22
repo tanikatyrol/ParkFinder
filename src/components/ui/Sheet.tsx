@@ -1,0 +1,90 @@
+"use client";
+
+import { X } from "lucide-react";
+import { useEffect, useId, useRef } from "react";
+import { Button } from "./Button";
+
+/** Bottom sheet built on <dialog>, which handles focus and the Escape key. */
+export function Sheet({
+  open,
+  onClose,
+  title,
+  children,
+}: {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  children: React.ReactNode;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    if (open && !dialog.open) dialog.showModal();
+    else if (!open && dialog.open) dialog.close();
+  }, [open]);
+
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby={titleId}
+      onClose={onClose}
+      onClick={(event) => event.target === ref.current && onClose()}
+      className="mx-auto mt-auto mb-0 max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-t-4xl bg-white text-ink shadow-lift backdrop:bg-navy-900/45 backdrop:backdrop-blur-[2px] open:animate-sheet"
+    >
+      {open && (
+        <div className="px-6 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+          <div aria-hidden className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-navy-100" />
+          <div className="mb-3 flex items-start justify-between gap-4">
+            <h2 id={titleId} className="pt-1 text-xl font-bold tracking-tight">
+              {title}
+            </h2>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close"
+              className="grid size-9 shrink-0 place-items-center rounded-full bg-canvas text-muted"
+            >
+              <X aria-hidden className="size-5" />
+            </button>
+          </div>
+          {children}
+        </div>
+      )}
+    </dialog>
+  );
+}
+
+export function ConfirmSheet({
+  open,
+  title,
+  message,
+  confirmLabel,
+  busy,
+  onConfirm,
+  onClose,
+}: {
+  open: boolean;
+  title: string;
+  message: string;
+  confirmLabel: string;
+  busy?: boolean;
+  onConfirm: () => void;
+  onClose: () => void;
+}) {
+  return (
+    <Sheet open={open} onClose={onClose} title={title}>
+      <p className="mb-6 text-muted">{message}</p>
+      <div className="grid gap-3">
+        <Button variant="danger" size="lg" loading={busy} onClick={onConfirm}>
+          {confirmLabel}
+        </Button>
+        <Button variant="ghost" size="lg" onClick={onClose}>
+          Cancel
+        </Button>
+      </div>
+    </Sheet>
+  );
+}

@@ -1,0 +1,238 @@
+"use client";
+
+import { Bell, Database, EllipsisVertical, LogOut, RefreshCw, RotateCcw, ShieldCheck, Smartphone, Trash2, UserRound } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { useNow } from "@/hooks/useNow";
+import { useInstall } from "@/lib/install";
+import { formatDateTime } from "@/lib/format";
+import { notificationState, notify, requestNotifications, type NotificationState } from "@/lib/reminders";
+import { Screen } from "../layout/Screen";
+import { useParking } from "../providers/ParkingProvider";
+import { Button } from "../ui/Button";
+import { Card, CardTitle } from "../ui/Card";
+import { ConfirmSheet } from "../ui/Sheet";
+import { Spinner } from "../ui/States";
+import { useToast } from "../ui/Toast";
+
+type Confirm = "sign-out" | "clear" | "restore" | null;
+
+export function SettingsView() {
+  const { account, ready, sync, pendingCount, syncNow, signOut, resetDemo, sessions } = useParking();
+  const toast = useToast();
+  const router = useRouter();
+  const now = useNow();
+  const [confirm, setConfirm] = useState<Confirm>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function run(task: () => Promise<void>, message: string) {
+    setBusy(true);
+    try {
+      await task();
+      toast(message);
+    } catch (error) {
+      toast((error as Error).message, "error");
+    } finally {
+      setBusy(false);
+      setConfirm(null);
+    }
+  }
+
+  const header = (
+    <header className="px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-3">
+      <h1 className="text-3xl font-bold tracking-tight text-navy-900">Settings</h1>
+    </header>
+  );
+
+  if (!ready) {
+    return (
+      <Screen header={header}>
+        <Spinner />
+      </Screen>
+    );
+  }
+
+  return (
+    <Screen header={header}>
+      <div className="space-y-4">
+        {account.status === "signed-in" ? (
+          <Card>
+            <CardTitle icon={UserRound}>Account</CardTitle>
+            <p className="font-semibold wrap-break-word">{account.email ?? "Signed in"}</p>
+            <p className="mt-1 text-sm text-muted">
+              {sync?.status === "syncing"
+                ? "Syncing…"
+                : sync?.status === "offline"
+                  ? "Offline — changes are saved on this phone and upload later."
+                  : sync?.status === "error"
+                    ? `Sync problem: ${sync.error}`
+                    : sync?.lastSyncedAt
+                      ? `Backed up ${formatDateTime(sync.lastSyncedAt, now || undefined)}`
+                      : "Waiting to sync"}
+              {pendingCount > 0 && ` · ${pendingCount} waiting to upload`}
+            </p>
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              <Button variant="soft" loading={sync?.status === "syncing"} onClick={() => void syncNow()}>
+                {sync?.status !== "syncing" && <RefreshCw aria-hidden className="size-4.5" />}
+                Sync now
+              </Button>
+              <Button variant="secondary" onClick={() => setConfirm("sign-out")}>
+                <LogOut aria-hidden className="size-4.5" />
+                Sign out
+              </Button>
+            </div>
+          </Card>
+        ) : (
+          <Card>
+            <CardTitle icon={Database}>Demo mode</CardTitle>
+            <p className="text-muted">
+              You&apos;re exploring with sample data stored only on this device. Connect Supabase to add accounts and
+              cloud backup — the README explains how.
+            </p>
+            <div className="mt-4 grid gap-2">
+              <Button variant="soft" onClick={() => setConfirm("restore")}>
+                <RotateCcw aria-hidden className="size-4.5" />
+                Restore sample data
+              </Button>
+              <Button variant="danger" onClick={() => setConfirm("clear")} disabled={!sessions.length}>
+                <Trash2 aria-hidden className="size-4.5" />
+                Delete all records
+              </Button>
+            </div>
+          </Card>
+        )}
+
+        <NotificationCard />
+        <InstallCard />
+
+        <Card>
+          <CardTitle icon={ShieldCheck}>Privacy</CardTitle>
+          <ul className="list-disc space-y-1.5 pl-5 text-muted">
+            <li>Your location is only read when you save a spot.</li>
+            <li>Photos are resized and stripped of hidden camera data before saving.</li>
+            {account.status === "signed-in" && <li>Only your account can see your records and photos.</li>}
+          </ul>
+        </Card>
+        <p className="pb-2 text-center text-xs text-muted">ParkFinder · version {process.env.NEXT_PUBLIC_BUILD_ID}</p>
+      </div>
+
+      <ConfirmSheet
+        open={confirm === "sign-out"}
+        title="Sign out?"
+        message={
+          pendingCount > 0
+            ? `${pendingCount} change(s) haven't been uploaded yet and will be lost if you sign out without signal.`
+            : "Your records stay safe in your account. They're removed from this device."
+        }
+        confirmLabel="Sign out"
+        busy={busy}
+        onClose={() => setConfirm(null)}
+        onConfirm={() =>
+          void run(async () => {
+            await signOut();
+            router.replace("/"); // so the next sign-in starts at home
+          }, "Signed out")
+        }
+      />
+      <ConfirmSheet
+        open={confirm === "clear"}
+        title="Delete all records?"
+        message="Every parking record on this device will be removed."
+        confirmLabel="Delete everything"
+        busy={busy}
+        onClose={() => setConfirm(null)}
+        onConfirm={() => void run(() => resetDemo(false), "All records deleted")}
+      />
+      <ConfirmSheet
+        open={confirm === "restore"}
+        title="Restore sample data?"
+        message="Current records are replaced with the original examples."
+        confirmLabel="Restore"
+        busy={busy}
+        onClose={() => setConfirm(null)}
+        onConfirm={() => void run(() => resetDemo(true), "Sample data restored")}
+      />
+    </Screen>
+  );
+}
+
+function NotificationCard() {
+  const toast = useToast();
+  const [state, setState] = useState<NotificationState>(() => notificationState());
+
+  return (
+    <Card>
+      <CardTitle icon={Bell}>Reminder alerts</CardTitle>
+      <p className="text-muted">
+        {state === "granted"
+          ? "Alerts are on. They show while ParkFinder is open or in the background."
+          : state === "denied"
+            ? "Alerts are blocked. Allow notifications for this site in your browser settings."
+            : state === "unsupported"
+              ? "This browser can't show alerts. On iPhone, add ParkFinder to your Home Screen first."
+              : "Get an alert when it's time to head back to your car."}
+      </p>
+      {state === "default" && (
+        <Button
+          variant="soft"
+          className="mt-4 w-full"
+          onClick={async () => {
+            const result = await requestNotifications();
+            setState(result);
+            if (result === "granted") await notify("Alerts are on", "We'll remind you when you set a reminder.", "/");
+          }}
+        >
+          Turn on alerts
+        </Button>
+      )}
+      {state === "granted" && (
+        <Button
+          variant="ghost"
+          size="sm"
+          className="mt-3"
+          onClick={async () => {
+            await notify("Test alert", "This is how ParkFinder reminds you.", "/");
+            toast("Test alert sent", "info");
+          }}
+        >
+          Send a test alert
+        </Button>
+      )}
+    </Card>
+  );
+}
+
+function InstallCard() {
+  const { platform, canPrompt, install } = useInstall();
+
+  return (
+    <Card>
+      <CardTitle icon={Smartphone}>Install on your phone</CardTitle>
+      {platform === "installed" ? (
+        <p className="text-muted">ParkFinder is installed. Open it from your home screen.</p>
+      ) : canPrompt ? (
+        <>
+          <p className="text-muted">Get a home screen icon that opens full screen, even with weak signal.</p>
+          <Button className="mt-4 w-full" onClick={() => void install()}>
+            Install ParkFinder
+          </Button>
+        </>
+      ) : platform === "ios" ? (
+        <ol className="list-decimal space-y-1.5 pl-5 text-muted">
+          <li>Open this page in Safari.</li>
+          <li>
+            Tap the <b>Share</b> button.
+          </li>
+          <li>
+            Choose <b>Add to Home Screen</b>, then <b>Add</b>.
+          </li>
+        </ol>
+      ) : (
+        <p className="text-muted">
+          Open your browser menu <EllipsisVertical aria-label="(three dots)" className="inline size-4" /> and choose{" "}
+          <b>Install app</b> or <b>Add to Home screen</b>.
+        </p>
+      )}
+    </Card>
+  );
+}

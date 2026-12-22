@@ -1,0 +1,321 @@
+"use client";
+
+/**
+ * Single source of truth for the UI: who is signed in, their parking records
+ * (from the on-device store) and the sync status with Supabase.
+ */
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import { config, type AppMode } from "@/lib/config";
+import { DEMO_USER, ensureDemoData } from "@/lib/data/demo";
+import { ParkingStore, deleteLocalDatabase } from "@/lib/data/store";
+import { SupabaseRemote } from "@/lib/data/supabase-remote";
+import { SyncEngine, type SyncState } from "@/lib/data/sync";
+import { getSupabase, parseStoredUser, storedLogin } from "@/lib/supabase/client";
+import type { LocalSession, ParkingDetails } from "@/lib/types";
+
+export type Account =
+  | { status: "loading" }
+  | { status: "signed-out" }
+  | { status: "demo" }
+  | { status: "signed-in"; userId: string; email: string | null };
+
+interface Data {
+  userId: string;
+  sessions: LocalSession[];
+  pending: number;
+}
+
+export interface ParkingContextValue {
+  mode: AppMode;
+  account: Account;
+  /** True once the records for the current account have loaded. */
+  ready: boolean;
+  loadError: string | null;
+  sessions: LocalSession[];
+  /** The car that is parked right now, if any. */
+  current: LocalSession | null;
+  sync: SyncState | null;
+  pendingCount: number;
+  /** True after following a password-reset email link. */
+  recovering: boolean;
+  finishRecovery: () => void;
+  saveParking: (details: ParkingDetails, photos: Blob[]) => Promise<LocalSession>;
+  updateParking: (
+    id: string,
+    changes: Partial<ParkingDetails>,
+    photos?: { add?: Blob[]; remove?: string[] },
+  ) => Promise<void>;
+  deleteParking: (id: string) => Promise<void>;
+  /** "I found my car": the spot is no longer current but stays in history. */
+  endParking: (id: string) => Promise<void>;
+  loadPhoto: (sessionId: string, photo: { id: string; storagePath: string | null }) => Promise<Blob | null>;
+  syncNow: () => Promise<void>;
+  resetDemo: (withSamples: boolean) => Promise<void>;
+  signOut: () => Promise<void>;
+  retry: () => void;
+}
+
+const ParkingContext = createContext<ParkingContextValue | null>(null);
+
+export function useParking(): ParkingContextValue {
+  const value = useContext(ParkingContext);
+  if (!value) throw new Error("useParking must be used inside <ParkingProvider>");
+  return value;
+}
+
+interface Services {
+  store: ParkingStore;
+  engine: SyncEngine | null;
+  refresh: () => Promise<void>;
+}
+
+const NO_SESSIONS: LocalSession[] = [];
+const noSubscription = () => () => {};
+const savedLogin = () => (config.mode === "cloud" ? storedLogin() : null);
+
+const signedIn = (user: { id: string; email?: string | null }): Account => ({
+  status: "signed-in",
+  userId: user.id,
+  email: user.email ?? null,
+});
+
+export function ParkingProvider({ children }: { children: React.ReactNode }) {
+  const [auth, setAccount] = useState<Account>(
+    config.mode === "demo" ? { status: "demo" } : { status: "loading" },
+  );
+  // Until Supabase answers, trust the login saved on this device.
+  const saved = useSyncExternalStore(noSubscription, savedLogin, () => null);
+  const account = useMemo<Account>(() => {
+    const user = auth.status === "loading" ? parseStoredUser(saved) : null;
+    return user ? signedIn(user) : auth;
+  }, [auth, saved]);
+  const [data, setData] = useState<Data | null>(null);
+  const [sync, setSync] = useState<SyncState | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [recovering, setRecovering] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const services = useRef<Services | null>(null);
+
+  const userId =
+    account.status === "signed-in" ? account.userId : account.status === "demo" ? DEMO_USER : null;
+
+  // Follow Supabase sign-in / sign-out.
+  useEffect(() => {
+    if (config.mode !== "cloud") return;
+    const { data: listener } = getSupabase().auth.onAuthStateChange((event, session) => {
+      if (event === "PASSWORD_RECOVERY") setRecovering(true);
+      const user = session?.user;
+      if (user) {
+        setAccount((previous) =>
+          previous.status === "signed-in" && previous.userId === user.id && previous.email === (user.email ?? null)
+            ? previous
+            : signedIn(user),
+        );
+      } else if (event === "INITIAL_SESSION") {
+        // Offline with an expired token the stored login is kept but not
+        // returned: keep showing this device's records instead of signing out.
+        const stored = parseStoredUser(storedLogin());
+        setAccount(stored ? signedIn(stored) : { status: "signed-out" });
+      } else if (event === "SIGNED_OUT") {
+        setAccount({ status: "signed-out" });
+      }
+    });
+    return () => listener.subscription.unsubscribe();
+  }, []);
+
+  // Open this user's on-device database and keep it in sync.
+  useEffect(() => {
+    if (!userId) return;
+    const demo = userId === DEMO_USER;
+    const store = new ParkingStore({ userId, syncing: !demo });
+    const engine = demo ? null : new SyncEngine(store, new SupabaseRemote(getSupabase(), userId));
+    let active = true;
+
+    const refresh = async () => {
+      const [sessions, pending] = await Promise.all([store.list(), store.pendingCount()]);
+      if (active) setData({ userId, sessions, pending });
+    };
+    services.current = { store, engine, refresh };
+
+    const offStore = store.subscribe(() => void refresh().catch(() => {}));
+    const offSync = engine?.subscribe((state) => active && setSync(state));
+    const onWake = () => {
+      if (document.visibilityState !== "visible") return;
+      void refresh().catch(() => {}); // pick up changes made in another tab
+      void engine?.sync();
+    };
+    window.addEventListener("online", onWake);
+    document.addEventListener("visibilitychange", onWake);
+    const interval = engine ? setInterval(() => void engine.sync(), 60_000) : undefined;
+
+    (async () => {
+      try {
+        if (demo) await ensureDemoData();
+        await refresh();
+        if (active) setLoadError(null);
+        await engine?.sync();
+      } catch (error) {
+        console.error(error);
+        if (active) {
+          setLoadError(
+            "Couldn't open storage on this device. Private browsing can block it — try a normal tab.",
+          );
+        }
+      }
+    })();
+
+    return () => {
+      active = false;
+      offStore();
+      offSync?.();
+      window.removeEventListener("online", onWake);
+      document.removeEventListener("visibilitychange", onWake);
+      clearInterval(interval);
+      services.current = null;
+      setSync(null);
+      void store.close();
+    };
+  }, [userId, attempt]);
+
+  const need = useCallback(() => {
+    if (!services.current) throw new Error("Still loading — please try again in a moment.");
+    return services.current;
+  }, []);
+
+  const saveParking = useCallback<ParkingContextValue["saveParking"]>(
+    async (details, photos) => {
+      const { store, engine, refresh } = need();
+      const session = await store.create(details, photos);
+      await refresh();
+      void engine?.sync();
+      return session;
+    },
+    [need],
+  );
+
+  const updateParking = useCallback<ParkingContextValue["updateParking"]>(
+    async (id, changes, photos) => {
+      const { store, engine, refresh } = need();
+      await store.update(id, changes, photos);
+      await refresh();
+      void engine?.sync();
+    },
+    [need],
+  );
+
+  const deleteParking = useCallback(
+    async (id: string) => {
+      const { store, engine, refresh } = need();
+      await store.remove(id);
+      await refresh();
+      void engine?.sync();
+    },
+    [need],
+  );
+
+  const endParking = useCallback(
+    async (id: string) => {
+      const { store, engine, refresh } = need();
+      const endedAt = new Date().toISOString();
+      // Also close any older open spot (e.g. one saved on another phone).
+      const open = (await store.list()).filter((s) => !s.endedAt && s.id !== id);
+      for (const session of [{ id }, ...open]) await store.update(session.id, { endedAt, remindAt: null });
+      await refresh();
+      void engine?.sync();
+    },
+    [need],
+  );
+
+  const loadPhoto = useCallback<ParkingContextValue["loadPhoto"]>(async (sessionId, photo) => {
+    const current = services.current;
+    if (!current) return null;
+    return current.engine ? current.engine.loadPhoto(sessionId, photo) : current.store.getPhotoBlob(photo.id);
+  }, []);
+
+  const syncNow = useCallback(async () => {
+    await services.current?.engine?.sync();
+  }, []);
+
+  const resetDemo = useCallback(
+    async (withSamples: boolean) => {
+      const { store, refresh } = need();
+      await store.clearAll();
+      // Remember the choice, so samples don't come back after "clear all".
+      if (withSamples) await ensureDemoData();
+      else await store.setMeta("seeded", true);
+      await refresh();
+    },
+    [need],
+  );
+
+  const signOut = useCallback(async () => {
+    const { store, engine } = need();
+    // Last chance to upload, but never hang on a weak signal.
+    await Promise.race([engine?.sync().catch(() => {}), new Promise((done) => setTimeout(done, 8000))]);
+    // "local" signs out this device even when offline.
+    await getSupabase().auth.signOut({ scope: "local" });
+    // Don't leave one person's photos behind on a shared phone.
+    await store.close();
+    void deleteLocalDatabase(store.userId);
+    setData(null);
+  }, [need]);
+
+  const retry = useCallback(() => {
+    setLoadError(null);
+    setAttempt((value) => value + 1);
+  }, []);
+  const finishRecovery = useCallback(() => setRecovering(false), []);
+
+  const mine = data && data.userId === userId ? data : null;
+  const value = useMemo<ParkingContextValue>(() => {
+    const sessions = mine?.sessions ?? NO_SESSIONS;
+    return {
+      mode: config.mode,
+      account,
+      ready: Boolean(mine),
+      loadError,
+      sessions,
+      current: sessions.find((s) => !s.endedAt) ?? null,
+      sync,
+      pendingCount: mine?.pending ?? 0,
+      recovering,
+      finishRecovery,
+      saveParking,
+      updateParking,
+      deleteParking,
+      endParking,
+      loadPhoto,
+      syncNow,
+      resetDemo,
+      signOut,
+      retry,
+    };
+  }, [
+    mine,
+    account,
+    loadError,
+    sync,
+    recovering,
+    finishRecovery,
+    saveParking,
+    updateParking,
+    deleteParking,
+    endParking,
+    loadPhoto,
+    syncNow,
+    resetDemo,
+    signOut,
+    retry,
+  ]);
+
+  return <ParkingContext.Provider value={value}>{children}</ParkingContext.Provider>;
+}
