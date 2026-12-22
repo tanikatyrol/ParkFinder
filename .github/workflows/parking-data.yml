@@ -1,0 +1,65 @@
+name: Refresh parking data
+
+# Rebuilds public/data from OpenStreetMap and commits it to the branch it runs on.
+# Run it from the Actions tab whenever you want fresher data. It also runs when the
+# build script changes on a working branch (never automatically on main, because a
+# commit there publishes the app).
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]
+    paths:
+      - scripts/parking-data/**
+      - .github/workflows/parking-data.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: parking-data-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      EXTRACT: https://download.geofabrik.de/asia/malaysia-singapore-brunei-latest.osm.pbf
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install osmium==4.4.0
+
+      - name: Test the build script
+        run: python -m unittest discover -s scripts/parking-data -v
+
+      - name: Download the OpenStreetMap extract
+        run: |
+          curl -fsSL --retry 3 -o /tmp/extract.osm.pbf "$EXTRACT"
+          curl -fsSL --retry 3 -o /tmp/extract.md5 "$EXTRACT.md5"
+          echo "$(cut -d' ' -f1 /tmp/extract.md5)  /tmp/extract.osm.pbf" | md5sum -c -
+
+      - name: Build the data files
+        run: python scripts/parking-data/build.py /tmp/extract.osm.pbf public/data | tee /tmp/summary.txt
+
+      - name: Commit if something changed
+        run: |
+          git add public/data
+          if git diff --cached --quiet; then
+            echo "No changes."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          {
+            echo "Refresh parking data from OpenStreetMap"
+            echo
+            cat /tmp/summary.txt
+          } > /tmp/message.txt
+          git commit -q -F /tmp/message.txt
+          git pull --rebase --quiet origin "$GITHUB_REF_NAME"
+          git push --quiet origin "HEAD:$GITHUB_REF_NAME"
