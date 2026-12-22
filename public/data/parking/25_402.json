@@ -2,8 +2,8 @@
 {"id":"w1337005063","at":[6.25679,100.6124],"edited":"2024-11-23","near":"Taman Awam Tunku Putra","area":"Pekan Seberang"},
 {"id":"w300914916","at":[6.47275,100.50431],"type":"surface","edited":"2014-08-30","near":"Mini Stadium"},
 {"id":"w300914919","at":[6.47287,100.50431],"type":"surface","edited":"2014-08-30","near":"Mini Stadium"},
-{"id":"w300914920","at":[6.4743,100.50324],"type":"surface","edited":"2014-08-30"},
-{"id":"w300914932","at":[6.47451,100.50358],"type":"surface","edited":"2014-08-30"},
+{"id":"w300914920","at":[6.4743,100.50324],"type":"surface","edited":"2014-08-30","near":"Mini Stadium"},
+{"id":"w300914932","at":[6.47451,100.50358],"type":"surface","edited":"2014-08-30","near":"Mini Stadium"},
 {"id":"w300914933","at":[6.47451,100.50414],"type":"surface","edited":"2014-08-30","near":"Mini Stadium"},
 {"id":"w300914934","at":[6.4745,100.50446],"type":"surface","edited":"2014-08-30","near":"Mini Stadium"},
 {"id":"w301330916","at":[6.46805,100.50399],"type":"surface","edited":"2014-09-01","near":"Flower Clock of UUM","area":"Perumahan Kakitangan Universiti Utara Malaysia"},
@@ -26,7 +26,7 @@
 {"id":"w301443493","at":[6.46715,100.50584],"type":"surface","edited":"2014-09-02","near":"Flower Clock of UUM","area":"Perumahan Kakitangan Universiti Utara Malaysia"},
 {"id":"w301443494","at":[6.46673,100.50622],"type":"surface","edited":"2014-09-02","near":"School of Computing","area":"Perumahan Kakitangan Universiti Utara Malaysia"},
 {"id":"w301443495","at":[6.46674,100.50637],"type":"surface","edited":"2014-09-02","near":"School of Computing","area":"Perumahan Kakitangan Universiti Utara Malaysia"},
-{"id":"w301443496","at":[6.46679,100.50612],"type":"surface","edited":"2014-09-02","near":"Flower Clock of UUM","area":"Perumahan Kakitangan Universiti Utara Malaysia"},
+{"id":"w301443496","at":[6.46679,100.50612],"type":"surface","edited":"2014-09-02","near":"School of Computing","area":"Perumahan Kakitangan Universiti Utara Malaysia"},
 {"id":"w301443497","at":[6.46824,100.50777],"type":"surface","edited":"2014-09-02","near":"Dewan Kuliah Gugusan 4 (DKG4)","area":"Perumahan Kakitangan Universiti Utara Malaysia"},
 {"id":"w301477894","at":[6.46698,100.50462],"type":"surface","edited":"2014-09-02","near":"Flower Clock of UUM","area":"Perumahan Kakitangan Universiti Utara Malaysia"},
 {"id":"w301701388","at":[6.46346,100.50439],"type":"surface","edited":"2014-09-03","near":"Perpustakaan Sultanah Bahiyah","area":"Perumahan Kakitangan Universiti Utara Malaysia"},
@@ -67,5 +67,5 @@
 {"id":"w759865728","at":[6.46976,100.7098],"edited":"2019-12-31","area":"Taman Putra Ria"},
 {"id":"w759905301","at":[6.47288,100.70847],"edited":"2019-12-31"},
 {"id":"w759905337","at":[6.47224,100.70795],"edited":"2019-12-31"},
-{"id":"w824425054","at":[6.25303,100.60889],"edited":"2024-08-24","area":"Kuala Nerang"}
+{"id":"w824425054","at":[6.25303,100.60889],"edited":"2024-08-24","near":"Hospital Kuala Nerang","area":"Kuala Nerang"}
 ]

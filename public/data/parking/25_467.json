@@ -1,7 +1,7 @@
 [
 {"id":"w1291994299","at":[6.49798,116.77204],"fee":"no","access":"yes","edited":"2024-06-13","area":"Kota Marudu"},
 {"id":"w237343757","at":[6.49973,116.7721],"edited":"2013-09-10","area":"Kota Marudu"},
-{"id":"w253737491","at":[6.45739,116.77605],"type":"surface","edited":"2013-12-27","area":"Taman T & G III"},
-{"id":"w253737671","at":[6.4577,116.77496],"type":"surface","edited":"2013-12-27","area":"Taman T & G III"},
+{"id":"w253737491","at":[6.45739,116.77605],"type":"surface","edited":"2013-12-27","near":"Hospital Kota Marudu","area":"Taman T & G III"},
+{"id":"w253737671","at":[6.4577,116.77496],"type":"surface","edited":"2013-12-27","near":"Hospital Kota Marudu","area":"Taman T & G III"},
 {"id":"w253737675","at":[6.45689,116.77422],"type":"surface","edited":"2013-12-27","near":"Hospital Kota Marudu","area":"Taman T & G III"}
 ]

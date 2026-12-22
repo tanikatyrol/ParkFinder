@@ -24,7 +24,7 @@
 {"id":"w1313067702","at":[1.35747,104.12707],"edited":"2024-09-03","area":"Tanjung Pengelih"},
 {"id":"w1366474040","at":[1.40674,104.03081],"edited":"2025-03-12","near":"NS Gallery","area":"Ladang"},
 {"id":"w1366474041","at":[1.40656,104.03066],"edited":"2025-03-12","near":"NS Gallery","area":"Ladang"},
-{"id":"w1366474043","at":[1.40735,104.03096],"edited":"2025-03-12","area":"Ladang"},
+{"id":"w1366474043","at":[1.40735,104.03096],"edited":"2025-03-12","near":"Ladang Park","area":"Ladang"},
 {"id":"w1366474044","at":[1.40728,104.0313],"edited":"2025-03-12","area":"Ladang"},
 {"id":"w1385061729","at":[1.37718,104.00004],"edited":"2025-05-09","area":"Changi Village"},
 {"id":"w172581057","at":[1.36916,104.08852],"type":"surface","edited":"2012-07-22","area":"Tanjung Pengelih"},
@@ -38,6 +38,6 @@
 {"id":"w639679176","at":[1.4457,104.00121],"edited":"2020-04-27"},
 {"id":"w881193529","at":[1.34815,104.22469],"edited":"2020-12-05","near":"J.G. Resort Hotel","area":"Sungai Rengit"},
 {"id":"w910041909","at":[1.37337,104.00597],"name":"Changi Beach Carpark 7","edited":"2021-02-23","area":"Changi"},
-{"id":"w910041910","at":[1.38429,104.00106],"name":"Changi Beach Carpark 6","edited":"2021-02-23","area":"Changi Village"},
+{"id":"w910041910","at":[1.38429,104.00106],"name":"Changi Beach Carpark 6","edited":"2021-02-23","near":"Changi Airfreight Centre Cargo Clearance Checkpoint","area":"Changi Village"},
 {"id":"w937497310","at":[1.35113,104.2153],"edited":"2021-05-01","area":"Sungai Rengit"}
 ]

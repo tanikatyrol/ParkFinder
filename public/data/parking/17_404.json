@@ -1,6 +1,6 @@
 [
 {"id":"n11683093488","at":[4.30816,101.16835],"edited":"2024-03-03","area":"Kampar"},
-{"id":"n12744633237","at":[4.3363,101.13601],"edited":"2025-04-10","area":"Kampar Putra"},
+{"id":"n12744633237","at":[4.3363,101.13601],"edited":"2025-04-10","near":"Hospital UTAR","area":"Kampar Putra"},
 {"id":"n2187969379","at":[4.39654,101.05205],"type":"surface","fee":"no","access":"yes","edited":"2023-04-03","near":"Tanjung Tualang Tin Dredge No. 5 (TT5)","area":"Kampung Kinta Valley"},
 {"id":"n6090448052","at":[4.37878,101.17425],"name":"TLK Hutan Lipur Sungai Salu","edited":"2018-11-25","area":"Taman Harmoni"},
 {"id":"w1028324057","at":[4.42681,101.19934],"edited":"2022-02-05"},
@@ -23,7 +23,7 @@
 {"id":"w1381197665","at":[4.31332,101.15061],"edited":"2025-04-25","near":"Bazaar Kampar","area":"Aston Settlement"},
 {"id":"w1450426495","at":[4.34128,101.10562],"fee":"no","edited":"2025-11-14","area":"Kampung Sri Jelutong Baru"},
 {"id":"w208505215","at":[4.41799,101.18704],"type":"surface","fee":"no","access":"yes","edited":"2013-03-06","near":"Gua Tempurung"},
-{"id":"w403039198","at":[4.33621,101.14195],"name":"Zone C Car Park","type":"surface","fee":"no","access":"yes","operator":"Universiti Tunku Abdul Rahman (UTAR)","edited":"2022-06-05","area":"Taman Kampar Perdana"},
+{"id":"w403039198","at":[4.33621,101.14195],"name":"Zone C Car Park","type":"surface","fee":"no","access":"yes","operator":"Universiti Tunku Abdul Rahman (UTAR)","edited":"2022-06-05","near":"Universiti Tunku Abdul Rahman (UTAR)","area":"Taman Kampar Perdana"},
 {"id":"w481360347","at":[4.33086,101.13668],"edited":"2017-03-19","near":"Westlake Garden","area":"Kampar Putra"},
 {"id":"w503895395","at":[4.3329,101.14246],"edited":"2017-06-29","near":"Kolej Universiti Tunku Abdul Rahman Kampus Perak","area":"Taman Kampar Perdana"},
 {"id":"w550560155","at":[4.31258,101.15094],"edited":"2018-01-03","near":"Bazaar Kampar","area":"Aston Settlement"},

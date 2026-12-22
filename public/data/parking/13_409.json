@@ -13,7 +13,7 @@
 {"id":"w1023896896","at":[3.48043,102.34202],"edited":"2022-01-23","area":"Taman Mentakab"},
 {"id":"w1298995703","at":[3.4457,102.36049],"edited":"2024-07-04","near":"Tualang Indah Park","area":"Taman Tualang Indah"},
 {"id":"w1298999111","at":[3.44632,102.36224],"edited":"2024-07-04","near":"Tualang Indah Park","area":"Taman Tualang Indah"},
-{"id":"w1300807638","at":[3.44523,102.4244],"edited":"2024-07-12","area":"Taman Bukit Angin"},
+{"id":"w1300807638","at":[3.44523,102.4244],"edited":"2024-07-12","near":"Taman Awam Kubang Gajah","area":"Taman Bukit Angin"},
 {"id":"w1593697557","at":[3.44411,102.31841],"type":"surface","edited":"2026-12-12","near":"Temerloh","area":"Taman Rimba Jaya"},
 {"id":"w536353228","at":[3.45397,102.45159],"edited":"2017-10-28","near":"Hospital Sultan Haji Ahmad Shah","area":"Taman Jaya 7"},
 {"id":"w557842852","at":[3.44706,102.42035],"edited":"2018-02-02","near":"Bangunan Persekutuan Temerloh","area":"Temerloh"},
@@ -23,10 +23,10 @@
 {"id":"w599448246","at":[3.29179,102.4629],"edited":"2018-06-19","area":"Taman Jerna Indah"},
 {"id":"w599448251","at":[3.29216,102.46207],"edited":"2018-06-19","area":"Taman Jerna Indah"},
 {"id":"w600405114","at":[3.42032,102.44135],"edited":"2018-06-21","area":"Kampung Tanjung Batu"},
-{"id":"w701909168","at":[3.4538,102.45025],"edited":"2021-04-06","near":"Bangunan Koguru","area":"Taman Jaya 7"},
+{"id":"w701909168","at":[3.4538,102.45025],"edited":"2021-04-06","near":"Hospital Sultan Haji Ahmad Shah","area":"Taman Jaya 7"},
 {"id":"w701909172","at":[3.45369,102.45281],"edited":"2019-07-05","near":"Hospital Sultan Haji Ahmad Shah","area":"Taman Jaya 7"},
 {"id":"w702228712","at":[3.45438,102.40997],"edited":"2019-07-07","area":"Kampung Batu Satu"},
-{"id":"w710855021","at":[3.44799,102.41684],"edited":"2025-04-14","near":"Bangunan LKNP","area":"Temerloh"},
+{"id":"w710855021","at":[3.44799,102.41684],"edited":"2025-04-14","near":"Temerloh Recreational park","area":"Temerloh"},
 {"id":"w711008171","at":[3.48482,102.32409],"edited":"2019-08-05","area":"Taman Saga"},
 {"id":"w778511689","at":[3.44671,102.42181],"edited":"2020-03-05","near":"Bangunan Persekutuan Temerloh","area":"Taman Bukit Angin"}
 ]

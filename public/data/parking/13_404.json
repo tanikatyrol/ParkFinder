@@ -1,14 +1,14 @@
 [
-{"id":"n12803538234","at":[3.34092,101.24578],"name":"Parking","edited":"2025-05-02","near":"Muzium Permainan Tradisional Rakyat","area":"Taman Malawati"},
-{"id":"n12804010553","at":[3.34158,101.24469],"edited":"2025-08-24","near":"Muzium Sejarah Daerah Kuala Selangor","area":"Taman Malawati"},
+{"id":"n12803538234","at":[3.34092,101.24578],"name":"Parking","edited":"2025-05-02","near":"Bukit Malawati","area":"Taman Malawati"},
+{"id":"n12804010553","at":[3.34158,101.24469],"edited":"2025-08-24","near":"Bukit Malawati","area":"Taman Malawati"},
 {"id":"n2419619303","at":[3.34249,101.24661],"type":"surface","edited":"2013-08-15","near":"Bukit Malawati","area":"Taman Malawati"},
 {"id":"n4102384557","at":[3.43026,101.1616],"edited":"2016-04-06","area":"Taman Seri Manik"},
 {"id":"n4102384558","at":[3.42993,101.16127],"edited":"2016-04-06","area":"Taman Desa Jaya"},
 {"id":"w1168566746","at":[3.34197,101.2496],"type":"surface","edited":"2023-05-04","near":"Firefly","area":"Taman Malawati"},
-{"id":"w1192777359","at":[3.34282,101.24443],"type":"surface","edited":"2023-07-28","near":"Muzium Sejarah Daerah Kuala Selangor","area":"Taman Malawati"},
+{"id":"w1192777359","at":[3.34282,101.24443],"type":"surface","edited":"2023-07-28","near":"Bukit Malawati","area":"Taman Malawati"},
 {"id":"w1277767670","at":[3.3322,101.24906],"type":"surface","edited":"2024-04-28","area":"Kuala Selangor"},
 {"id":"w144949130","at":[3.34009,101.24896],"type":"surface","edited":"2024-05-01","near":"Malawati Ria Hotel","area":"Taman Malawati"},
-{"id":"w233601125","at":[3.33922,101.24516],"type":"surface","fee":"no","edited":"2023-07-01","near":"Muzium Permainan Tradisional Rakyat","area":"Taman Malawati"},
+{"id":"w233601125","at":[3.33922,101.24516],"type":"surface","fee":"no","edited":"2023-07-01","near":"Bukit Malawati","area":"Taman Malawati"},
 {"id":"w653406480","at":[3.42433,101.17097],"edited":"2018-12-07","area":"Taman Seri Jaya"},
-{"id":"w971150565","at":[3.34399,101.24626],"type":"surface","edited":"2023-05-04","area":"Taman Malawati"}
+{"id":"w971150565","at":[3.34399,101.24626],"type":"surface","edited":"2023-05-04","near":"Bukit Malawati","area":"Taman Malawati"}
 ]
