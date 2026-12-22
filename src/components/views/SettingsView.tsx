@@ -16,10 +16,11 @@ import { ConfirmSheet } from "../ui/Sheet";
 import { Spinner } from "../ui/States";
 import { useToast } from "../ui/Toast";
 
-type Confirm = "sign-out" | "clear" | null;
+type Confirm = "sign-out" | "clear" | "delete-account" | null;
 
 export function SettingsView() {
-  const { account, ready, sync, pendingCount, syncNow, signOut, clearRecords, sessions, favourites } = useParking();
+  const { account, ready, sync, pendingCount, syncNow, signOut, deleteAccount, clearRecords, sessions, favourites } =
+    useParking();
   const toast = useToast();
   const router = useRouter();
   const now = useNow();
@@ -82,6 +83,10 @@ export function SettingsView() {
                 Sign out
               </Button>
             </div>
+            <Button variant="ghost" size="sm" className="mt-2 w-full" onClick={() => setConfirm("delete-account")}>
+              <Trash2 aria-hidden className="size-4" />
+              Delete account
+            </Button>
           </Card>
         ) : (
           <Card>
@@ -119,7 +124,9 @@ export function SettingsView() {
             <li>Your location is only read to save a spot, find car parks near you, or show how far you are from your car.</li>
             <li>Searching happens on your phone. Map pictures come from OpenStreetMap, which sees the area shown.</li>
             <li>Photos are resized and stripped of hidden camera data before saving.</li>
-            {account.status === "signed-in" && <li>Only your account can see your records and photos.</li>}
+            {account.status === "signed-in" && (
+              <li>Your records and photos are backed up online with Supabase. Other users can&apos;t see them.</li>
+            )}
           </ul>
         </Card>
         <p className="pb-2 text-center text-xs text-text-secondary">ParkFinder · version {process.env.NEXT_PUBLIC_BUILD_ID}</p>
@@ -131,7 +138,7 @@ export function SettingsView() {
         message={
           pendingCount > 0
             ? `${pendingCount} change(s) haven't been uploaded yet. If they can't upload now, they stay on this phone until you sign in again.`
-            : "Your records stay safe in your account. They're removed from this device, along with saved car parks."
+            : "Your records stay safe in your account and are removed from this phone. Saved car parks stay on it, shown only to you."
         }
         confirmLabel="Sign out"
         busy={busy}
@@ -141,6 +148,20 @@ export function SettingsView() {
             await signOut();
             router.replace("/"); // so the next sign-in starts at home
           }, "Signed out")
+        }
+      />
+      <ConfirmSheet
+        open={confirm === "delete-account"}
+        title="Delete your account?"
+        message="Your account, parking records and photos will be deleted for good, along with the car parks saved on this phone. This can't be undone."
+        confirmLabel="Delete account"
+        busy={busy}
+        onClose={() => setConfirm(null)}
+        onConfirm={() =>
+          void run(async () => {
+            await deleteAccount();
+            router.replace("/");
+          }, "Account deleted")
         }
       />
       <ConfirmSheet

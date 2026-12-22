@@ -53,8 +53,9 @@ Sign up at [supabase.com](https://supabase.com) and choose **New project**. For 
 1. In Supabase, open **SQL Editor** and start a new query.
 2. Open [`supabase/migrations/20261222000000_parkfinder.sql`](supabase/migrations/20261222000000_parkfinder.sql), copy **all** of it, and paste it in.
 3. Press **Run**. You should see "Success". It is safe to run again.
+4. Do the same with [`supabase/migrations/20261222060000_delete_account.sql`](supabase/migrations/20261222060000_delete_account.sql).
 
-This creates the two tables, a private photo folder, and the rules that stop people seeing each other's records. It also limits each account to 10,000 records and 1,000 photos.
+This creates the two tables, a private photo folder, and the rules that stop people seeing each other's records. It also limits each account to 10,000 records and 1,000 photos, and lets people delete their own account.
 
 ### Step 3: Copy two values
 
@@ -118,20 +119,21 @@ Vercel builds every push to GitHub automatically. A change merged into `main` go
 | --- | --- |
 | No sign-in screen after adding the variables | Check the two names are exact, then **Redeploy** (step 4). |
 | "Supabase settings need attention" | One of the two values is missing or wrong. |
-| "Database tables not found" or "Photo storage not found" | Run the SQL script (step 2). |
+| "Database tables not found", "Photo storage not found" or "Account deletion isn't set up" | Run the SQL scripts (step 2). |
 | "The server can't email this address yet" | See step 6. |
 | An email link opens `localhost` or the wrong site | See step 5. |
 | "That email link has expired or was already used" | Request a new one. Some email scanners open links before you do. |
 | No GPS | Allow location for the site. Underground there may be no signal, so add the floor, bay and a photo. |
 | The reminder did not go off | Alerts only show while ParkFinder is open or recently used. Use **Add to calendar** for a sure alarm. |
-| Sync stops after a long break | Free Supabase projects pause when unused. Restore it from the Supabase dashboard. |
+| Sync stops, or "Accounts are unavailable at the moment" | Free Supabase projects pause when unused. Restore it from the Supabase dashboard. People already signed in can still see what's on their phone. |
 | The link asks you to log in to Vercel | In Vercel: **Settings → Deployment Protection**. |
 
 ## Privacy
 
 - Without accounts, your records never leave your browser. Maps are loaded from OpenStreetMap, which sees the area being shown.
 - Searching for car parks runs on your phone, using data files the app downloads for that area. Tapping a directions button sends the destination to that maps app.
-- With accounts on, each person can only reach their own records and photos. The database enforces this (Row Level Security), not just the app.
+- With accounts on, each person can only reach their own records and photos. The database enforces this (Row Level Security), not just the app. As the owner of the Supabase project, you can see everything stored in it.
+- People can delete their account, with all its records and photos, under **Settings → Delete account**.
 - Photos are resized before saving, which also removes the location data hidden inside them.
 - Signing out removes your records from that phone. They stay in your account. If something hasn't uploaded yet, the phone keeps its copy until you sign in again. Saved car parks stay on the phone, shown only to the same account.
 
@@ -155,7 +157,7 @@ Built with Next.js, TypeScript, Tailwind CSS, Supabase and Leaflet (OpenStreetMa
 | `src/app` | Pages |
 | `src/components` | Screens and interface pieces |
 | `src/lib` | Saving on the device, syncing, Supabase, helpers |
-| `supabase/migrations` | Database setup script |
+| `supabase/migrations` | Database setup scripts, run in order |
 | `scripts/parking-data` | Builds the car park data (Python, needs `osmium`) |
 | `public` | Offline support and icons |
 | `tests` | Automated tests, including the database access rules |

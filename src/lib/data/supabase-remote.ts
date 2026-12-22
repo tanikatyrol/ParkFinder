@@ -92,6 +92,7 @@ function check(error: Failure | null, status?: number) {
     message = "Database tables not found — run the SQL setup script in Supabase.";
   }
   if (/bucket not found/i.test(message)) message = "Photo storage not found — run the SQL setup script in Supabase.";
+  if (error.code === "PGRST202") message = "Account deletion isn't set up — run the SQL setup scripts in Supabase.";
   throw new RemoteError(message, network);
 }
 
@@ -181,5 +182,29 @@ export class SupabaseRemote implements RemoteStore {
     const { data, error } = await this.bucket.download(storagePath);
     check(error);
     return data!;
+  }
+
+  /** Removes every photo file, then the account itself. Its records go with it. */
+  async deleteAccount() {
+    const files: string[] = [];
+    // Photos are stored as <user>/<session>/<photo>.jpg. Folders have no id.
+    for (const entry of await this.listFolder(this.userId)) {
+      const path = `${this.userId}/${entry.name}`;
+      if (entry.id) files.push(path);
+      else files.push(...(await this.listFolder(path)).map((file) => `${path}/${file.name}`));
+    }
+    for (let i = 0; i < files.length; i += 100) check((await this.bucket.remove(files.slice(i, i + 100))).error);
+    const { error, status } = await this.client.rpc("delete_my_account");
+    check(error, status);
+  }
+
+  private async listFolder(path: string) {
+    const entries: { name: string; id: string | null }[] = [];
+    for (;;) {
+      const { data, error } = await this.bucket.list(path, { limit: 100, offset: entries.length });
+      check(error);
+      entries.push(...(data ?? []));
+      if (!data || data.length < 100) return entries;
+    }
   }
 }

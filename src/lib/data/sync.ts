@@ -88,10 +88,15 @@ export class SyncEngine {
     return this.running;
   }
 
+  /** Runs a task while nothing is syncing, in this tab or another. */
+  hold<T>(task: () => Promise<T>): Promise<T> {
+    return this.withLock(task);
+  }
+
   /** Prevents two open tabs from uploading the same change at once. */
-  private withLock(task: () => Promise<void>): Promise<void> {
+  private withLock<T>(task: () => Promise<T>): Promise<T> {
     const locks = typeof navigator !== "undefined" ? navigator.locks : undefined;
-    return locks ? locks.request(`parkfinder-sync:${this.store.userId}`, task) : task();
+    return locks ? (locks.request(`parkfinder-sync:${this.store.userId}`, task) as Promise<T>) : task();
   }
 
   private async runOnce() {

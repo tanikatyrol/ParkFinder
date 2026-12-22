@@ -1,5 +1,8 @@
 /** Plain-language versions of Supabase Auth errors. */
 export function authErrorMessage(error: { code?: string; message: string; name?: string; status?: number }): string {
+  if (/service unavailable/i.test(error.message)) {
+    return "Accounts are unavailable at the moment. Please try again later.";
+  }
   if (error.name === "AuthRetryableFetchError" || /failed to fetch|load failed|networkerror/i.test(error.message)) {
     return "Couldn't reach the server. Check your internet connection and try again.";
   }

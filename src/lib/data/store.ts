@@ -44,6 +44,12 @@ export async function removeFromDevice(userId: string) {
   if (!keep) void deleteDB(databaseName(userId));
 }
 
+/** The account was deleted: removes everything kept for it, saved car parks too. */
+export function deleteFromDevice(userId: string) {
+  // Not awaited: another open tab would hold the deletion until it closes.
+  void deleteDB(databaseName(userId));
+}
+
 async function toStored(id: string, sessionId: string, blob: Blob): Promise<StoredBlob> {
   return { id, sessionId, type: blob.type || "image/jpeg", data: await blob.arrayBuffer() };
 }

@@ -17,9 +17,9 @@ import {
 import type { CarPark, Favourite } from "@/lib/carparks/types";
 import { config, type AppMode } from "@/lib/config";
 import { LOCAL_USER, moveLocalRecords, removeOldSamples } from "@/lib/data/local";
-import { ParkingStore, removeFromDevice } from "@/lib/data/store";
+import { deleteFromDevice, ParkingStore, removeFromDevice } from "@/lib/data/store";
 import { SupabaseRemote } from "@/lib/data/supabase-remote";
-import { SyncEngine, type SyncState } from "@/lib/data/sync";
+import { isNetworkError, SyncEngine, type SyncState } from "@/lib/data/sync";
 import { getSupabase, parseStoredUser, storedLogin } from "@/lib/supabase/client";
 import { useToast } from "../ui/Toast";
 import type { LocalSession, ParkingDetails } from "@/lib/types";
@@ -70,6 +70,8 @@ export interface ParkingContextValue {
   /** Deletes every record kept on this device (used when there are no accounts). */
   clearRecords: () => Promise<void>;
   signOut: () => Promise<void>;
+  /** Permanently deletes the account, its records and photos, and this device's copy. */
+  deleteAccount: () => Promise<void>;
   retry: () => void;
 }
 
@@ -304,6 +306,23 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
     setData(null);
   }, [need]);
 
+  const deleteAccount = useCallback(async () => {
+    const { store, engine } = need();
+    const remote = new SupabaseRemote(getSupabase(), store.userId);
+    const erase = () => remote.deleteAccount();
+    try {
+      // With syncing held, nothing can upload a photo after they've been removed.
+      await (engine ? engine.hold(erase) : erase());
+    } catch (error) {
+      if (!isNetworkError(error)) throw error;
+      throw new Error("Couldn't reach the server. Check your connection and try again.");
+    }
+    await getSupabase().auth.signOut({ scope: "local" });
+    await store.close();
+    deleteFromDevice(store.userId);
+    setData(null);
+  }, [need]);
+
   const retry = useCallback(() => {
     setLoadError(null);
     setAttempt((value) => value + 1);
@@ -335,6 +354,7 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
       syncNow,
       clearRecords,
       signOut,
+      deleteAccount,
       retry,
     };
   }, [
@@ -354,6 +374,7 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
     syncNow,
     clearRecords,
     signOut,
+    deleteAccount,
     retry,
   ]);
 
