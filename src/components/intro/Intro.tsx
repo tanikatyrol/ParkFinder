@@ -82,7 +82,11 @@ function Extras() {
         ))}
       </ul>
       {platform !== "installed" && (
-        <p className="mt-4 text-sm text-text-secondary">Tip: add ParkFinder to your Home Screen.</p>
+        <p className="mt-4 text-sm text-text-secondary">
+          {platform === "ios" && config.mode === "local"
+            ? "Tip: add ParkFinder to your Home Screen first, so Safari doesn't delete your saved spots."
+            : "Tip: add ParkFinder to your Home Screen."}
+        </p>
       )}
     </div>
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, CircleHelp, Database, EllipsisVertical, LogOut, RefreshCw, ShieldCheck, Smartphone, Trash2, UserRound } from "lucide-react";
+import { Bell, CircleHelp, Database, Ellipsis, EllipsisVertical, LogOut, RefreshCw, ShieldCheck, Smartphone, Trash2, UserRound } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useNow } from "@/hooks/useNow";
@@ -204,6 +204,7 @@ function NotificationCard() {
 
 function InstallCard() {
   const { platform, canPrompt, install } = useInstall();
+  const { mode } = useParking();
 
   return (
     <Card>
@@ -218,15 +219,24 @@ function InstallCard() {
           </Button>
         </>
       ) : platform === "ios" ? (
-        <ol className="list-decimal space-y-1.5 pl-5 text-text-secondary">
-          <li>Open this page in Safari.</li>
-          <li>
-            Tap the <b>Share</b> button.
-          </li>
-          <li>
-            Choose <b>Add to Home Screen</b>, then <b>Add</b>.
-          </li>
-        </ol>
+        <>
+          <ol className="list-decimal space-y-1.5 pl-5 text-text-secondary">
+            <li>Open this page in Safari.</li>
+            <li>
+              Tap the <b>Share</b> button. On newer iPhones, tap{" "}
+              <Ellipsis aria-label="the three dots" className="inline size-4" /> first.
+            </li>
+            <li>
+              Choose <b>Add to Home Screen</b>, then <b>Add</b>.
+            </li>
+          </ol>
+          {mode === "local" && (
+            <p className="mt-3 text-sm text-text-secondary">
+              Safari can delete spots saved here if you don&apos;t open ParkFinder for about a week. The Home Screen
+              version isn&apos;t affected, but it starts empty.
+            </p>
+          )}
+        </>
       ) : (
         <p className="text-text-secondary">
           Open your browser menu <EllipsisVertical aria-label="(three dots)" className="inline size-4" /> and choose{" "}

@@ -9,6 +9,7 @@ import type { LocalSession } from "@/lib/types";
 import { Logo } from "../brand/Logo";
 import { Screen } from "../layout/Screen";
 import { HistoryItem, SessionThumb } from "../parking/HistoryItem";
+import { KeepSpotsNotice } from "../parking/KeepSpotsNotice";
 import { SpotBadges } from "../parking/SpotTiles";
 import { useParking } from "../providers/ParkingProvider";
 import { Button } from "../ui/Button";
@@ -117,6 +118,7 @@ export function HomeView() {
       </div>
 
       {loadError && <ErrorState message={loadError} onRetry={retry} />}
+      {!sessions.length && <KeepSpotsNotice className="mb-3" />}
 
       <div className="space-y-3 rail:grid rail:grid-cols-2 rail:items-start rail:gap-3 rail:space-y-0">
         {!ready ? (
@@ -143,6 +145,8 @@ export function HomeView() {
           No car parked right now.
         </p>
       )}
+
+      {sessions.length > 0 && <KeepSpotsNotice className="mt-3" />}
 
       <SectionHeading href={recent.length ? "/history" : undefined}>Recent history</SectionHeading>
       {!ready ? (
