@@ -81,7 +81,7 @@ function SectionHeading({ children, href }: { children: React.ReactNode; href?: 
     <div className="mt-8 mb-3 flex items-center justify-between px-1">
       <h2 className="text-lg font-bold tracking-tight">{children}</h2>
       {href && (
-        <Link href={href} className="-m-2 rounded-lg p-2 text-sm font-semibold text-accent">
+        <Link href={href} className="-my-2 -mr-2 inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold text-accent">
           See all
         </Link>
       )}

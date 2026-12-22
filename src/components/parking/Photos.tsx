@@ -18,7 +18,8 @@ export function BlobImage({ blob, alt, className }: { blob: Blob; alt: string; c
     },
     [blob],
   );
-  return <img ref={attach} alt={alt} className={className} />;
+  // Lazy and async: long lists only decode what's on screen, off the main thread.
+  return <img ref={attach} alt={alt} className={className} loading="lazy" decoding="async" />;
 }
 
 export function StoredPhoto({
@@ -106,18 +107,18 @@ export function PhotoPicker({
           type="button"
           disabled={full}
           onClick={() => camera.current?.click()}
-          className="flex min-h-24 flex-col items-center justify-center gap-1.5 rounded-2xl bg-navy-900 font-semibold text-white transition active:scale-[0.98] disabled:opacity-40"
+          className="flex min-h-16 items-center justify-center gap-2 rounded-2xl bg-navy-900 font-semibold text-white transition active:scale-[0.98] disabled:opacity-40"
         >
-          <Camera aria-hidden className="size-7" />
+          <Camera aria-hidden className="size-6" />
           Take photo
         </button>
         <button
           type="button"
           disabled={full}
           onClick={() => gallery.current?.click()}
-          className="flex min-h-24 flex-col items-center justify-center gap-1.5 rounded-2xl bg-accent-50 font-semibold text-accent-600 transition active:scale-[0.98] disabled:opacity-40"
+          className="flex min-h-16 items-center justify-center gap-2 rounded-2xl bg-accent-50 font-semibold text-accent-600 transition active:scale-[0.98] disabled:opacity-40"
         >
-          <Images aria-hidden className="size-7" />
+          <Images aria-hidden className="size-6" />
           From gallery
         </button>
       </div>
@@ -154,9 +155,11 @@ function RemoveButton({ onClick }: { onClick: () => void }) {
       type="button"
       onClick={onClick}
       aria-label="Remove photo"
-      className="absolute top-1.5 right-1.5 grid size-8 place-items-center rounded-full bg-navy-900/80 text-white backdrop-blur"
+      className="absolute top-0 right-0 grid size-11 place-items-center"
     >
-      <X aria-hidden className="size-4.5" />
+      <span className="grid size-8 place-items-center rounded-full bg-navy-900/80 text-white backdrop-blur">
+        <X aria-hidden className="size-4.5" />
+      </span>
     </button>
   );
 }

@@ -10,12 +10,30 @@ const accounts = Boolean(
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
 );
 
+/** The only places the app may load from or talk to. */
+function contentSecurityPolicy() {
+  const supabase = URL.parse(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "")?.origin;
+  const dev = process.env.NODE_ENV !== "production";
+  return [
+    "default-src 'self'",
+    // Next.js puts small inline scripts in static pages; `next dev` also needs eval.
+    `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""}`,
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' blob: data: https://tile.openstreetmap.org",
+    ["connect-src 'self'", supabase, supabase?.replace(/^http/, "ws")].filter(Boolean).join(" "),
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    // Only block framing on Vercel, so local tools and preview panes can still embed the app.
+    ...(process.env.VERCEL ? ["frame-ancestors 'none'"] : []),
+  ].join("; ");
+}
+
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "Permissions-Policy", value: "camera=(self), geolocation=(self), microphone=()" },
-  // Only block framing on Vercel, so local tools and preview panes can still embed the app.
-  ...(process.env.VERCEL ? [{ key: "Content-Security-Policy", value: "frame-ancestors 'none'" }] : []),
+  { key: "Content-Security-Policy", value: contentSecurityPolicy() },
 ];
 
 const nextConfig: NextConfig = {

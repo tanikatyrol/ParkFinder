@@ -3,7 +3,7 @@
 import { useId, useState } from "react";
 
 export const chipClass = (selected: boolean) =>
-  `min-h-11 rounded-xl px-4 text-[0.95rem] font-semibold transition active:scale-95 ${
+  `min-h-11 min-w-11 rounded-xl px-4 text-[0.95rem] font-semibold transition active:scale-95 ${
     selected ? "bg-navy-900 text-white shadow-card" : "bg-canvas text-ink ring-1 ring-line hover:bg-navy-50"
   }`;
 

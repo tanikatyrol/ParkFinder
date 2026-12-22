@@ -45,7 +45,7 @@ export function Sheet({
               type="button"
               onClick={onClose}
               aria-label="Close"
-              className="grid size-9 shrink-0 place-items-center rounded-full bg-canvas text-muted"
+              className="grid size-11 shrink-0 place-items-center rounded-full bg-canvas text-muted"
             >
               <X aria-hidden className="size-5" />
             </button>

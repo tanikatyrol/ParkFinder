@@ -9,7 +9,7 @@ function Tile({ label, value, tone }: { label: string; value: string; tone: "nav
     <div
       className={`flex min-h-32 min-w-0 flex-col items-center justify-center rounded-3xl px-2 py-4 text-center text-white ${tone === "navy" ? "bg-navy-900" : "bg-accent"}`}
     >
-      <span className="text-xs font-bold tracking-[0.18em] text-white/90 uppercase">{label}</span>
+      <span className="text-xs font-bold tracking-[0.18em] text-white uppercase">{label}</span>
       <span className={`mt-1 max-w-full font-extrabold leading-none tracking-tight wrap-break-word ${sizeFor(value)}`}>
         {value}
       </span>

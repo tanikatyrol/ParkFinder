@@ -31,6 +31,7 @@ export function CarParkMap({
 }) {
   const container = useRef<HTMLDivElement>(null);
   const online = useOnline();
+  const [failed, setFailed] = useState(false);
   const [map, setMap] = useState<{ map: LeafletMap; layer: LayerGroup; L: typeof import("leaflet") } | null>(null);
   const select = useEffectEvent(onSelect);
 
@@ -43,12 +44,19 @@ export function CarParkMap({
       if (cancelled || !container.current) return;
       instance = L.map(container.current, { zoomControl: !L.Browser.mobile }).setView([3.139, 101.687], 13);
       instance.attributionControl.setPrefix(false);
+      let pictured = false;
       L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
         maxZoom: 19,
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-      }).addTo(instance);
+      })
+        .on("tileload", () => {
+          pictured = true;
+          setFailed(false);
+        })
+        .on("tileerror", () => !pictured && setFailed(true))
+        .addTo(instance);
       setMap({ map: instance, layer: L.layerGroup().addTo(instance), L });
-    })().catch(() => {});
+    })().catch(() => setFailed(true));
     return () => {
       cancelled = true;
       instance?.remove();
@@ -96,9 +104,9 @@ export function CarParkMap({
   return (
     <div className={`relative isolate overflow-hidden rounded-3xl shadow-card ${className}`}>
       <div ref={container} className="size-full" role="region" aria-label="Map of car parks" />
-      {!online && (
+      {(!online || failed) && (
         <p className="absolute inset-x-2 top-2 z-1000 rounded-xl bg-white/95 px-3 py-2 text-xs font-medium text-muted shadow-card">
-          Map pictures need internet. The list still works.
+          {online ? "The map couldn't load." : "Map pictures need internet."} The list still works.
         </p>
       )}
     </div>

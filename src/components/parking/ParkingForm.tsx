@@ -157,7 +157,7 @@ export function ParkingForm({
       <div inert={step !== null} className="space-y-4">
       <Card>
         <CardTitle icon={Camera}>Photos</CardTitle>
-        <p className="mb-3 text-sm text-muted">Snap the floor sign, bay number or a landmark near your car.</p>
+        <p className="-mt-2 mb-3 text-sm text-muted">The floor sign or a landmark works well.</p>
         <PhotoPicker
           sessionId={initial?.id}
           existing={existing}
@@ -171,8 +171,6 @@ export function ParkingForm({
 
       <Card className="space-y-5">
         <CardTitle icon={Layers}>Where is your car?</CardTitle>
-        <ChipSelect label="Floor" options={FLOORS} value={floor} onChange={setFloor} placeholder="e.g. P3 or Level 6" maxLength={LIMITS.floor} />
-        <ChipSelect label="Zone / section" options={ZONES} value={zone} onChange={setZone} placeholder="e.g. Blue, G or North" maxLength={LIMITS.zone} />
         <div>
           <label htmlFor={ids.bay} className="mb-2 block text-sm font-semibold text-muted">
             Parking bay number
@@ -189,6 +187,8 @@ export function ParkingForm({
             className={`${inputClass} h-16 text-3xl font-extrabold tracking-wide placeholder:text-xl placeholder:font-medium`}
           />
         </div>
+        <ChipSelect label="Floor" options={FLOORS} value={floor} onChange={setFloor} placeholder="e.g. P3 or Level 6" maxLength={LIMITS.floor} />
+        <ChipSelect label="Zone / section" options={ZONES} value={zone} onChange={setZone} placeholder="e.g. Blue, G or North" maxLength={LIMITS.zone} />
       </Card>
 
       <Card>
@@ -210,7 +210,7 @@ export function ParkingForm({
         {suggestions.length > 0 && (
           <div className="mt-2 flex flex-wrap gap-2" aria-label="Places you've parked before">
             {suggestions.map((s) => (
-              <button key={s.name} type="button" onClick={() => setPlace(s.name)} className={`${chipClass(false)} min-h-9 text-sm`}>
+              <button key={s.name} type="button" onClick={() => setPlace(s.name)} className={`${chipClass(false)} text-sm`}>
                 {s.nearby && <MapPin aria-hidden className="mr-1 inline size-3.5 text-accent" />}
                 {s.name}
               </button>

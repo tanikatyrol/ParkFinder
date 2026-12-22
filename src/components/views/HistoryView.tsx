@@ -2,15 +2,18 @@
 
 import { History, Plus, Search } from "lucide-react";
 import Link from "next/link";
-import { useId, useState } from "react";
+import { useDeferredValue, useId, useState } from "react";
 import { useNow } from "@/hooks/useNow";
 import { monthHeading, sessionTitle, spotSummary } from "@/lib/format";
 import type { LocalSession } from "@/lib/types";
 import { Screen } from "../layout/Screen";
 import { HistoryItem } from "../parking/HistoryItem";
 import { useParking } from "../providers/ParkingProvider";
-import { buttonClass } from "../ui/Button";
+import { Button, buttonClass } from "../ui/Button";
 import { CardSkeleton, EmptyState, ErrorState } from "../ui/States";
+
+/** Enough to scroll through; more would mean loading hundreds of photos at once. */
+const PAGE = 30;
 
 function matches(session: LocalSession, query: string) {
   const text = `${sessionTitle(session)} ${spotSummary(session)} ${session.floor} ${session.parkingBay} ${session.notes}`;
@@ -25,10 +28,13 @@ export function HistoryView() {
   const now = useNow();
   const searchId = useId();
   const [query, setQuery] = useState("");
-  const shown = query.trim() ? sessions.filter((s) => matches(s, query.trim())) : sessions;
+  const [limit, setLimit] = useState(PAGE);
+  // Typing stays quick while a long list catches up.
+  const wanted = useDeferredValue(query.trim());
+  const found = wanted ? sessions.filter((s) => matches(s, wanted)) : sessions;
 
   const months: { label: string; items: LocalSession[] }[] = [];
-  for (const session of shown) {
+  for (const session of found.slice(0, limit)) {
     const label = monthHeading(session.parkedAt);
     if (months.at(-1)?.label !== label) months.push({ label, items: [] });
     months.at(-1)!.items.push(session);
@@ -80,7 +86,10 @@ export function HistoryView() {
                 id={searchId}
                 type="search"
                 value={query}
-                onChange={(event) => setQuery(event.target.value)}
+                onChange={(event) => {
+                  setQuery(event.target.value);
+                  setLimit(PAGE);
+                }}
                 placeholder="Search place, floor or bay"
                 className="min-h-12 w-full rounded-2xl bg-white pr-4 pl-12 shadow-card placeholder:text-muted"
               />
@@ -98,7 +107,12 @@ export function HistoryView() {
               </ul>
             </section>
           ))}
-          {shown.length === 0 && <p className="py-8 text-center text-muted">Nothing matches “{query}”.</p>}
+          {found.length === 0 && <p className="py-8 text-center text-muted">Nothing matches “{wanted}”.</p>}
+          {found.length > limit && (
+            <Button variant="secondary" className="w-full" onClick={() => setLimit((n) => n + PAGE)}>
+              Show older
+            </Button>
+          )}
         </>
       )}
     </Screen>

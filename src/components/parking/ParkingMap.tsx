@@ -2,7 +2,7 @@
 
 import type { Map as LeafletMap } from "leaflet";
 import { WifiOff } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useOnline } from "@/hooks/useOnline";
 
 const PIN_HTML = `<svg width="44" height="54" viewBox="0 0 44 54" aria-hidden="true">
@@ -22,6 +22,7 @@ export function ParkingMap({
   pinTitle = carPark ? "Car park" : "Your car",
   label = "Map showing where your car is parked",
   offlineNote = "Map pictures need internet — your car's position is still saved.",
+  you,
 }: {
   latitude: number;
   longitude: number;
@@ -32,10 +33,13 @@ export function ParkingMap({
   carPark?: boolean;
   label?: string;
   offlineNote?: string;
+  /** Where you are now, to show both on one map. */
+  you?: { latitude: number; longitude: number } | null;
 }) {
   const container = useRef<HTMLDivElement>(null);
   const online = useOnline();
-  const point = useRef({ latitude, longitude, accuracy });
+  const point = useRef({ latitude, longitude, accuracy, you });
+  const [failed, setFailed] = useState(false);
   const title = useRef(pinTitle);
   const isCarPark = useRef(carPark);
   /** Moves the pin without rebuilding the map, e.g. while GPS accuracy improves. */
@@ -57,10 +61,19 @@ export function ParkingMap({
         zoomControl: !L.Browser.mobile,
       });
       map.attributionControl.setPrefix(false);
+      let pictured = false;
       L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
         maxZoom: 19,
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-      }).addTo(map);
+      })
+        .on("tileload", () => {
+          pictured = true;
+          setFailed(false);
+        })
+        .on("tileerror", () => !pictured && setFailed(true))
+        .addTo(map);
+      const me = L.circleMarker([0, 0], { radius: 8, color: "#fff", weight: 3, fillColor: "#dc2626", fillOpacity: 1 })
+        .bindTooltip("You");
       const circle = L.circle([0, 0], { radius: 0, color: "#0a66f5", weight: 1, fillOpacity: 0.08 });
       const marker = L.marker([0, 0], {
         title: title.current,
@@ -69,16 +82,22 @@ export function ParkingMap({
           : L.divIcon({ className: "car-pin", html: PIN_HTML, iconSize: [44, 54], iconAnchor: [22, 53] }),
       });
       move.current = () => {
-        const { latitude, longitude, accuracy } = point.current;
-        map?.setView([latitude, longitude], map.getZoom(), { animate: false });
+        const { latitude, longitude, accuracy, you } = point.current;
+        if (you) {
+          me.setLatLng([you.latitude, you.longitude]).addTo(map!);
+          map?.fitBounds([[latitude, longitude], [you.latitude, you.longitude]], { padding: [36, 36], maxZoom: 18, animate: false });
+        } else {
+          me.remove();
+          map?.setView([latitude, longitude], map.getZoom(), { animate: false });
+        }
         marker.setLatLng([latitude, longitude]).addTo(map!);
         if (accuracy && accuracy > 15) circle.setLatLng([latitude, longitude]).setRadius(accuracy).addTo(map!);
         else circle.remove();
       };
       move.current();
     };
-    // Offline before the map code was ever downloaded: the message below explains.
-    draw().catch(() => {});
+    // The map code itself didn't download.
+    draw().catch(() => setFailed(true));
     return () => {
       cancelled = true;
       move.current = null;
@@ -86,18 +105,21 @@ export function ParkingMap({
     };
   }, []);
 
+  const youLat = you?.latitude;
+  const youLon = you?.longitude;
   useEffect(() => {
-    point.current = { latitude, longitude, accuracy };
+    const you = youLat === undefined || youLon === undefined ? null : { latitude: youLat, longitude: youLon };
+    point.current = { latitude, longitude, accuracy, you };
     move.current?.();
-  }, [latitude, longitude, accuracy]);
+  }, [latitude, longitude, accuracy, youLat, youLon]);
 
   return (
     <div className={`relative isolate overflow-hidden rounded-2xl ${className}`}>
       <div ref={container} className="size-full" role="region" aria-label={label} />
-      {!online && (
+      {(!online || failed) && (
         <div className="absolute inset-x-2 top-2 z-1000 flex items-center gap-2 rounded-xl bg-white/95 px-3 py-2 text-xs font-medium text-muted shadow-card">
           <WifiOff aria-hidden className="size-4 shrink-0" />
-          {offlineNote}
+          {online ? "The map couldn't load. Directions still work." : offlineNote}
         </div>
       )}
     </div>

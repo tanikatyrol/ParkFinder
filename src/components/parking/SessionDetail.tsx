@@ -1,11 +1,25 @@
 "use client";
 
-import { CircleCheckBig, CloudUpload, MapPin, MapPinOff, Pencil, Repeat, Share2, StickyNote, Trash2 } from "lucide-react";
+import {
+  CircleCheckBig,
+  CloudUpload,
+  LocateFixed,
+  MapPin,
+  MapPinOff,
+  Pencil,
+  Repeat,
+  Share2,
+  StickyNote,
+  Trash2,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useNow } from "@/hooks/useNow";
+import { useWhereAmI } from "@/hooks/useWhereAmI";
+import { formatDistance } from "@/lib/carparks/describe";
 import { formatDateTime, parkedAgoSentence, sessionTitle, spokenDuration } from "@/lib/format";
+import { distanceMeters } from "@/lib/geo";
 import { shareParking } from "@/lib/share";
 import type { LocalSession } from "@/lib/types";
 import { useParking } from "../providers/ParkingProvider";
@@ -39,6 +53,34 @@ export function ShareButton({ session }: { session: LocalSession }) {
   );
 }
 
+/** "How far is my car?" in a straight line; honest about GPS wobble. */
+function DistanceLine({ car, me }: { car: { latitude: number; longitude: number }; me: ReturnType<typeof useWhereAmI> }) {
+  const { position, locating, error, locate } = me;
+  if (position) {
+    const metres = distanceMeters(position, car);
+    const close = metres <= Math.max(30, position.accuracy);
+    return (
+      <p role="status" className="flex items-center gap-2 font-semibold">
+        <LocateFixed aria-hidden className="size-4.5 shrink-0 text-accent" />
+        {close ? "You're about where you parked." : `About ${formatDistance(metres)} from you in a straight line.`}
+      </p>
+    );
+  }
+  return (
+    <>
+      <Button variant="soft" className="w-full" onClick={locate} loading={locating}>
+        {!locating && <LocateFixed aria-hidden className="size-5" />}
+        {locating ? "Finding you…" : "How far am I?"}
+      </Button>
+      {error && (
+        <p role="alert" className="text-sm text-muted">
+          Couldn&apos;t get your position. Directions still work.
+        </p>
+      )}
+    </>
+  );
+}
+
 export function SessionDetail({ session, isCurrent }: { session: LocalSession; isCurrent: boolean }) {
   const { deleteParking, endParking, resumeParking } = useParking();
   const router = useRouter();
@@ -47,6 +89,7 @@ export function SessionDetail({ session, isCurrent }: { session: LocalSession; i
   const [confirmDelete, setConfirmDelete] = useState(false);
   const { latitude, longitude } = session;
   const hasGps = latitude !== null && longitude !== null;
+  const me = useWhereAmI(isCurrent && hasGps);
   const stayed = session.endedAt ? Date.parse(session.endedAt) - Date.parse(session.parkedAt) : null;
   const editHref = `/edit?id=${session.id}`;
 
@@ -116,8 +159,9 @@ export function SessionDetail({ session, isCurrent }: { session: LocalSession; i
         <CardTitle icon={MapPin}>Location</CardTitle>
         {hasGps ? (
           <>
-            <ParkingMap latitude={latitude} longitude={longitude} accuracy={session.locationAccuracy} />
-            <div className="mt-3">
+            <ParkingMap latitude={latitude} longitude={longitude} accuracy={session.locationAccuracy} you={me.position} />
+            <div className="mt-3 space-y-3">
+              {isCurrent && <DistanceLine car={{ latitude, longitude }} me={me} />}
               <Directions latitude={latitude} longitude={longitude} mode={isCurrent ? "walking" : "driving"} />
             </div>
           </>
