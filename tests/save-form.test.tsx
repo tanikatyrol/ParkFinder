@@ -25,6 +25,7 @@ vi.mock("@/components/providers/ParkingProvider", () => ({
   }),
 }));
 vi.mock("@/components/parking/ParkingMap", () => ({ ParkingMap: () => null }));
+vi.mock("@/components/parking/KeepSpotsNotice", () => ({ KeepSpotsNotice: () => null }));
 vi.mock("@/lib/image", () => ({ compressImage: app.compress }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: app.replace, push: app.replace }),

@@ -33,12 +33,12 @@ Anyone can fix the map: use **Report it to OpenStreetMap** on a car park's page.
 
 ## 2. Put it on your phone
 
-- **iPhone:** open the link in Safari, tap **Share**, then **Add to Home Screen**.
+- **iPhone:** open the link in Safari, tap **Share** (under **⋯** on newer iPhones), then **Add to Home Screen**.
 - **Android:** open it in Chrome, tap the **⋮** menu, then **Install app** or **Add to Home screen**.
 
 Allow **location** when your phone asks.
 
-On iPhone the installed app keeps its own storage, so install it before you start saving real spots.
+On iPhone, install it before you start saving real spots. Safari can delete a website's data if you don't visit for about a week, and the installed app keeps its own separate storage.
 
 ## 3. Turn on accounts and cloud backup
 
