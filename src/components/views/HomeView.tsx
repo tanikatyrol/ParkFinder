@@ -32,16 +32,16 @@ function BigButton({
   return (
     <Link
       href={href}
-      className={`flex min-h-26 items-center gap-4 rounded-[1.75rem] p-5 transition duration-200 active:scale-[0.98] ${accent ? "bg-accent text-white shadow-accent" : "bg-white shadow-card"}`}
+      className={`flex min-h-26 items-center gap-4 rounded-[1.75rem] border p-5 transition duration-200 active:scale-[0.98] ${accent ? "border-primary bg-primary text-on-primary hover:bg-primary-hover" : "border-border-subtle bg-card hover:border-primary/60"}`}
     >
-      <span className={`grid size-16 shrink-0 place-items-center rounded-2xl ${accent ? "bg-white/15" : "bg-accent-50 text-accent"}`}>
+      <span className={`grid size-16 shrink-0 place-items-center rounded-2xl ${accent ? "bg-black/10" : "bg-primary/10 text-primary"}`}>
         <Icon aria-hidden className="size-8.5" />
       </span>
       <span className="min-w-0 flex-1">
         <span className="block text-xl font-bold tracking-tight">{title}</span>
-        <span className={`block text-sm ${accent ? "text-white" : "text-muted"}`}>{subtitle}</span>
+        <span className={`block text-sm ${accent ? "text-on-primary" : "text-text-secondary"}`}>{subtitle}</span>
       </span>
-      <ChevronRight aria-hidden className={`size-6 shrink-0 ${accent ? "text-white/70" : "text-navy-300"}`} />
+      <ChevronRight aria-hidden className={`size-6 shrink-0 ${accent ? "text-on-primary/60" : "text-text-muted"}`} />
     </Link>
   );
 }
@@ -49,26 +49,26 @@ function BigButton({
 /** The parked car, and the way back to it. */
 function CurrentCard({ session, now }: { session: LocalSession; now: number }) {
   return (
-    <Link href="/find" className="block rounded-[1.75rem] bg-navy-900 p-4 text-white shadow-lift transition active:scale-[0.99]">
+    <Link href="/find" className="group block rounded-[1.75rem] border border-primary/45 bg-card p-4 transition hover:border-border-highlight active:scale-[0.99]">
       <span className="flex items-center gap-4">
         <SessionThumb session={session} className="size-24" />
         <span className="min-w-0 flex-1">
           <span className="line-clamp-2 text-lg leading-snug font-bold">{sessionTitle(session)}</span>
           <span className="mt-1.5 block">
-            <SpotBadges floor={session.floor} zone={session.parkingZone} bay={session.parkingBay} large onDark />
+            <SpotBadges floor={session.floor} zone={session.parkingZone} bay={session.parkingBay} large />
           </span>
         </span>
       </span>
-      <span className="mt-3 block text-[0.95rem] font-medium text-navy-100">
+      <span className="mt-3 block text-[0.95rem] font-medium text-text-secondary">
         {parkedAgoSentence(session.parkedAt, now)}
         {session.remindAt && (
           <span className="mt-1 flex items-center gap-1.5">
-            <BellRing aria-hidden className="size-4" />
+            <BellRing aria-hidden className="size-4 text-primary" />
             Reminder at {formatTime(session.remindAt)}
           </span>
         )}
       </span>
-      <span className="mt-4 flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-accent text-lg font-bold">
+      <span className="mt-4 flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-primary text-lg font-bold text-on-primary transition-colors group-hover:bg-primary-hover">
         <Car aria-hidden className="size-6" />
         Find My Car
       </span>
@@ -81,7 +81,7 @@ function SectionHeading({ children, href }: { children: React.ReactNode; href?: 
     <div className="mt-8 mb-3 flex items-center justify-between px-1">
       <h2 className="text-lg font-bold tracking-tight">{children}</h2>
       {href && (
-        <Link href={href} className="-my-2 -mr-2 inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold text-accent">
+        <Link href={href} className="-my-2 -mr-2 inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold text-primary hover:text-primary-light">
           See all
         </Link>
       )}
@@ -102,7 +102,7 @@ export function HomeView() {
           <Logo />
           <div className="flex items-center gap-2">
             <SyncPill />
-            <Link href="/settings" aria-label="Settings" className="grid size-11 place-items-center rounded-full bg-white shadow-card">
+            <Link href="/settings" aria-label="Settings" className="grid size-11 place-items-center rounded-full border border-border bg-card transition-colors hover:border-primary hover:text-primary">
               <Settings aria-hidden className="size-5" />
             </Link>
           </div>
@@ -110,8 +110,8 @@ export function HomeView() {
       }
     >
       <div className="px-1 pt-4 pb-5">
-        <p className="min-h-6 font-medium text-muted">{now ? greetingFor(new Date(now).getHours()) : ""}</p>
-        <h1 className="text-[1.75rem] leading-tight font-bold tracking-tight text-navy-900">
+        <p className="min-h-6 font-medium text-text-secondary">{now ? greetingFor(new Date(now).getHours()) : ""}</p>
+        <h1 className="text-[1.75rem] leading-tight font-bold tracking-tight">
           {current ? "Your car is saved. Find it any time." : "Never forget where you parked."}
         </h1>
       </div>
@@ -138,7 +138,7 @@ export function HomeView() {
       </div>
 
       {ready && !current && (
-        <p className="mt-3 flex items-center gap-2.5 px-1 text-muted">
+        <p className="mt-3 flex items-center gap-2.5 px-1 text-text-secondary">
           <CircleParking aria-hidden className="size-5 shrink-0" />
           No car parked right now.
         </p>
@@ -156,17 +156,17 @@ export function HomeView() {
           ))}
         </ul>
       ) : (
-        <p className="flex items-center gap-2.5 px-1 text-muted">
+        <p className="flex items-center gap-2.5 px-1 text-text-secondary">
           <History aria-hidden className="size-5 shrink-0" />
           Past parking spots will appear here.
         </p>
       )}
 
       {canPrompt && (
-        <div className="mt-6 flex items-center gap-3 rounded-3xl bg-white p-4 shadow-card">
-          <Download aria-hidden className="size-6 shrink-0 text-accent" />
+        <div className="mt-6 flex items-center gap-3 rounded-3xl border border-border-subtle bg-card p-4">
+          <Download aria-hidden className="size-6 shrink-0 text-primary" />
           <p className="flex-1 text-sm font-medium">Add ParkFinder to your home screen</p>
-          <Button size="sm" onClick={() => void install()}>
+          <Button variant="soft" size="sm" onClick={() => void install()}>
             Install
           </Button>
         </div>

@@ -46,7 +46,7 @@ export function ShareButton({ session }: { session: LocalSession }) {
           toast("Couldn't share from this browser.", "error");
         }
       }}
-      className="grid size-11 place-items-center rounded-full bg-white text-ink shadow-card"
+      className="grid size-11 place-items-center rounded-full border border-border bg-card transition-colors hover:border-primary hover:text-primary"
     >
       <Share2 aria-hidden className="size-5" />
     </button>
@@ -61,7 +61,7 @@ function DistanceLine({ car, me }: { car: { latitude: number; longitude: number 
     const close = metres <= Math.max(30, position.accuracy);
     return (
       <p role="status" className="flex items-center gap-2 font-semibold">
-        <LocateFixed aria-hidden className="size-4.5 shrink-0 text-accent" />
+        <LocateFixed aria-hidden className="size-4.5 shrink-0 text-primary" />
         {close ? "You're about where you parked." : `About ${formatDistance(metres)} from you in a straight line.`}
       </p>
     );
@@ -73,7 +73,7 @@ function DistanceLine({ car, me }: { car: { latitude: number; longitude: number 
         {locating ? "Finding you…" : "How far am I?"}
       </Button>
       {error && (
-        <p role="alert" className="text-sm text-muted">
+        <p role="alert" className="text-sm text-text-secondary">
           Couldn&apos;t get your position. Directions still work.
         </p>
       )}
@@ -122,13 +122,13 @@ export function SessionDetail({ session, isCurrent }: { session: LocalSession; i
       <div className="space-y-4">
       <div className="px-1">
         {isCurrent && (
-          <span className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">
-            <span aria-hidden className="size-2 animate-pulse rounded-full bg-emerald-500" />
+          <span className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-success/15 px-3 py-1 text-xs font-bold text-success">
+            <span aria-hidden className="size-2 animate-pulse rounded-full bg-success" />
             Parked now
           </span>
         )}
         <h2 className="text-2xl font-bold tracking-tight wrap-break-word">{sessionTitle(session)}</h2>
-        <p className="mt-1 text-[1.05rem] text-muted" data-testid="parked-ago">
+        <p className="mt-1 text-[1.05rem] text-text-secondary" data-testid="parked-ago">
           {isCurrent ? parkedAgoSentence(session.parkedAt, now) : `Parked ${formatDateTime(session.parkedAt, now)}`}
         </p>
       </div>
@@ -139,7 +139,7 @@ export function SessionDetail({ session, isCurrent }: { session: LocalSession; i
         <PhotoGallery sessionId={session.id} photos={session.photos} />
       ) : (
         <Card className="flex items-center justify-between gap-3">
-          <p className="text-muted">No photos for this spot.</p>
+          <p className="text-text-secondary">No photos for this spot.</p>
           <Link href={editHref} className={buttonClass("soft", "sm")}>
             Add photo
           </Link>
@@ -166,7 +166,7 @@ export function SessionDetail({ session, isCurrent }: { session: LocalSession; i
             </div>
           </>
         ) : (
-          <p className="flex items-center gap-2.5 text-muted">
+          <p className="flex items-center gap-2.5 text-text-secondary">
             <MapPinOff aria-hidden className="size-5 shrink-0" />
             No GPS position was saved for this spot.
           </p>
@@ -176,18 +176,18 @@ export function SessionDetail({ session, isCurrent }: { session: LocalSession; i
       <Card>
         <dl className="space-y-3">
           <div className="flex justify-between gap-4">
-            <dt className="text-muted">Parked</dt>
+            <dt className="text-text-secondary">Parked</dt>
             <dd className="text-right font-semibold">{formatDateTime(session.parkedAt, now)}</dd>
           </div>
           {stayed !== null && (
             <div className="flex justify-between gap-4">
-              <dt className="text-muted">Stayed for</dt>
+              <dt className="text-text-secondary">Stayed for</dt>
               <dd className="text-right font-semibold">{spokenDuration(stayed)}</dd>
             </div>
           )}
         </dl>
         {session.state === "pending" && (
-          <p className="mt-3 flex items-center gap-2 text-sm text-muted">
+          <p className="mt-3 flex items-center gap-2 text-sm text-text-secondary">
             <CloudUpload aria-hidden className="size-4" />
             Saved on this phone · uploads when you have signal
           </p>
@@ -198,7 +198,7 @@ export function SessionDetail({ session, isCurrent }: { session: LocalSession; i
 
       <div className="space-y-2.5 pt-2">
         {isCurrent && (
-          <Button variant="accent" size="lg" className="w-full" onClick={found}>
+          <Button variant="primary" size="lg" className="w-full" onClick={found}>
             <CircleCheckBig aria-hidden className="size-6" />
             I found my car
           </Button>

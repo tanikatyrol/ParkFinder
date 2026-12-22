@@ -41,13 +41,13 @@ export function ReminderWatcher() {
     <Sheet open={due !== null} onClose={() => setDue(null)} title="Time to head back">
       {due && (
         <>
-          <p className="mb-5 text-lg text-muted">
-            Your reminder for <b className="text-ink">{sessionTitle(due)}</b>
+          <p className="mb-5 text-lg text-text-secondary">
+            Your reminder for <b className="text-text">{sessionTitle(due)}</b>
             {spotSummary(due) && ` — ${spotSummary(due)}`}.
           </p>
           <div className="grid gap-2.5">
             <Button
-              variant="accent"
+              variant="primary"
               size="lg"
               onClick={() => {
                 setDue(null);

@@ -16,7 +16,7 @@ export function Directions({ latitude, longitude, mode }: { latitude: number; lo
   ];
   return (
     <div>
-      <p className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-muted">
+      <p className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-text-secondary">
         <Navigation aria-hidden className="size-4" />
         {mode === "walking" ? "Walk there with" : "Drive there with"}
       </p>
@@ -27,7 +27,7 @@ export function Directions({ latitude, longitude, mode }: { latitude: number; lo
             href={app.href}
             target="_blank"
             rel="noreferrer"
-            className={buttonClass(i ? "secondary" : "primary", "md", "px-2! whitespace-nowrap")}
+            className={buttonClass(i ? "secondary" : "soft", "md", "px-2! whitespace-nowrap")}
           >
             {app.name}
           </a>

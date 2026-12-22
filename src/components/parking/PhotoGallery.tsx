@@ -22,7 +22,7 @@ export function PhotoGallery({ sessionId, photos }: { sessionId: string; photos:
       <div
         ref={strip}
         onScroll={onScroll}
-        className="flex snap-x snap-mandatory overflow-x-auto scrollbar-none rounded-3xl shadow-card"
+        className="flex snap-x snap-mandatory overflow-x-auto scrollbar-none rounded-3xl border border-border-subtle"
       >
         {photos.map((photo, i) => (
           <button
@@ -36,7 +36,7 @@ export function PhotoGallery({ sessionId, photos }: { sessionId: string; photos:
           </button>
         ))}
       </div>
-      <span className="pointer-events-none absolute top-3 right-3 flex items-center gap-1.5 rounded-full bg-navy-900/70 px-3 py-1 text-xs font-semibold text-white backdrop-blur">
+      <span className="pointer-events-none absolute top-3 right-3 flex items-center gap-1.5 rounded-full bg-black/70 px-3 py-1 text-xs font-semibold text-white backdrop-blur">
         <Expand aria-hidden className="size-3.5" />
         {photos.length > 1 ? `${shown + 1} / ${photos.length}` : "Tap to zoom"}
       </span>
@@ -87,7 +87,7 @@ function Viewer({
             type="button"
             onClick={() => dialog.current?.close()}
             aria-label="Close photo"
-            className="grid size-11 place-items-center rounded-full bg-white/15"
+            className="grid size-11 place-items-center rounded-full bg-white/15 transition-colors hover:bg-primary hover:text-on-primary"
           >
             <X aria-hidden className="size-6" />
           </button>
@@ -104,10 +104,10 @@ function Viewer({
         </div>
         {photos.length > 1 && (
           <div className="flex justify-center gap-6 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-            <button type="button" onClick={() => step(-1)} aria-label="Previous photo" className="grid size-12 place-items-center rounded-full bg-white/15">
+            <button type="button" onClick={() => step(-1)} aria-label="Previous photo" className="grid size-12 place-items-center rounded-full bg-white/15 transition-colors hover:bg-primary hover:text-on-primary">
               <ChevronLeft aria-hidden className="size-6" />
             </button>
-            <button type="button" onClick={() => step(1)} aria-label="Next photo" className="grid size-12 place-items-center rounded-full bg-white/15">
+            <button type="button" onClick={() => step(1)} aria-label="Next photo" className="grid size-12 place-items-center rounded-full bg-white/15 transition-colors hover:bg-primary hover:text-on-primary">
               <ChevronRight aria-hidden className="size-6" />
             </button>
           </div>

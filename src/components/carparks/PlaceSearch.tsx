@@ -50,7 +50,7 @@ export function PlaceSearch({ here, onPick }: { here: LatLon | null; onPick: (pl
         Where are you going?
       </label>
       <div className="relative">
-        <Search aria-hidden className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted" />
+        <Search aria-hidden className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-primary" />
         <input
           id={id}
           type="text"
@@ -64,14 +64,14 @@ export function PlaceSearch({ here, onPick }: { here: LatLon | null; onPick: (pl
           placeholder="Where are you going?"
           autoComplete="off"
           enterKeyHint="search"
-          className="min-h-13 w-full rounded-2xl bg-white pr-12 pl-12 font-medium shadow-card placeholder:text-muted"
+          className="min-h-13 w-full rounded-2xl bg-card pr-12 pl-12 font-medium ring-1 ring-border"
         />
         {query && (
           <button
             type="button"
             onClick={() => setQuery("")}
             aria-label="Clear search"
-            className="absolute top-1/2 right-1 grid size-11 -translate-y-1/2 place-items-center text-muted"
+            className="absolute top-1/2 right-1 grid size-11 -translate-y-1/2 place-items-center text-text-secondary transition-colors hover:text-primary"
           >
             <X aria-hidden className="size-5" />
           </button>
@@ -79,22 +79,22 @@ export function PlaceSearch({ here, onPick }: { here: LatLon | null; onPick: (pl
       </div>
 
       {open && (
-        <div className="mt-2 overflow-hidden rounded-2xl bg-white shadow-card">
+        <div className="mt-2 overflow-hidden rounded-2xl border border-border bg-elevated shadow-overlay">
           {failed ? (
-            <p role="alert" className="px-4 py-3 text-sm text-muted">
+            <p role="alert" className="px-4 py-3 text-sm text-text-secondary">
               Couldn&apos;t load the list of places. Check your connection and type again.
             </p>
           ) : !index ? (
-            <p role="status" className="px-4 py-3 text-sm text-muted">
+            <p role="status" className="px-4 py-3 text-sm text-text-secondary">
               Loading places…
             </p>
           ) : results.length ? (
-            <ul aria-label="Matching places" className="divide-y divide-line">
+            <ul aria-label="Matching places" className="divide-y divide-border">
               {results.map((place) => (
                 <li key={`${place.kind}-${place.name}-${place.latitude}`}>
-                  <button type="button" onClick={() => pick(place)} className="block w-full px-4 py-2.5 text-left hover:bg-navy-50">
-                    <span className="block font-semibold">{place.name}</span>
-                    <span className="block text-sm text-muted">
+                  <button type="button" onClick={() => pick(place)} className="group block w-full px-4 py-2.5 text-left transition-colors hover:bg-primary/10 focus-visible:bg-primary/10 focus-visible:-outline-offset-3">
+                    <span className="block font-semibold group-hover:text-primary group-focus-visible:text-primary">{place.name}</span>
+                    <span className="block text-sm text-text-secondary">
                       {[KIND_LABEL[place.kind], place.area].filter(Boolean).join(" · ")}
                     </span>
                   </button>
@@ -102,7 +102,7 @@ export function PlaceSearch({ here, onPick }: { here: LatLon | null; onPick: (pl
               ))}
             </ul>
           ) : (
-            <p role="status" className="px-4 py-3 text-sm text-muted">
+            <p role="status" className="px-4 py-3 text-sm text-text-secondary">
               No place matches “{query.trim()}”. Try a mall, station or area.
             </p>
           )}

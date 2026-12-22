@@ -36,7 +36,7 @@ export function StoredPhoto({
   const { blob, loading } = usePhotoBlob(sessionId, photo);
   if (blob) return <BlobImage blob={blob} alt={alt} className={`object-cover ${className}`} />;
   return (
-    <div className={`grid place-items-center bg-navy-50 text-navy-300 ${className}`}>
+    <div className={`grid place-items-center bg-elevated text-text-muted ${className}`}>
       {loading ? (
         <LoaderCircle aria-label="Loading photo" className="size-6 animate-spin" />
       ) : (
@@ -76,7 +76,9 @@ export function PhotoPicker({
     if (files.length) onAdd(files);
   }
 
-  const tile = "relative aspect-square overflow-hidden rounded-2xl bg-navy-50";
+  const pickClass =
+    "flex min-h-16 items-center justify-center gap-2 rounded-2xl bg-elevated font-semibold ring-1 transition not-disabled:active:scale-[0.98] disabled:text-text-muted disabled:ring-border-subtle [&_svg]:text-primary disabled:[&_svg]:text-text-muted";
+  const tile = "relative aspect-square overflow-hidden rounded-2xl bg-elevated";
 
   return (
     <div>
@@ -107,7 +109,7 @@ export function PhotoPicker({
           type="button"
           disabled={full}
           onClick={() => camera.current?.click()}
-          className="flex min-h-16 items-center justify-center gap-2 rounded-2xl bg-navy-900 font-semibold text-white transition active:scale-[0.98] disabled:opacity-40"
+          className={`${pickClass} ring-primary/60 not-disabled:hover:ring-primary`}
         >
           <Camera aria-hidden className="size-6" />
           Take photo
@@ -116,7 +118,7 @@ export function PhotoPicker({
           type="button"
           disabled={full}
           onClick={() => gallery.current?.click()}
-          className="flex min-h-16 items-center justify-center gap-2 rounded-2xl bg-accent-50 font-semibold text-accent-600 transition active:scale-[0.98] disabled:opacity-40"
+          className={`${pickClass} ring-border not-disabled:hover:ring-primary/60`}
         >
           <Images aria-hidden className="size-6" />
           From gallery
@@ -140,7 +142,7 @@ export function PhotoPicker({
           ))}
           {processing > 0 && (
             <li className={`${tile} grid place-items-center`}>
-              <LoaderCircle aria-label="Processing photo" className="size-6 animate-spin text-accent" />
+              <LoaderCircle aria-label="Processing photo" className="size-6 animate-spin text-primary" />
             </li>
           )}
         </ul>
@@ -157,7 +159,7 @@ function RemoveButton({ onClick }: { onClick: () => void }) {
       aria-label="Remove photo"
       className="absolute top-0 right-0 grid size-11 place-items-center"
     >
-      <span className="grid size-8 place-items-center rounded-full bg-navy-900/80 text-white backdrop-blur">
+      <span className="grid size-8 place-items-center rounded-full bg-black/75 text-white backdrop-blur">
         <X aria-hidden className="size-4.5" />
       </span>
     </button>

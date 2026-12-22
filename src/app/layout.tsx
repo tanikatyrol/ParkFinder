@@ -12,12 +12,13 @@ export const metadata: Metadata = {
   description:
     "Save your parking spot with photos, floor, zone, bay and GPS — then find your car in seconds.",
   applicationName: "ParkFinder",
-  appleWebApp: { capable: true, title: "ParkFinder", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "ParkFinder", statusBarStyle: "black" },
   formatDetection: { telephone: false },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#f2f4f8",
+  themeColor: "#0b0b0b",
+  colorScheme: "dark",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",

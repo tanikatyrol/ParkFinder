@@ -17,7 +17,7 @@ function MainNav() {
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-white/85 pb-safe backdrop-blur-xl rail:inset-y-0 rail:right-auto rail:w-24 rail:border-t-0 rail:border-r rail:pb-0 rail:pl-[env(safe-area-inset-left)]"
+      className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-surface/95 pb-safe backdrop-blur-xl rail:inset-y-0 rail:right-auto rail:w-24 rail:border-t-0 rail:border-r rail:pb-0 rail:pl-[env(safe-area-inset-left)]"
     >
       <ul className="mx-auto grid max-w-lg grid-cols-4 rail:flex rail:h-full rail:flex-col rail:justify-center rail:gap-1 rail:px-2">
         {tabs.map(({ href, label, icon: Icon, also }) => {
@@ -27,8 +27,15 @@ function MainNav() {
               <Link
                 href={href}
                 aria-current={pathname === href ? "page" : undefined}
-                className={`flex min-h-16 flex-col items-center justify-center gap-0.5 text-xs font-semibold transition-colors rail:rounded-2xl ${active ? "text-accent rail:bg-accent-50" : "text-muted rail:hover:bg-navy-50"}`}
+                className={`relative flex min-h-16 flex-col items-center justify-center gap-0.5 text-xs font-semibold transition-colors hover:text-primary rail:rounded-2xl ${active ? "text-primary rail:bg-primary/10" : "text-text rail:hover:bg-elevated"}`}
               >
+                {/* Marks the section you are in: above the tab, or beside it on the side rail. */}
+                {active && (
+                  <span
+                    aria-hidden
+                    className="absolute top-0 h-[3px] w-10 rounded-b-full bg-primary rail:top-1/2 rail:left-0 rail:h-8 rail:w-[3px] rail:-translate-y-1/2 rail:rounded-r-full rail:rounded-bl-none"
+                  />
+                )}
                 <Icon aria-hidden className="size-6" strokeWidth={active ? 2.4 : 2} />
                 {label}
               </Link>
@@ -84,9 +91,10 @@ export function TopBar({
   onBack?: () => void;
   action?: React.ReactNode;
 }) {
-  const back = "grid size-11 place-items-center rounded-full bg-white text-ink shadow-card";
+  const back =
+    "grid size-11 place-items-center rounded-full border border-border bg-card transition-colors hover:border-primary hover:text-primary";
   return (
-    <header className="sticky top-0 z-10 grid grid-cols-[3rem_1fr_3rem] items-center bg-canvas/85 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2 backdrop-blur-xl">
+    <header className="sticky top-0 z-10 grid grid-cols-[3rem_1fr_3rem] items-center bg-background/90 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2 backdrop-blur-xl">
       {onBack ? (
         <button type="button" onClick={onBack} aria-label="Back" className={back}>
           <ChevronLeft aria-hidden className="size-6" />
@@ -106,8 +114,8 @@ export function TopBar({
 export function PageHeader({ title, subtitle }: { title: string; subtitle?: React.ReactNode }) {
   return (
     <header className="px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-3">
-      <h1 className="text-3xl font-bold tracking-tight text-navy-900">{title}</h1>
-      {subtitle && <p className="text-muted">{subtitle}</p>}
+      <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
+      {subtitle && <p className="text-text-secondary">{subtitle}</p>}
     </header>
   );
 }

@@ -31,7 +31,7 @@ export function FindView() {
           icon={Car}
           title="No parked car saved"
           action={
-            <Link href="/save" className={buttonClass("accent", "lg", "w-full")}>
+            <Link href="/save" className={buttonClass("primary", "lg", "w-full")}>
               <Plus aria-hidden className="size-6" />
               Save My Parking
             </Link>
@@ -40,7 +40,7 @@ export function FindView() {
           When you park, save the floor, bay and a photo — then you&apos;ll find your car here.
           {last && (
             <span className="mt-4 block">
-              <Link href={`/session?id=${last.id}`} className="font-semibold text-accent">
+              <Link href={`/session?id=${last.id}`} className="font-semibold text-primary hover:text-primary-light">
                 Last saved: {sessionTitle(last)}, {formatDate(last.parkedAt, now || undefined)}
               </Link>
             </span>

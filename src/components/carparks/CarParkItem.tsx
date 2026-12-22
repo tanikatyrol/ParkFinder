@@ -19,9 +19,9 @@ import { FavouriteButton } from "./FavouriteButton";
 
 function Badge({ tone = "plain", children }: { tone?: "plain" | "good" | "warn"; children: React.ReactNode }) {
   const tones = {
-    plain: "bg-canvas text-muted",
-    good: "bg-emerald-100 text-emerald-800",
-    warn: "bg-amber-100 text-amber-900",
+    plain: "bg-elevated text-text-secondary [&_svg]:text-primary",
+    good: "bg-success/15 text-success",
+    warn: "bg-warning/15 text-warning",
   };
   return <span className={`inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-xs font-semibold ${tones[tone]}`}>{children}</span>;
 }
@@ -59,15 +59,15 @@ export function CarParkItem({ carPark, metres, highlighted }: { carPark: CarPark
   const note = useParking().favourites.find((f) => f.carPark.id === carPark.id)?.note;
   return (
     <div
-      className={`relative flex items-start gap-2 rounded-3xl bg-white p-4 pr-2 shadow-card ${highlighted ? "ring-2 ring-accent" : ""}`}
+      className={`relative flex items-start gap-2 rounded-3xl border bg-card p-4 pr-2 transition-colors ${highlighted ? "border-border-highlight ring-1 ring-primary" : "border-border-subtle hover:border-primary/50"}`}
     >
       <div className="min-w-0 flex-1">
-        {metres !== undefined && <p className="text-sm font-bold text-accent-600">{formatDistance(metres)}</p>}
+        {metres !== undefined && <p className="text-sm font-bold text-primary">{formatDistance(metres)}</p>}
         {/* The whole card opens the car park; the star sits above this link. */}
         <Link href={carParkHref(carPark)} className="block font-semibold wrap-break-word after:absolute after:inset-0 after:rounded-3xl">
           {carParkTitle(carPark)}
         </Link>
-        {subtitle && <p className="text-sm text-muted">{subtitle}</p>}
+        {subtitle && <p className="text-sm text-text-secondary">{subtitle}</p>}
         <div className="mt-2">
           <CarParkBadges carPark={carPark} />
         </div>

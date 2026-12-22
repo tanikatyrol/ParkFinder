@@ -42,7 +42,7 @@ function NearMeButton({ onClick, loading }: { onClick: () => void; loading: bool
 
 function Segmented({ view, onChange }: { view: "list" | "map"; onChange: (view: "list" | "map") => void }) {
   return (
-    <div role="group" aria-label="Show results as" className="flex shrink-0 rounded-xl bg-white p-1 shadow-card">
+    <div role="group" aria-label="Show results as" className="flex shrink-0 rounded-xl border border-border bg-card p-1">
       {(
         [
           ["list", "List", List],
@@ -54,7 +54,7 @@ function Segmented({ view, onChange }: { view: "list" | "map"; onChange: (view: 
           type="button"
           aria-pressed={view === id}
           onClick={() => onChange(id)}
-          className={`flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold ${view === id ? "bg-navy-900 text-white" : "text-muted"}`}
+          className={`flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold transition-colors ${view === id ? "bg-primary text-on-primary" : "text-text-secondary hover:text-primary"}`}
         >
           <Icon aria-hidden className="size-4" />
           {label}
@@ -212,7 +212,7 @@ export function ParkingView() {
         <NearMeButton onClick={locate} loading={locating} />
       </div>
       {problem && (
-        <p role="alert" className="mt-3 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        <p role="alert" className="mt-3 rounded-2xl bg-warning/10 px-4 py-3 text-sm ring-1 ring-warning/30">
           {problem.replace("add the floor and bay below", "search for a place instead")}
         </p>
       )}
@@ -225,7 +225,7 @@ export function ParkingView() {
         ) : saved.length ? (
           <section className="mt-6">
             <h2 className="mb-3 flex items-center gap-2 px-1 text-lg font-bold tracking-tight">
-              <Star aria-hidden className="size-5 text-amber-500" fill="currentColor" />
+              <Star aria-hidden className="size-5 text-primary" fill="currentColor" />
               Saved car parks
             </h2>
             {items(saved)}
@@ -244,7 +244,7 @@ export function ParkingView() {
             {!wide && <Segmented view={view} onChange={setView} />}
           </div>
 
-          <div role="group" aria-label="Filter car parks" className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1">
+          <div role="group" aria-label="Filter car parks" className="-mx-4 mt-1.5 flex gap-2 overflow-x-auto px-4 py-1.5">
             {FILTERS.map(({ id, label }) => (
               <button
                 key={id}
@@ -255,14 +255,14 @@ export function ParkingView() {
                   setShown(PAGE);
                   setSelected(null);
                 }}
-                className={`min-h-11 shrink-0 rounded-full px-4 text-sm font-semibold ${filter === id ? "bg-navy-900 text-white" : "bg-white text-ink ring-1 ring-line"}`}
+                className={`min-h-11 shrink-0 rounded-full border px-4 text-sm font-semibold transition-colors ${filter === id ? "border-primary bg-primary text-on-primary" : "border-border bg-card hover:border-primary/60 hover:text-primary"}`}
               >
                 {label}
               </button>
             ))}
           </div>
 
-          <div className="mt-3 lg:grid lg:grid-cols-[minmax(0,26rem)_1fr] lg:items-start lg:gap-5">
+          <div className="mt-1.5 lg:grid lg:grid-cols-[minmax(0,26rem)_1fr] lg:items-start lg:gap-5">
             {showList && (
               <div aria-live="polite">
                 {filter !== "saved" && !current ? (
@@ -308,14 +308,14 @@ export function ParkingView() {
                     <CarParkItem carPark={picked.carPark} metres={picked.metres} highlighted />
                   </div>
                 ) : (
-                  !wide && <p className="mt-3 text-center text-sm text-muted">Tap a “P” to see that car park.</p>
+                  !wide && <p className="mt-3 text-center text-sm text-text-secondary">Tap a “P” to see that car park.</p>
                 )}
               </div>
             )}
           </div>
 
           {current && current.hits.length > 0 && showList && (
-            <p className="mt-3 px-1 text-sm text-muted">
+            <p className="mt-3 px-1 text-sm text-text-secondary">
               {current.hits.length} {filter === "all" ? "" : `${filter} `}car park{current.hits.length === 1 ? "" : "s"} within{" "}
               {formatDistance(current.radius)} in a straight line.
             </p>
@@ -323,9 +323,9 @@ export function ParkingView() {
         </section>
       )}
 
-      <p className="mt-6 px-1 text-xs text-muted">
+      <p className="mt-6 px-1 text-xs text-text-secondary">
         Car park details are from{" "}
-        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" className="underline">
+        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" className="underline hover:text-primary">
           OpenStreetMap contributors
         </a>
         {dataDate && `, updated ${formatDay(dataDate)}`}. Prices and opening hours are often missing and live availability

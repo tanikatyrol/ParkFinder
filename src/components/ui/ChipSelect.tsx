@@ -4,7 +4,9 @@ import { useId, useState } from "react";
 
 export const chipClass = (selected: boolean) =>
   `min-h-11 min-w-11 rounded-xl px-4 text-[0.95rem] font-semibold transition active:scale-95 ${
-    selected ? "bg-navy-900 text-white shadow-card" : "bg-canvas text-ink ring-1 ring-line hover:bg-navy-50"
+    selected
+      ? "bg-primary text-on-primary hover:bg-primary-hover"
+      : "bg-elevated text-text ring-1 ring-border hover:text-primary hover:ring-primary/60"
   }`;
 
 /** Tap-friendly single choice with an "Other" option for anything else. */
@@ -28,7 +30,7 @@ export function ChipSelect({
 
   return (
     <fieldset>
-      <legend className="mb-2 text-sm font-semibold text-muted">{label}</legend>
+      <legend className="mb-2 text-sm font-semibold text-text-secondary">{label}</legend>
       <div className="flex flex-wrap gap-2">
         {options.map((option) => (
           <button
@@ -69,7 +71,7 @@ export function ChipSelect({
             placeholder={placeholder}
             maxLength={maxLength}
             autoComplete="off"
-            className="mt-2 min-h-12 w-full rounded-xl bg-canvas px-4 font-semibold ring-1 ring-line placeholder:font-normal placeholder:text-muted"
+            className="mt-2 min-h-12 w-full rounded-xl bg-surface px-4 font-semibold ring-1 ring-border placeholder:font-normal"
           />
         </>
       )}

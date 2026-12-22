@@ -24,7 +24,7 @@ export function FavouriteButton({ carPark, className = "" }: { carPark: CarPark;
           toast((error as Error).message, "error");
         }
       }}
-      className={`grid size-11 shrink-0 place-items-center rounded-full ${saved ? "text-amber-500" : "text-navy-300"} ${className}`}
+      className={`grid size-11 shrink-0 place-items-center rounded-full transition-colors hover:text-primary ${saved ? "text-primary" : "text-text-muted"} ${className}`}
     >
       <Star aria-hidden className="size-6" fill={saved ? "currentColor" : "none"} />
     </button>

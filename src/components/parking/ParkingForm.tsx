@@ -24,7 +24,7 @@ export const FLOORS = [
 export const ZONES = ["A", "B", "C", "D", "E", "F"] as const;
 
 const inputClass =
-  "w-full rounded-xl bg-canvas px-4 ring-1 ring-line placeholder:text-muted/80 focus:bg-white";
+  "w-full rounded-xl bg-surface px-4 ring-1 ring-border";
 
 /** How long Save waits for a first GPS fix before saving without one. */
 const GPS_WAIT_MS = 5_000;
@@ -147,8 +147,8 @@ export function ParkingForm({
   return (
     <form onSubmit={submit} onKeyDown={keepEnterFromSaving} noValidate className="space-y-4 pt-2">
       {currentSpot && (
-        <p role="status" className="flex gap-2.5 rounded-2xl bg-accent-50 px-4 py-3 text-sm text-navy-700">
-          <Info aria-hidden className="mt-0.5 size-4.5 shrink-0 text-accent" />
+        <p role="status" className="flex gap-2.5 rounded-2xl bg-primary/10 px-4 py-3 text-sm ring-1 ring-primary/30">
+          <Info aria-hidden className="mt-0.5 size-4.5 shrink-0 text-primary" />
           {backDated
             ? `That's before you parked at “${sessionTitle(currentSpot)}”, so this goes into your history. “${sessionTitle(currentSpot)}” stays your current spot.`
             : `This becomes your current spot. “${sessionTitle(currentSpot)}” stays in your history.`}
@@ -157,7 +157,7 @@ export function ParkingForm({
       <div inert={step !== null} className="space-y-4">
       <Card>
         <CardTitle icon={Camera}>Photos</CardTitle>
-        <p className="-mt-2 mb-3 text-sm text-muted">The floor sign or a landmark works well.</p>
+        <p className="-mt-2 mb-3 text-sm text-text-secondary">The floor sign or a landmark works well.</p>
         <PhotoPicker
           sessionId={initial?.id}
           existing={existing}
@@ -172,7 +172,7 @@ export function ParkingForm({
       <Card className="space-y-5">
         <CardTitle icon={Layers}>Where is your car?</CardTitle>
         <div>
-          <label htmlFor={ids.bay} className="mb-2 block text-sm font-semibold text-muted">
+          <label htmlFor={ids.bay} className="mb-2 block text-sm font-semibold text-text-secondary">
             Parking bay number
           </label>
           <input
@@ -194,7 +194,7 @@ export function ParkingForm({
       <Card>
         <CardTitle icon={MapPin}>Location</CardTitle>
         <LocationCapture location={location} />
-        <label htmlFor={ids.place} className="mt-4 mb-2 block text-sm font-semibold text-muted">
+        <label htmlFor={ids.place} className="mt-4 mb-2 block text-sm font-semibold text-text-secondary">
           Place name <span className="font-normal">(type it if there&apos;s no GPS)</span>
         </label>
         <input
@@ -211,7 +211,7 @@ export function ParkingForm({
           <div className="mt-2 flex flex-wrap gap-2" aria-label="Places you've parked before">
             {suggestions.map((s) => (
               <button key={s.name} type="button" onClick={() => setPlace(s.name)} className={`${chipClass(false)} text-sm`}>
-                {s.nearby && <MapPin aria-hidden className="mr-1 inline size-3.5 text-accent" />}
+                {s.nearby && <MapPin aria-hidden className="mr-1 inline size-3.5 text-primary" />}
                 {s.name}
               </button>
             ))}
@@ -239,7 +239,7 @@ export function ParkingForm({
         <CardTitle icon={Clock}>Time{canRemind ? " & reminder" : ""}</CardTitle>
         <div className="flex items-center justify-between gap-3">
           <div>
-            <p className="text-sm font-semibold text-muted">Parked at</p>
+            <p className="text-sm font-semibold text-text-secondary">Parked at</p>
             <p className="font-semibold">
               {parkedAt ? "Custom time" : initial ? formatDateTime(initial.parkedAt, now || undefined) : "Now"}
             </p>
@@ -272,8 +272,8 @@ export function ParkingForm({
       </Card>
       </div>
 
-      <div className="sticky bottom-0 -mx-4 bg-linear-to-t from-canvas via-canvas/95 to-transparent px-4 pt-6 pb-[max(1rem,env(safe-area-inset-bottom))] [@media(max-height:32rem)]:static">
-        <Button type="submit" variant="accent" size="lg" className="w-full" loading={step !== null}>
+      <div className="sticky bottom-0 -mx-4 bg-linear-to-t from-background via-background/95 to-transparent px-4 pt-6 pb-[max(1rem,env(safe-area-inset-bottom))] [@media(max-height:32rem)]:static">
+        <Button type="submit" variant="primary" size="lg" className="w-full" loading={step !== null}>
           {!step && <Check aria-hidden className="size-6" />}
           {step ? stepLabels[step] : submitLabel}
         </Button>

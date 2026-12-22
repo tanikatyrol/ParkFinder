@@ -81,10 +81,9 @@ export function CarParkMap({
     layer.clearLayers();
     L.circleMarker([origin.latitude, origin.longitude], {
       radius: 9,
-      color: "#fff",
       weight: 3,
-      fillColor: "#dc2626",
       fillOpacity: 1,
+      className: "map-point",
     })
       .bindTooltip(originLabel)
       .addTo(layer);
@@ -102,10 +101,10 @@ export function CarParkMap({
   }, [map, origin.latitude, origin.longitude, originLabel, hits, selected]);
 
   return (
-    <div className={`relative isolate overflow-hidden rounded-3xl shadow-card ${className}`}>
+    <div className={`relative isolate overflow-hidden rounded-3xl border border-border-subtle ${className}`}>
       <div ref={container} className="size-full" role="region" aria-label="Map of car parks" />
       {(!online || failed) && (
-        <p className="absolute inset-x-2 top-2 z-1000 rounded-xl bg-white/95 px-3 py-2 text-xs font-medium text-muted shadow-card">
+        <p className="absolute inset-x-2 top-2 z-1000 rounded-xl border border-border bg-elevated/95 px-3 py-2 text-xs font-medium text-text-secondary">
           {online ? "The map couldn't load." : "Map pictures need internet."} The list still works.
         </p>
       )}

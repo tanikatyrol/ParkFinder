@@ -65,7 +65,7 @@ function Notes({ carPark, saved }: { carPark: CarPark; saved: Favourite | undefi
         <label htmlFor="note" className="mb-1 block font-semibold">
           Your price or tip
         </label>
-        <p className="mb-2 text-sm text-muted">Only on this phone. Shown in your lists so you can compare.</p>
+        <p className="mb-2 text-sm text-text-secondary">Only on this phone. Shown in your lists so you can compare.</p>
         <textarea
           id="note"
           value={text}
@@ -73,7 +73,7 @@ function Notes({ carPark, saved }: { carPark: CarPark; saved: Favourite | undefi
           maxLength={LIMITS.location}
           rows={2}
           placeholder="e.g. RM4 first hour, then RM2"
-          className="w-full rounded-2xl bg-canvas px-4 py-3 ring-1 ring-line placeholder:text-muted/80 focus:bg-white"
+          className="w-full rounded-2xl bg-surface px-4 py-3 ring-1 ring-border"
         />
         {changed && (
           <Button type="submit" variant="soft" className="mt-2 w-full" loading={busy}>
@@ -103,13 +103,13 @@ function Facts({ carPark }: { carPark: CarPark }) {
   ];
   return (
     <Card>
-      <dl className="divide-y divide-line">
+      <dl className="divide-y divide-border">
         {rows.map(
           ([label, value]) =>
             value && (
               <div key={label} className="grid grid-cols-[2fr_3fr] gap-3 py-2.5 first:pt-0 last:pb-0">
-                <dt className="text-muted">{label}</dt>
-                <dd className={`wrap-break-word ${/not recorded$|^No live/i.test(value) && !value.startsWith("Paid") ? "text-muted" : "font-semibold"}`}>
+                <dt className="text-text-secondary">{label}</dt>
+                <dd className={`wrap-break-word ${/not recorded$|^No live/i.test(value) && !value.startsWith("Paid") ? "text-text-secondary" : "font-semibold"}`}>
                   {value}
                 </dd>
               </div>
@@ -153,7 +153,7 @@ export function CarParkView() {
       title="Car park"
       backHref="/parking"
       onBack={fromSearch ? () => router.back() : undefined}
-      action={carPark && <FavouriteButton carPark={carPark} className="bg-white shadow-card" />}
+      action={carPark && <FavouriteButton carPark={carPark} className="border border-border bg-card" />}
     />
   );
 
@@ -192,13 +192,13 @@ export function CarParkView() {
         <div className="space-y-4">
           <div className="px-1">
             {metres !== null && origin && (
-              <p className="text-sm font-bold text-accent-600">
+              <p className="text-sm font-bold text-primary">
                 {formatDistance(metres)} from {origin.kind === "me" ? "you" : origin.name}
                 {metres < 2000 && ` · about ${walkMinutes(metres)} min walk`}
               </p>
             )}
-            <h2 className="text-2xl font-bold tracking-tight wrap-break-word text-navy-900">{carParkTitle(carPark)}</h2>
-            {subtitle && <p className="text-muted">{subtitle}</p>}
+            <h2 className="text-2xl font-bold tracking-tight wrap-break-word">{carParkTitle(carPark)}</h2>
+            {subtitle && <p className="text-text-secondary">{subtitle}</p>}
           </div>
           <Facts carPark={carPark} />
           <Notes key={`${carPark.id}:${saved?.note ?? ""}`} carPark={carPark} saved={saved} />
@@ -218,18 +218,18 @@ export function CarParkView() {
               <Directions latitude={latitude} longitude={longitude} mode="driving" />
             </div>
           </Card>
-          <Link href={`/save?place=${encodeURIComponent(place)}`} className={buttonClass("accent", "lg", "w-full")}>
+          <Link href={`/save?place=${encodeURIComponent(place)}`} className={buttonClass("primary", "lg", "w-full")}>
             <Plus aria-hidden className="size-6" />
             I&apos;m parking here
           </Link>
-          <p className="px-1 text-sm text-muted">
+          <p className="px-1 text-sm text-text-secondary">
             From OpenStreetMap{carPark.edited && `, last edited there ${formatDay(carPark.edited)}`}. Something wrong or
             missing?{" "}
             <a
               href={`https://www.openstreetmap.org/note/new#map=19/${latitude}/${longitude}&layers=N`}
               target="_blank"
               rel="noreferrer"
-              className="font-semibold text-accent-600 underline"
+              className="font-semibold text-primary underline hover:text-primary-light"
             >
               Report it to OpenStreetMap
             </a>

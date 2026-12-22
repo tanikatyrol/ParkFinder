@@ -50,11 +50,11 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             <div
               key={toast.id}
               role={toast.tone === "error" ? "alert" : "status"}
-              className="flex max-w-sm animate-rise items-start gap-2.5 rounded-2xl bg-navy-900/95 px-4 py-3 text-sm font-medium text-white shadow-lift backdrop-blur"
+              className="flex max-w-sm animate-rise items-start gap-2.5 rounded-2xl border border-border bg-elevated px-4 py-3 text-sm font-medium shadow-overlay"
             >
               <Icon
                 aria-hidden
-                className={`mt-px size-5 shrink-0 ${toast.tone === "error" ? "text-red-300" : toast.tone === "info" ? "text-accent-100" : "text-emerald-300"}`}
+                className={`mt-px size-5 shrink-0 ${toast.tone === "error" ? "text-error" : toast.tone === "info" ? "text-info" : "text-success"}`}
               />
               <span>{toast.message}</span>
               {toast.action && (
@@ -64,7 +64,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                     dismiss(toast.id);
                     toast.action!.run();
                   }}
-                  className="pointer-events-auto -my-3 -mr-2 min-h-11 shrink-0 rounded-xl px-3 font-bold text-accent-100"
+                  className="pointer-events-auto -my-3 -mr-2 min-h-11 shrink-0 rounded-xl px-3 font-bold text-primary transition-colors hover:bg-primary/10"
                 >
                   {toast.action.label}
                 </button>

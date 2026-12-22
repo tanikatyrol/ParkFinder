@@ -19,19 +19,19 @@ export function LocationCapture({ location }: { location: LocationState }) {
       <div>
         <div role="status" className="mb-3 flex items-center gap-3">
           {locating ? (
-            <LoaderCircle aria-hidden className="size-6 shrink-0 animate-spin text-accent" />
+            <LoaderCircle aria-hidden className="size-6 shrink-0 animate-spin text-primary" />
           ) : (
-            <CircleCheck aria-hidden className="size-6 shrink-0 text-emerald-600" />
+            <CircleCheck aria-hidden className="size-6 shrink-0 text-success" />
           )}
           <p className="font-semibold">
             {locating ? "Location found, improving…" : "GPS location ready"}
             {accuracy !== null && (
-              <span className="block text-sm font-normal text-muted">Accurate to about {accuracy} m</span>
+              <span className="block text-sm font-normal text-text-secondary">Accurate to about {accuracy} m</span>
             )}
           </p>
         </div>
         {!locating && accuracy !== null && accuracy > ROUGH_METRES && (
-          <p className="mb-3 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <p className="mb-3 rounded-2xl bg-warning/10 px-4 py-3 text-sm ring-1 ring-warning/30">
             This is only a rough position. Add the floor and bay or a photo so you can find your car.
           </p>
         )}
@@ -46,7 +46,7 @@ export function LocationCapture({ location }: { location: LocationState }) {
           </Button>
         </div>
         {error && !locating && (
-          <p role="alert" className="mt-2 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <p role="alert" className="mt-2 rounded-2xl bg-warning/10 px-4 py-3 text-sm ring-1 ring-warning/30">
             Couldn&apos;t get a new position, so the earlier one is unchanged.
           </p>
         )}
@@ -56,9 +56,9 @@ export function LocationCapture({ location }: { location: LocationState }) {
 
   if (locating) {
     return (
-      <div role="status" className="flex items-center gap-3 rounded-2xl bg-accent-50 px-4 py-3">
-        <LoaderCircle aria-hidden className="size-5 shrink-0 animate-spin text-accent" />
-        <span className="flex-1 text-sm font-medium text-accent-600">Finding your location…</span>
+      <div role="status" className="flex items-center gap-3 rounded-2xl bg-primary/10 px-4 py-3">
+        <LoaderCircle aria-hidden className="size-5 shrink-0 animate-spin text-primary" />
+        <span className="flex-1 text-sm font-medium text-primary">Finding your location…</span>
         <Button variant="ghost" size="sm" onClick={stop}>
           Skip
         </Button>
@@ -69,8 +69,8 @@ export function LocationCapture({ location }: { location: LocationState }) {
   return (
     <div>
       {error && (
-        <p role="alert" className="mb-3 flex gap-2.5 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          <MapPinOff aria-hidden className="mt-0.5 size-4.5 shrink-0" />
+        <p role="alert" className="mb-3 flex gap-2.5 rounded-2xl bg-warning/10 px-4 py-3 text-sm ring-1 ring-warning/30">
+          <MapPinOff aria-hidden className="mt-0.5 size-4.5 shrink-0 text-warning" />
           {geoErrorMessage[error]}
         </p>
       )}
