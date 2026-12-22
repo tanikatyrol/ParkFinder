@@ -74,6 +74,7 @@ export function ParkingView() {
   const [view, setView] = useState(searchMemory.view);
   const [shown, setShown] = useState(searchMemory.shown);
   const [selected, setSelected] = useState<string | null>(null);
+  const pickedCard = useRef<HTMLDivElement>(null);
   const [locating, setLocating] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [dataDate, setDataDate] = useState<string | null>(null);
@@ -166,6 +167,11 @@ export function ParkingView() {
       }
     };
   }, []);
+
+  // On a phone the tapped car park's card is below the map: bring it into view.
+  useEffect(() => {
+    if (selected) pickedCard.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [selected]);
 
   const saved: Hit[] = useMemo(() => {
     const hits = favourites.map((f) => ({
@@ -298,7 +304,7 @@ export function ParkingView() {
                   className="h-[55dvh] min-h-72 lg:h-[calc(100dvh-17rem)] lg:min-h-96"
                 />
                 {picked ? (
-                  <div className="mt-3">
+                  <div ref={pickedCard} className="mt-3 scroll-mb-24">
                     <CarParkItem carPark={picked.carPark} metres={picked.metres} highlighted />
                   </div>
                 ) : (

@@ -109,7 +109,7 @@ function Facts({ carPark }: { carPark: CarPark }) {
             value && (
               <div key={label} className="grid grid-cols-[2fr_3fr] gap-3 py-2.5 first:pt-0 last:pb-0">
                 <dt className="text-muted">{label}</dt>
-                <dd className={`wrap-break-word ${/not recorded$|^No live/.test(value) && !value.startsWith("Paid") ? "text-muted" : "font-semibold"}`}>
+                <dd className={`wrap-break-word ${/not recorded$|^No live/i.test(value) && !value.startsWith("Paid") ? "text-muted" : "font-semibold"}`}>
                   {value}
                 </dd>
               </div>

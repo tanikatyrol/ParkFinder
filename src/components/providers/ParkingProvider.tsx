@@ -16,11 +16,12 @@ import {
 } from "react";
 import type { CarPark, Favourite } from "@/lib/carparks/types";
 import { config, type AppMode } from "@/lib/config";
-import { LOCAL_USER, removeOldSamples } from "@/lib/data/local";
-import { ParkingStore, deleteLocalDatabase } from "@/lib/data/store";
+import { LOCAL_USER, moveLocalRecords, removeOldSamples } from "@/lib/data/local";
+import { ParkingStore, removeFromDevice } from "@/lib/data/store";
 import { SupabaseRemote } from "@/lib/data/supabase-remote";
 import { SyncEngine, type SyncState } from "@/lib/data/sync";
 import { getSupabase, parseStoredUser, storedLogin } from "@/lib/supabase/client";
+import { useToast } from "../ui/Toast";
 import type { LocalSession, ParkingDetails } from "@/lib/types";
 
 export type Account =
@@ -98,6 +99,7 @@ const signedIn = (user: { id: string; email?: string | null }): Account => ({
 });
 
 export function ParkingProvider({ children }: { children: React.ReactNode }) {
+  const toast = useToast();
   const [auth, setAccount] = useState<Account>(
     config.mode === "local" ? { status: "local" } : { status: "loading" },
   );
@@ -175,6 +177,11 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
         if (local) await removeOldSamples(store);
         await refresh();
         if (active) setLoadError(null);
+        if (!local) {
+          // A failure here leaves the records where they were, to try again next time.
+          const moved = await moveLocalRecords(store).catch((error) => console.error(error));
+          if (moved) toast(`${moved} parking record${moved === 1 ? "" : "s"} from this phone moved into your account`);
+        }
         await engine?.sync();
       } catch (error) {
         console.error(error);
@@ -197,7 +204,7 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
       setSync(null);
       void store.close();
     };
-  }, [userId, attempt]);
+  }, [userId, attempt, toast]);
 
   const need = useCallback(() => {
     if (!services.current) throw new Error("Still loading — please try again in a moment.");
@@ -293,7 +300,7 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
     await getSupabase().auth.signOut({ scope: "local" });
     // Don't leave one person's photos behind on a shared phone, unless this is the only copy.
     await store.close();
-    if (!unsent) void deleteLocalDatabase(store.userId);
+    if (!unsent) await removeFromDevice(store.userId);
     setData(null);
   }, [need]);
 

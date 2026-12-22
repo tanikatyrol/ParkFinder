@@ -76,7 +76,7 @@ export function HistoryView() {
         </EmptyState>
       ) : (
         <>
-          {sessions.length > 3 && (
+          {sessions.length > 1 && (
             <div className="relative mb-4">
               <label htmlFor={searchId} className="sr-only">
                 Search history

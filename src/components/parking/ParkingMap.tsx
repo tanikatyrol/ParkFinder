@@ -85,7 +85,13 @@ export function ParkingMap({
         const { latitude, longitude, accuracy, you } = point.current;
         if (you) {
           me.setLatLng([you.latitude, you.longitude]).addTo(map!);
-          map?.fitBounds([[latitude, longitude], [you.latitude, you.longitude]], { padding: [36, 36], maxZoom: 18, animate: false });
+          // Extra room at the top, where the "map couldn't load" note sits.
+          map?.fitBounds([[latitude, longitude], [you.latitude, you.longitude]], {
+            paddingTopLeft: [36, 72],
+            paddingBottomRight: [36, 36],
+            maxZoom: 18,
+            animate: false,
+          });
         } else {
           me.remove();
           map?.setView([latitude, longitude], map.getZoom(), { animate: false });

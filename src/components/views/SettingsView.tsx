@@ -116,7 +116,7 @@ export function SettingsView() {
         <Card>
           <CardTitle icon={ShieldCheck}>Privacy</CardTitle>
           <ul className="list-disc space-y-1.5 pl-5 text-muted">
-            <li>Your location is only read when you save a spot or look for car parks near you.</li>
+            <li>Your location is only read to save a spot, find car parks near you, or show how far you are from your car.</li>
             <li>Searching happens on your phone. Map pictures come from OpenStreetMap, which sees the area shown.</li>
             <li>Photos are resized and stripped of hidden camera data before saving.</li>
             {account.status === "signed-in" && <li>Only your account can see your records and photos.</li>}
