@@ -94,7 +94,11 @@ Without this, the links in sign-up and password emails go to the wrong place.
 Supabase's built-in email is for testing only. It **sends only to members of your Supabase team, at most 2 emails an hour**.
 
 - **Just you, or testing:** turn off **Authentication → Sign In / Providers → Email → Confirm email**. New accounts then work at once. Use the same email as your Supabase login, so password-reset emails can reach you.
-- **Other people will use it:** set up **Authentication → Emails → SMTP Settings** with an email service such as Resend, Postmark or Brevo (you will usually need your own domain), and keep **Confirm email** on.
+- **Other people will use it:** set up **Authentication → Emails → SMTP Settings**, and keep **Confirm email** on. The free way, with no domain of your own, is Gmail:
+  1. Turn on 2-Step Verification for the Google account, then create an [app password](https://myaccount.google.com/apppasswords).
+  2. In SMTP Settings, enter host `smtp.gmail.com`, port `465`, your Gmail address as both sender email and username, and the app password as the password.
+
+  Services such as Resend, Postmark or Brevo also work (you will usually need your own domain).
 
 ### Check that it works
 
@@ -121,6 +125,7 @@ Vercel builds every push to GitHub automatically. A change merged into `main` go
 | "Supabase settings need attention" | One of the two values is missing or wrong. |
 | "Database tables not found", "Photo storage not found" or "Account deletion isn't set up" | Run the SQL scripts (step 2). |
 | "The server can't email this address yet" | See step 6. |
+| Sign-up or password emails stop arriving | If you send through Gmail, changing your Google password cancels the app password. Make a new one (step 6). |
 | An email link opens `localhost` or the wrong site | See step 5. |
 | "That email link has expired or was already used" | Request a new one. Some email scanners open links before you do. |
 | No GPS | Allow location for the site. Underground there may be no signal, so add the floor, bay and a photo. |
