@@ -1,0 +1,17 @@
+[
+{"id":"n11208050457","at":[4.21704,101.36382],"edited":"2023-09-21"},
+{"id":"n13729754994","at":[4.23728,101.32559],"edited":"2026-04-14"},
+{"id":"n2491469186","at":[4.23647,101.33282],"edited":"2013-10-10"},
+{"id":"n2491469237","at":[4.23677,101.33308],"edited":"2023-09-21"},
+{"id":"w1155719571","at":[4.04407,101.31166],"type":"street_side","edited":"2026-07-26","area":"RPT Bikam"},
+{"id":"w1217311507","at":[4.18179,101.28895],"edited":"2023-10-21","area":"Kampung Tersusun Batu 2"},
+{"id":"w1217311508","at":[4.18049,101.2898],"type":"surface","edited":"2024-09-29","area":"Kampung Tersusun Batu 2"},
+{"id":"w1319206189","at":[4.18028,101.29099],"type":"surface","edited":"2024-09-29","area":"Kampung Tersusun Batu 2"},
+{"id":"w1319206190","at":[4.18034,101.29038],"type":"surface","edited":"2024-09-29","area":"Kampung Tersusun Batu 2"},
+{"id":"w1319206191","at":[4.18109,101.28939],"type":"surface","edited":"2024-09-29","area":"Kampung Tersusun Batu 2"},
+{"id":"w1381069615","at":[4.10722,101.29417],"type":"surface","access":"customers","edited":"2025-04-25","near":"B&L Hotel","area":"Taman Batang Padang"},
+{"id":"w1381069616","at":[4.10686,101.29383],"type":"surface","access":"customers","edited":"2025-04-25","near":"B&L Hotel","area":"Taman Batang Padang"},
+{"id":"w1457066240","at":[4.10622,101.29589],"type":"surface","edited":"2025-12-09","area":"Taman Batang Padang"},
+{"id":"w540403721","at":[4.1978,101.26197],"type":"surface","fee":"no","access":"yes","edited":"2022-07-30","near":"Pejabat Tenaga Nasional Tapah","area":"Tapah"},
+{"id":"w540403722","at":[4.19859,101.26158],"edited":"2023-06-18","near":"Pejabat Tenaga Nasional Tapah","area":"Tapah"}
+]

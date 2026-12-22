@@ -1,0 +1,16 @@
+[
+{"id":"n8378471754","at":[2.34642,103.91302],"edited":"2025-05-23"},
+{"id":"n8378471755","at":[2.34574,103.91218],"edited":"2025-05-23"},
+{"id":"w1313485309","at":[2.42596,103.8353],"edited":"2024-09-05","area":"Taman Sri Daik"},
+{"id":"w489044571","at":[2.43108,103.83308],"type":"surface","edited":"2020-04-22","near":"Bluewater","area":"Mersing"},
+{"id":"w553330536","at":[2.41667,103.82947],"edited":"2018-01-15","near":"Politeknik Mersing","area":"Taman Sri Daik"},
+{"id":"w553330539","at":[2.41707,103.8282],"edited":"2018-01-15","near":"Politeknik Mersing","area":"Kampung Pengkalan Batu"},
+{"id":"w643861816","at":[2.43456,103.83986],"edited":"2021-06-24","near":"Mersing Harbour Centre","area":"Mersing Kanan"},
+{"id":"w879731684","at":[2.47416,103.82515],"type":"surface","edited":"2020-12-01","area":"Taman Intan Jaya"},
+{"id":"w879754578","at":[2.46103,103.82894],"type":"surface","edited":"2020-12-01","area":"Taman Lautan Biru"},
+{"id":"w879765312","at":[2.44452,103.83488],"type":"surface","edited":"2020-12-01","area":"Taman Sri Tanjung"},
+{"id":"w879767299","at":[2.44227,103.83607],"type":"surface","edited":"2020-12-01","area":"Taman Sutera Indah"},
+{"id":"w902633242","at":[2.42985,103.84489],"access":"customers","edited":"2021-02-01","near":"Hotel Seri Malaysia","area":"Mersing Kecil"},
+{"id":"w902639590","at":[2.42962,103.84284],"name":"SJKC Pai Chee Student Pickup Area","access":"customers","edited":"2021-02-01","area":"Mersing Kecil"},
+{"id":"w902639592","at":[2.42787,103.84155],"type":"surface","edited":"2021-02-01","area":"Mersing Kecil"}
+]
