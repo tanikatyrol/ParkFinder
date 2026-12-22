@@ -1,0 +1,14 @@
+[
+{"id":"w1233986918","at":[4.05703,113.84689],"type":"surface","fee":"no","access":"yes","edited":"2023-12-25","near":"Medan Niaga","area":"Bekenu"},
+{"id":"w1233986954","at":[4.05807,113.8462],"type":"surface","fee":"no","access":"yes","edited":"2024-08-10","near":"Medan Niaga","area":"Bekenu"},
+{"id":"w1233997599","at":[4.05553,113.84541],"type":"surface","fee":"no","access":"yes","edited":"2024-08-10","near":"Pasar Tamu Baru Bekenu","area":"Bekenu"},
+{"id":"w1233997607","at":[4.05487,113.84522],"type":"surface","fee":"no","access":"yes","edited":"2024-08-10","near":"Pasar Tamu Baru Bekenu","area":"Bekenu"},
+{"id":"w1233997642","at":[4.05787,113.84435],"type":"surface","fee":"no","access":"yes","edited":"2024-08-10","near":"Nam Leong Department Store Sdn Bhd","area":"Bekenu"},
+{"id":"w1234514924","at":[4.09243,113.96017],"edited":"2024-08-19","area":"Taman Lambir Jaya"},
+{"id":"w1234565784","at":[4.09783,113.96448],"type":"surface","fee":"no","edited":"2023-12-27","near":"MDS Mall","area":"Taman Lambir Jaya"},
+{"id":"w1237745216","at":[4.12866,113.98623],"edited":"2024-10-18"},
+{"id":"w1309061505","at":[4.10812,113.91985],"edited":"2024-08-20","area":"Kampung Subak"},
+{"id":"w1342405684","at":[4.24512,113.92354],"type":"surface","access":"permissive","operator":"Masjid Darul Khairat","edited":"2024-12-13","near":"Tamu Baru Bakam","area":"Kampung Bakam"},
+{"id":"w1342405687","at":[4.2452,113.92386],"type":"surface","access":"permissive","operator":"Masjid Darul Khairat","edited":"2024-12-13","near":"Tamu Baru Bakam","area":"Kampung Bakam"},
+{"id":"w1342405688","at":[4.24515,113.92398],"type":"surface","access":"permissive","operator":"Masjid Darul Khairat","edited":"2024-12-13","near":"Tamu Baru Bakam","area":"Kampung Bakam"}
+]

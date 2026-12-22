@@ -1,0 +1,36 @@
+/** Plain-language versions of Supabase Auth errors. */
+export function authErrorMessage(error: { code?: string; message: string; name?: string; status?: number }): string {
+  if (error.name === "AuthRetryableFetchError" || /failed to fetch|load failed|networkerror/i.test(error.message)) {
+    return "Couldn't reach the server. Check your internet connection and try again.";
+  }
+  switch (error.code) {
+    case "invalid_credentials":
+      return "That email or password doesn't match. Try again, or reset your password.";
+    case "email_not_confirmed":
+      return "Please confirm your email first — open the link we sent you.";
+    case "user_already_exists":
+    case "email_exists":
+      return "An account with this email already exists. Try signing in.";
+    case "over_email_send_rate_limit":
+    case "over_request_rate_limit":
+      return "Too many attempts. Please wait a few minutes and try again.";
+    case "email_address_not_authorized":
+      return "The server can't email this address yet. The app owner needs to set up email (see the README) or turn off email confirmation.";
+    case "signup_disabled":
+      return "New sign-ups are turned off.";
+    case "same_password":
+      return "Choose a password you haven't used here before.";
+    default:
+      return error.message;
+  }
+}
+
+/** Errors from email links arrive in the address bar, e.g. #error_code=otp_expired. */
+export function linkError(hash: string): string | null {
+  const params = new URLSearchParams(hash.replace(/^#/, ""));
+  if (!params.has("error_code") && !params.has("error_description")) return null;
+  // Never show the address-bar text itself: anyone can write a link with any message.
+  return params.get("error_code") === "otp_expired"
+    ? "That email link has expired or was already used. Request a new one below."
+    : "That email link didn't work. Please request a new one below.";
+}

@@ -1,0 +1,14 @@
+[
+{"id":"n10711709993","at":[1.24501,103.82613],"edited":"2023-03-05","near":"Sofitel Sentosa Resort & Spa","area":"Sentosa"},
+{"id":"n5175513134","at":[1.24382,103.83952],"type":"underground","edited":"2025-11-08","near":"ONE ̊15 Marina","area":"Southern Islands"},
+{"id":"n5175518826","at":[1.24635,103.83927],"type":"underground","edited":"2024-12-02","near":"ONE ̊15 Marina","area":"Sentosa Cove"},
+{"id":"n5175518833","at":[1.24671,103.8391],"type":"underground","edited":"2024-12-02","near":"ONE ̊15 Marina","area":"Sentosa Cove"},
+{"id":"n5175540089","at":[1.24967,103.82522],"type":"underground","edited":"2022-10-08","near":"Capella Singapore","area":"Sentosa"},
+{"id":"r11158568","at":[1.24813,103.84028],"type":"multi-storey","fee":"yes","access":"yes","edited":"2020-05-31","near":"Quayside Isle","area":"Sentosa Cove"},
+{"id":"r15567695","at":[1.24411,103.82885],"type":"surface","operator":"Sentosa Golf Club","edited":"2025-09-27","near":"Sofitel Sentosa Resort & Spa","area":"Sentosa"},
+{"id":"w1151426649","at":[1.24381,103.82905],"type":"surface","capacity":7,"operator":"Sentosa Golf Club","edited":"2025-09-27","area":"Sentosa"},
+{"id":"w116818249","at":[1.24388,103.82717],"name":"Tanjong Beach","type":"surface","edited":"2023-06-07","near":"Sofitel Sentosa Resort & Spa","area":"Sentosa"},
+{"id":"w159567869","at":[1.24967,103.82798],"edited":"2012-04-14","area":"Sentosa"},
+{"id":"w163029120","at":[1.2468,103.82862],"type":"surface","edited":"2023-12-06","area":"Sentosa"},
+{"id":"w176839447","at":[1.2461,103.82537],"name":"Palawan Beach","type":"surface","edited":"2023-06-04","area":"Sentosa"}
+]
