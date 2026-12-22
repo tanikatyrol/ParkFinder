@@ -92,7 +92,7 @@ Records you saved in demo mode are not moved into your account.
 
 ## Publishing changes
 
-Vercel does not currently deploy this project automatically when code changes on GitHub. Once a change is merged into `main`, publish it from **Deployments → ⋯** (next to the heading) → **Create Deployment**, type `main`, and create it.
+Vercel builds every push to GitHub automatically. A change merged into `main` goes live at your app address. Pushes to other branches get a separate preview link, which may ask you to log in to Vercel.
 
 ## If something goes wrong
 
