@@ -4,8 +4,21 @@
 
 const VERSION = new URL(self.location.href).searchParams.get("v") || "dev";
 const CACHE = `parkfinder-${VERSION}`;
+// Car park data is kept across app updates, so places you've looked at work offline.
+const DATA = "parkfinder-data";
 
-const PAGES = ["/", "/find", "/save", "/history", "/session", "/edit", "/settings", "/reset-password"];
+const PAGES = [
+  "/",
+  "/find",
+  "/save",
+  "/parking",
+  "/carpark",
+  "/history",
+  "/session",
+  "/edit",
+  "/settings",
+  "/reset-password",
+];
 const EXTRAS = ["/manifest.webmanifest", "/icons/icon-192.png", "/icons/badge-96.png"];
 
 async function precache() {
@@ -40,7 +53,7 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     (async () => {
       for (const key of await caches.keys()) {
-        if (key.startsWith("parkfinder-") && key !== CACHE) await caches.delete(key);
+        if (key.startsWith("parkfinder-") && key !== CACHE && key !== DATA) await caches.delete(key);
       }
       await self.clients.claim();
     })(),
@@ -75,8 +88,8 @@ async function page(request) {
   }
 }
 
-async function staleWhileRevalidate(event) {
-  const cache = await caches.open(CACHE);
+async function staleWhileRevalidate(event, name = CACHE) {
+  const cache = await caches.open(name);
   const hit = await cache.match(event.request);
   const fresh = fetch(event.request).then(async (response) => {
     if (response.ok) await cache.put(event.request, response.clone());
@@ -99,6 +112,8 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(page(request));
   } else if (url.pathname.startsWith("/_next/static/")) {
     event.respondWith(cacheFirst(request));
+  } else if (url.pathname.startsWith("/data/")) {
+    event.respondWith(staleWhileRevalidate(event, DATA));
   } else if (url.pathname.startsWith("/icons/") || url.pathname === "/manifest.webmanifest") {
     event.respondWith(staleWhileRevalidate(event));
   }

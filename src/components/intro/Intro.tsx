@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, Camera, Car, ChevronLeft, Lock, MapPin, Navigation, WifiOff } from "lucide-react";
+import { Bell, Camera, Car, ChevronLeft, CircleParking, Lock, MapPin, Navigation, WifiOff } from "lucide-react";
 import { useRef, useState } from "react";
 import { config } from "@/lib/config";
 import { useInstall } from "@/lib/install";
@@ -61,6 +61,7 @@ function FindArt() {
 function Extras() {
   const { platform } = useInstall();
   const items = [
+    { icon: CircleParking, text: "Find car parks near you or where you're going" },
     { icon: Bell, text: "Set a reminder to head back" },
     { icon: WifiOff, text: "Works with no signal, even in basements" },
     {

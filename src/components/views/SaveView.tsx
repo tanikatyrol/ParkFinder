@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import type { LocalSession } from "@/lib/types";
 import { Screen, TopBar } from "../layout/Screen";
@@ -13,12 +13,13 @@ export function SaveView() {
   const { ready, current, saveParking, loadError, retry } = useParking();
   const router = useRouter();
   const toast = useToast();
+  const place = useSearchParams().get("place") ?? "";
   // Remember what was current when the screen opened (saving changes it).
   const [previous, setPrevious] = useState<LocalSession | null | undefined>(undefined);
   if (ready && previous === undefined) setPrevious(current);
 
   return (
-    <Screen nav={false} header={<TopBar title="Save My Parking" />}>
+    <Screen nav={false} width="form" header={<TopBar title="Save My Parking" />}>
       {loadError ? (
         <ErrorState message={loadError} onRetry={retry} />
       ) : !ready ? (
@@ -26,6 +27,7 @@ export function SaveView() {
       ) : (
         <ParkingForm
           currentSpot={previous}
+          defaultPlace={place}
           submitLabel="Save Parking"
           onSubmit={async (details, photos, { gpsMissed }) => {
             const saved = await saveParking(details, photos.add);

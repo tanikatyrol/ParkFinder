@@ -26,7 +26,10 @@ vi.mock("@/components/providers/ParkingProvider", () => ({
 }));
 vi.mock("@/components/parking/ParkingMap", () => ({ ParkingMap: () => null }));
 vi.mock("@/lib/image", () => ({ compressImage: app.compress }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: app.replace, push: app.replace }) }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ replace: app.replace, push: app.replace }),
+  useSearchParams: () => new URLSearchParams(),
+}));
 
 /** A GPS receiver the test controls. */
 function fakeGps() {

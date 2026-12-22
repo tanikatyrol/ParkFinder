@@ -11,20 +11,33 @@ const PIN_HTML = `<svg width="44" height="54" viewBox="0 0 44 54" aria-hidden="t
 <path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/>
 <circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></g></svg>`;
 
+const P_PIN_HTML = `<span class="p-pin p-pin-on" aria-hidden="true">P</span>`;
+
 export function ParkingMap({
   latitude,
   longitude,
   accuracy,
   className = "h-56",
+  carPark = false,
+  pinTitle = carPark ? "Car park" : "Your car",
+  label = "Map showing where your car is parked",
+  offlineNote = "Map pictures need internet — your car's position is still saved.",
 }: {
   latitude: number;
   longitude: number;
   accuracy?: number | null;
   className?: string;
+  pinTitle?: string;
+  /** The pin marks a car park, not your car. */
+  carPark?: boolean;
+  label?: string;
+  offlineNote?: string;
 }) {
   const container = useRef<HTMLDivElement>(null);
   const online = useOnline();
   const point = useRef({ latitude, longitude, accuracy });
+  const title = useRef(pinTitle);
+  const isCarPark = useRef(carPark);
   /** Moves the pin without rebuilding the map, e.g. while GPS accuracy improves. */
   const move = useRef<() => void>(null);
 
@@ -50,8 +63,10 @@ export function ParkingMap({
       }).addTo(map);
       const circle = L.circle([0, 0], { radius: 0, color: "#0a66f5", weight: 1, fillOpacity: 0.08 });
       const marker = L.marker([0, 0], {
-        title: "Your car",
-        icon: L.divIcon({ className: "car-pin", html: PIN_HTML, iconSize: [44, 54], iconAnchor: [22, 53] }),
+        title: title.current,
+        icon: isCarPark.current
+          ? L.divIcon({ className: "car-pin", html: P_PIN_HTML, iconSize: [44, 44], iconAnchor: [22, 22] })
+          : L.divIcon({ className: "car-pin", html: PIN_HTML, iconSize: [44, 54], iconAnchor: [22, 53] }),
       });
       move.current = () => {
         const { latitude, longitude, accuracy } = point.current;
@@ -78,11 +93,11 @@ export function ParkingMap({
 
   return (
     <div className={`relative isolate overflow-hidden rounded-2xl ${className}`}>
-      <div ref={container} className="size-full" role="img" aria-label="Map showing where your car is parked" />
+      <div ref={container} className="size-full" role="region" aria-label={label} />
       {!online && (
         <div className="absolute inset-x-2 top-2 z-1000 flex items-center gap-2 rounded-xl bg-white/95 px-3 py-2 text-xs font-medium text-muted shadow-card">
           <WifiOff aria-hidden className="size-4 shrink-0" />
-          Map pictures need internet — your car&apos;s position is still saved.
+          {offlineNote}
         </div>
       )}
     </div>

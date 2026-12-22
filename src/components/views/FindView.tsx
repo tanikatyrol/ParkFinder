@@ -16,7 +16,7 @@ export function FindView() {
   const last = sessions[0];
 
   return (
-    <Screen header={<TopBar title="Find My Car" action={current && <ShareButton session={current} />} />}>
+    <Screen width={current ? "wide" : "narrow"} header={<TopBar title="Find My Car" action={current && <ShareButton session={current} />} />}>
       {loadError ? (
         <ErrorState message={loadError} onRetry={retry} />
       ) : !ready ? (

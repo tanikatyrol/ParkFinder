@@ -80,11 +80,15 @@ export function captureLocation({
   return { promise, cancel: () => cancel() };
 }
 
-export function mapsLinks(latitude: number, longitude: number) {
+export type TravelMode = "walking" | "driving";
+
+export function mapsLinks(latitude: number, longitude: number, mode: TravelMode = "walking") {
   const point = `${latitude.toFixed(6)},${longitude.toFixed(6)}`;
   return {
-    google: `https://www.google.com/maps/dir/?api=1&destination=${point}&travelmode=walking`,
-    apple: `https://maps.apple.com/?daddr=${point}&dirflg=w`,
+    google: `https://www.google.com/maps/dir/?api=1&destination=${point}&travelmode=${mode}`,
+    apple: `https://maps.apple.com/?daddr=${point}&dirflg=${mode === "walking" ? "w" : "d"}`,
+    /** Waze has no walking mode: only offer it for driving. */
+    waze: `https://waze.com/ul?ll=${encodeURIComponent(point)}&navigate=yes`,
     pin: `https://www.google.com/maps/search/?api=1&query=${point}`,
   };
 }

@@ -1,12 +1,11 @@
 "use client";
 
-import { CircleCheckBig, CloudUpload, MapPinOff, Navigation, Pencil, Share2, StickyNote, Trash2 } from "lucide-react";
+import { CircleCheckBig, CloudUpload, MapPin, MapPinOff, Pencil, Repeat, Share2, StickyNote, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useNow } from "@/hooks/useNow";
 import { formatDateTime, parkedAgoSentence, sessionTitle, spokenDuration } from "@/lib/format";
-import { mapsLinks } from "@/lib/geo";
 import { shareParking } from "@/lib/share";
 import type { LocalSession } from "@/lib/types";
 import { useParking } from "../providers/ParkingProvider";
@@ -14,6 +13,7 @@ import { Button, buttonClass } from "../ui/Button";
 import { Card, CardTitle } from "../ui/Card";
 import { ConfirmSheet } from "../ui/Sheet";
 import { useToast } from "../ui/Toast";
+import { Directions } from "./Directions";
 import { ParkingMap } from "./ParkingMap";
 import { PhotoGallery } from "./PhotoGallery";
 import { ReminderCard } from "./ReminderCard";
@@ -40,29 +40,43 @@ export function ShareButton({ session }: { session: LocalSession }) {
 }
 
 export function SessionDetail({ session, isCurrent }: { session: LocalSession; isCurrent: boolean }) {
-  const { deleteParking, endParking } = useParking();
+  const { deleteParking, endParking, resumeParking } = useParking();
   const router = useRouter();
   const toast = useToast();
   const now = useNow();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const { latitude, longitude } = session;
   const hasGps = latitude !== null && longitude !== null;
-  const links = hasGps ? mapsLinks(latitude, longitude) : null;
   const stayed = session.endedAt ? Date.parse(session.endedAt) - Date.parse(session.parkedAt) : null;
   const editHref = `/edit?id=${session.id}`;
 
-  async function leaveAnd(task: () => Promise<void>, to: string, message: string) {
+  async function leaveAnd(task: () => Promise<void>, to: string, done: () => void) {
     router.replace(to);
     try {
       await task();
-      toast(message);
+      done();
     } catch (error) {
       toast((error as Error).message, "error");
     }
   }
 
+  /** "I found my car" is one tap, so offer to undo it. */
+  const found = () => {
+    const { id, remindAt } = session;
+    void leaveAnd(
+      () => endParking(id),
+      "/",
+      () =>
+        toast("Welcome back! Saved to your history.", "success", {
+          label: "Undo",
+          run: () => void resumeParking(id, remindAt).catch((error: Error) => toast(error.message, "error")),
+        }),
+    );
+  };
+
   return (
-    <div className="space-y-4 pt-2">
+    <div className="space-y-4 pt-2 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0">
+      <div className="space-y-4">
       <div className="px-1">
         {isCurrent && (
           <span className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">
@@ -95,20 +109,16 @@ export function SessionDetail({ session, isCurrent }: { session: LocalSession; i
           <p className="text-lg whitespace-pre-wrap wrap-break-word">{session.notes}</p>
         </Card>
       )}
+      </div>
 
+      <div className="space-y-4">
       <Card>
-        <CardTitle icon={Navigation}>Location</CardTitle>
-        {hasGps && links ? (
+        <CardTitle icon={MapPin}>Location</CardTitle>
+        {hasGps ? (
           <>
             <ParkingMap latitude={latitude} longitude={longitude} accuracy={session.locationAccuracy} />
-            <div className="mt-3 grid grid-cols-2 gap-2">
-              <a href={links.google} target="_blank" rel="noreferrer" className={buttonClass("primary", "md")}>
-                <Navigation aria-hidden className="size-5" />
-                Walk there
-              </a>
-              <a href={links.apple} target="_blank" rel="noreferrer" className={buttonClass("secondary", "md")}>
-                Apple Maps
-              </a>
+            <div className="mt-3">
+              <Directions latitude={latitude} longitude={longitude} mode={isCurrent ? "walking" : "driving"} />
             </div>
           </>
         ) : (
@@ -144,15 +154,19 @@ export function SessionDetail({ session, isCurrent }: { session: LocalSession; i
 
       <div className="space-y-2.5 pt-2">
         {isCurrent && (
-          <Button
-            variant="accent"
-            size="lg"
-            className="w-full"
-            onClick={() => void leaveAnd(() => endParking(session.id), "/", "Welcome back! Saved to your history.")}
-          >
+          <Button variant="accent" size="lg" className="w-full" onClick={found}>
             <CircleCheckBig aria-hidden className="size-6" />
             I found my car
           </Button>
+        )}
+        {!isCurrent && session.parkingLocation && (
+          <Link
+            href={`/save?place=${encodeURIComponent(session.parkingLocation)}`}
+            className={buttonClass("soft", "md", "w-full")}
+          >
+            <Repeat aria-hidden className="size-5" />
+            Park here again
+          </Link>
         )}
         <div className="grid grid-cols-2 gap-2.5">
           <Link href={editHref} className={buttonClass("secondary", "md")}>
@@ -166,6 +180,8 @@ export function SessionDetail({ session, isCurrent }: { session: LocalSession; i
         </div>
       </div>
 
+      </div>
+
       <ConfirmSheet
         open={confirmDelete}
         title="Delete this parking record?"
@@ -174,7 +190,11 @@ export function SessionDetail({ session, isCurrent }: { session: LocalSession; i
         onClose={() => setConfirmDelete(false)}
         onConfirm={() => {
           setConfirmDelete(false);
-          void leaveAnd(() => deleteParking(session.id), isCurrent ? "/" : "/history", "Parking record deleted");
+          void leaveAnd(
+            () => deleteParking(session.id),
+            isCurrent ? "/" : "/history",
+            () => toast("Parking record deleted"),
+          );
         }}
       />
     </div>

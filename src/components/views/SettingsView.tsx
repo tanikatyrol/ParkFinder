@@ -19,7 +19,7 @@ import { useToast } from "../ui/Toast";
 type Confirm = "sign-out" | "clear" | null;
 
 export function SettingsView() {
-  const { account, ready, sync, pendingCount, syncNow, signOut, clearRecords, sessions } = useParking();
+  const { account, ready, sync, pendingCount, syncNow, signOut, clearRecords, sessions, favourites } = useParking();
   const toast = useToast();
   const router = useRouter();
   const now = useNow();
@@ -87,10 +87,15 @@ export function SettingsView() {
           <Card>
             <CardTitle icon={Database}>Your records</CardTitle>
             <p className="text-muted">
-              Saved on this phone only. Sign-in and cloud backup turn on once Supabase is connected — the README
-              explains how.
+              Your parking records and saved car parks are kept on this phone only. Clearing your browser&apos;s data
+              deletes them.
             </p>
-            <Button variant="danger" className="mt-4 w-full" onClick={() => setConfirm("clear")} disabled={!sessions.length}>
+            <Button
+              variant="danger"
+              className="mt-4 w-full"
+              onClick={() => setConfirm("clear")}
+              disabled={!sessions.length && !favourites.length}
+            >
               <Trash2 aria-hidden className="size-4.5" />
               Delete all records
             </Button>
@@ -111,7 +116,8 @@ export function SettingsView() {
         <Card>
           <CardTitle icon={ShieldCheck}>Privacy</CardTitle>
           <ul className="list-disc space-y-1.5 pl-5 text-muted">
-            <li>Your location is only read when you save a spot.</li>
+            <li>Your location is only read when you save a spot or look for car parks near you.</li>
+            <li>Searching happens on your phone. Map pictures come from OpenStreetMap, which sees the area shown.</li>
             <li>Photos are resized and stripped of hidden camera data before saving.</li>
             {account.status === "signed-in" && <li>Only your account can see your records and photos.</li>}
           </ul>
@@ -125,7 +131,7 @@ export function SettingsView() {
         message={
           pendingCount > 0
             ? `${pendingCount} change(s) haven't been uploaded yet. If they can't upload now, they stay on this phone until you sign in again.`
-            : "Your records stay safe in your account. They're removed from this device."
+            : "Your records stay safe in your account. They're removed from this device, along with saved car parks."
         }
         confirmLabel="Sign out"
         busy={busy}
@@ -140,7 +146,7 @@ export function SettingsView() {
       <ConfirmSheet
         open={confirm === "clear"}
         title="Delete all records?"
-        message="Every parking record on this device will be removed."
+        message="Every parking record and saved car park on this device will be removed."
         confirmLabel="Delete everything"
         busy={busy}
         onClose={() => setConfirm(null)}

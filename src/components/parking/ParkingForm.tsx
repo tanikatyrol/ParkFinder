@@ -43,6 +43,7 @@ function keepEnterFromSaving(event: React.KeyboardEvent<HTMLFormElement>) {
 export function ParkingForm({
   initial,
   currentSpot,
+  defaultPlace = "",
   submitLabel,
   onSubmit,
 }: {
@@ -50,6 +51,8 @@ export function ParkingForm({
   initial?: LocalSession;
   /** When creating: the spot that is current now, if any. */
   currentSpot?: LocalSession | null;
+  /** When creating: a place name to start with. */
+  defaultPlace?: string;
   submitLabel: string;
   onSubmit: (
     details: ParkingDetails,
@@ -62,7 +65,7 @@ export function ParkingForm({
   const now = useNow();
   const ids = { place: useId(), bay: useId(), notes: useId(), time: useId() };
 
-  const [place, setPlace] = useState(initial?.parkingLocation ?? "");
+  const [place, setPlace] = useState(initial?.parkingLocation ?? defaultPlace.slice(0, LIMITS.location));
   const [floor, setFloor] = useState(initial?.floor ?? "");
   const [zone, setZone] = useState(initial?.parkingZone ?? "");
   const [bay, setBay] = useState(initial?.parkingBay ?? "");
@@ -269,7 +272,7 @@ export function ParkingForm({
       </Card>
       </div>
 
-      <div className="sticky bottom-0 -mx-4 bg-linear-to-t from-canvas via-canvas/95 to-transparent px-4 pt-6 pb-[max(1rem,env(safe-area-inset-bottom))]">
+      <div className="sticky bottom-0 -mx-4 bg-linear-to-t from-canvas via-canvas/95 to-transparent px-4 pt-6 pb-[max(1rem,env(safe-area-inset-bottom))] [@media(max-height:32rem)]:static">
         <Button type="submit" variant="accent" size="lg" className="w-full" loading={step !== null}>
           {!step && <Check aria-hidden className="size-6" />}
           {step ? stepLabels[step] : submitLabel}

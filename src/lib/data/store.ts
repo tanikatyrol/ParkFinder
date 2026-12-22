@@ -4,6 +4,7 @@
  * changes to and from Supabase.
  */
 import { deleteDB, openDB, type DBSchema, type IDBPDatabase } from "idb";
+import type { CarPark, Favourite } from "../carparks/types";
 import type { LocalPhoto, LocalSession, ParkingDetails, ParkingSession, SyncState } from "../types";
 import { createId } from "./ids";
 
@@ -205,6 +206,32 @@ export class ParkingStore {
         await tx.objectStore("sessions").delete(id);
       }
     }
+    await tx.done;
+    this.emit();
+  }
+
+  /* ---------- saved car parks (kept on this device) ---------- */
+
+  async favourites(): Promise<Favourite[]> {
+    const row = await (await this.db).get("meta", "favourites");
+    return (row?.value as Favourite[] | undefined) ?? [];
+  }
+
+  /** Saves or removes a car park. `note` replaces your note; leave it out to keep it. */
+  async setFavourite(carPark: CarPark, saved: boolean, note?: string): Promise<void> {
+    const tx = (await this.db).transaction("meta", "readwrite");
+    const row = await tx.store.get("favourites");
+    const list = (row?.value as Favourite[] | undefined) ?? [];
+    const existing = list.find((f) => f.carPark.id === carPark.id);
+    let value = list.filter((f) => f !== existing);
+    if (saved) {
+      const entry: Favourite = { carPark, savedAt: existing?.savedAt ?? this.now().toISOString() };
+      const kept = note ?? existing?.note;
+      if (kept) entry.note = kept;
+      // Editing a note keeps the list in the same order.
+      value = existing ? list.map((f) => (f === existing ? entry : f)) : [entry, ...value];
+    }
+    await tx.store.put({ key: "favourites", value });
     await tx.done;
     this.emit();
   }

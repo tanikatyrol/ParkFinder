@@ -36,13 +36,27 @@ export function SpotTiles({ floor, zone, bay }: { floor: string; zone: string; b
 }
 
 /** Floor/bay badges for lists and previews; `large` for the current spot. */
-export function SpotBadges({ floor, zone, bay, large }: { floor: string; zone: string; bay: string; large?: boolean }) {
-  if (!floor && !zone && !bay) return <span className="text-sm text-muted">No floor or bay noted</span>;
+export function SpotBadges({
+  floor,
+  zone,
+  bay,
+  large,
+  onDark,
+}: {
+  floor: string;
+  zone: string;
+  bay: string;
+  large?: boolean;
+  onDark?: boolean;
+}) {
+  if (!floor && !zone && !bay) {
+    return <span className={`text-sm ${onDark ? "text-navy-100" : "text-muted"}`}>No floor or bay noted</span>;
+  }
   const size = large ? "px-2.5 py-1 text-xl leading-tight" : "px-2 py-0.5 text-sm";
   return (
     <span className="flex flex-wrap items-center gap-1.5">
       {floor && (
-        <span className={`rounded-lg bg-navy-900 font-extrabold text-white ${size}`}>
+        <span className={`rounded-lg font-extrabold ${onDark ? "bg-white text-navy-900" : "bg-navy-900 text-white"} ${size}`}>
           <span className="sr-only">Floor </span>
           {floorCode(floor)}
         </span>

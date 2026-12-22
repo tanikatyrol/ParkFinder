@@ -1,10 +1,11 @@
 "use client";
 
-import { BellRing, Car, ChevronRight, CircleParking, Download, History, Plus, Settings } from "lucide-react";
+import { BellRing, Car, ChevronRight, CircleParking, Download, History, Plus, Search, Settings } from "lucide-react";
 import Link from "next/link";
 import { useNow } from "@/hooks/useNow";
 import { useInstall } from "@/lib/install";
 import { formatTime, greetingFor, parkedAgoSentence, sessionTitle } from "@/lib/format";
+import type { LocalSession } from "@/lib/types";
 import { Logo } from "../brand/Logo";
 import { Screen } from "../layout/Screen";
 import { HistoryItem, SessionThumb } from "../parking/HistoryItem";
@@ -25,21 +26,52 @@ function BigButton({
   icon: React.ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
   title: string;
   subtitle: string;
-  tone: "navy" | "accent";
+  tone: "accent" | "plain";
 }) {
+  const accent = tone === "accent";
   return (
     <Link
       href={href}
-      className={`flex min-h-26 items-center gap-4 rounded-[1.75rem] p-5 text-white transition duration-200 active:scale-[0.98] ${tone === "navy" ? "bg-navy-900 shadow-lift" : "bg-accent shadow-accent"}`}
+      className={`flex min-h-26 items-center gap-4 rounded-[1.75rem] p-5 transition duration-200 active:scale-[0.98] ${accent ? "bg-accent text-white shadow-accent" : "bg-white shadow-card"}`}
     >
-      <span className="grid size-16 shrink-0 place-items-center rounded-2xl bg-white/15">
+      <span className={`grid size-16 shrink-0 place-items-center rounded-2xl ${accent ? "bg-white/15" : "bg-accent-50 text-accent"}`}>
         <Icon aria-hidden className="size-8.5" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-2xl font-bold tracking-tight">{title}</span>
-        <span className="block text-sm text-white/90">{subtitle}</span>
+        <span className="block text-xl font-bold tracking-tight">{title}</span>
+        <span className={`block text-sm ${accent ? "text-white" : "text-muted"}`}>{subtitle}</span>
       </span>
-      <ChevronRight aria-hidden className="size-6 shrink-0 text-white/60" />
+      <ChevronRight aria-hidden className={`size-6 shrink-0 ${accent ? "text-white/70" : "text-navy-300"}`} />
+    </Link>
+  );
+}
+
+/** The parked car, and the way back to it. */
+function CurrentCard({ session, now }: { session: LocalSession; now: number }) {
+  return (
+    <Link href="/find" className="block rounded-[1.75rem] bg-navy-900 p-4 text-white shadow-lift transition active:scale-[0.99]">
+      <span className="flex items-center gap-4">
+        <SessionThumb session={session} className="size-24" />
+        <span className="min-w-0 flex-1">
+          <span className="line-clamp-2 text-lg leading-snug font-bold">{sessionTitle(session)}</span>
+          <span className="mt-1.5 block">
+            <SpotBadges floor={session.floor} zone={session.parkingZone} bay={session.parkingBay} large onDark />
+          </span>
+        </span>
+      </span>
+      <span className="mt-3 block text-[0.95rem] font-medium text-navy-100">
+        {parkedAgoSentence(session.parkedAt, now)}
+        {session.remindAt && (
+          <span className="mt-1 flex items-center gap-1.5">
+            <BellRing aria-hidden className="size-4" />
+            Reminder at {formatTime(session.remindAt)}
+          </span>
+        )}
+      </span>
+      <span className="mt-4 flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-accent text-lg font-bold">
+        <Car aria-hidden className="size-6" />
+        Find My Car
+      </span>
     </Link>
   );
 }
@@ -84,46 +116,32 @@ export function HomeView() {
         </h1>
       </div>
 
-      <div className="space-y-3">
-        <BigButton href="/find" icon={Car} title="Find My Car" subtitle="Photos, floor, bay and map" tone="navy" />
-        <BigButton href="/save" icon={Plus} title="Save My Parking" subtitle="Takes about 10 seconds" tone="accent" />
-      </div>
-
       {loadError && <ErrorState message={loadError} onRetry={retry} />}
 
-      <SectionHeading>Current parking</SectionHeading>
-      {!ready ? (
-        <CardSkeleton />
-      ) : current ? (
-        <Link href="/find" className="block rounded-3xl bg-white p-4 shadow-card transition active:scale-[0.99]">
-          <span className="flex items-center gap-4">
-            <SessionThumb session={current} className="size-24" />
-            <span className="min-w-0 flex-1">
-              <span className="line-clamp-2 text-lg leading-snug font-bold">{sessionTitle(current)}</span>
-              <span className="mt-1.5 block">
-                <SpotBadges floor={current.floor} zone={current.parkingZone} bay={current.parkingBay} large />
-              </span>
-            </span>
-            <ChevronRight aria-hidden className="size-5 shrink-0 text-navy-300" />
-          </span>
-          <span className="mt-3 block border-t border-line pt-3 text-[0.95rem] font-medium text-muted">
-            {parkedAgoSentence(current.parkedAt, now)}
-            {current.remindAt && (
-              <span className="mt-1 flex items-center gap-1.5 text-accent-600">
-                <BellRing aria-hidden className="size-4" />
-                Reminder at {formatTime(current.remindAt)}
-              </span>
-            )}
-          </span>
-        </Link>
-      ) : (
-        <div className="flex items-center gap-4 rounded-3xl border-2 border-dashed border-navy-100 p-5">
-          <CircleParking aria-hidden className="size-10 shrink-0 text-navy-300" />
-          <p className="text-muted">
-            <span className="block font-semibold text-ink">No car parked right now</span>
-            Tap <b>Save My Parking</b> when you arrive.
-          </p>
-        </div>
+      <div className="space-y-3 rail:grid rail:grid-cols-2 rail:items-start rail:gap-3 rail:space-y-0">
+        {!ready ? (
+          !loadError && <CardSkeleton className="h-52 rail:col-span-2" />
+        ) : current ? (
+          <div className="rail:row-span-2">
+            <h2 className="sr-only">Current parking</h2>
+            <CurrentCard session={current} now={now} />
+          </div>
+        ) : null}
+        <BigButton
+          href="/save"
+          icon={Plus}
+          title="Save My Parking"
+          subtitle={current ? "Parked somewhere new" : "Takes about 10 seconds"}
+          tone={current ? "plain" : "accent"}
+        />
+        <BigButton href="/parking" icon={Search} title="Find a car park" subtitle="Nearby or at your destination" tone="plain" />
+      </div>
+
+      {ready && !current && (
+        <p className="mt-3 flex items-center gap-2.5 px-1 text-muted">
+          <CircleParking aria-hidden className="size-5 shrink-0" />
+          No car parked right now.
+        </p>
       )}
 
       <SectionHeading href={recent.length ? "/history" : undefined}>Recent history</SectionHeading>
