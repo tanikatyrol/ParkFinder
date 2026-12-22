@@ -37,6 +37,8 @@ MAP = [
     node(7, 3.1501, 101.7101, building="office", name="Closer Office"),
     node(8, 3.1900, 101.7000, amenity="parking", fee="RM0.00"),
     node(9, 3.1910, 101.7000, amenity="parking", fee="RM13/h", maxheight="default"),
+    node(12, 3.2000, 101.7000, railway="station", name="KB01 Test Halt"),
+    node(13, 3.2001, 101.7001, amenity="parking", maxheight="SWSB32"),
 ]
 nodes_a, ring_a = square(100, 3.1700, 101.7000)
 nodes_b, ring_b = square(200, 3.1800, 101.7000)
@@ -87,6 +89,10 @@ class BuildTest(unittest.TestCase):
         self.assertEqual((self.parking["n9"]["fee"], self.parking["n9"]["charge"]), ("yes", "RM13/h"))
         self.assertNotIn("height", self.parking["n9"])
 
+    def test_station_codes_are_left_out_of_descriptions(self):
+        self.assertEqual(self.parking["n13"]["near"], "Test Halt station")
+        self.assertNotIn("height", self.parking["n13"])
+
     def test_shapes_become_points(self):
         self.assertAlmostEqual(self.parking["w10"]["at"][0], 3.1702, places=4)
         self.assertEqual(self.parking["r20"]["name"], "Courtyard")
@@ -101,11 +107,12 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(self.parking["n1"]["near"], "Test Mall")
         self.assertEqual(self.parking["n1"]["area"], "Test Suburb")
         self.assertEqual(sorted(p[0] for p in self.places),
-                         ["Closer Office", "Courtyard", "Test Car Park", "Test Mall", "Test Suburb"])
+                         ["Closer Office", "Courtyard", "KB01 Test Halt", "Test Car Park", "Test Mall", "Test Suburb"])
         malls = [p for p in self.places if p[1] == "mall"]
         self.assertEqual(len(malls), 1)
         self.assertEqual(malls[0][4], "Test Suburb")
-        self.assertEqual(sorted(p[1] for p in self.places), ["area", "building", "carpark", "carpark", "mall"])
+        self.assertEqual(sorted(p[1] for p in self.places),
+                         ["area", "building", "carpark", "carpark", "mall", "station"])
         self.assertEqual(self.index["parkingCount"], len(self.parking))
         self.assertEqual(sum(self.index["cells"].values()), len(self.parking))
 

@@ -80,9 +80,10 @@ def price(tags) -> tuple[str | None, str | None]:
 
 def height(value: str | None) -> str | None:
     cleaned = text(value, 20)
-    if not cleaned or not re.search(r"\d", cleaned):
-        return None  # "default", "none" and similar say nothing useful
-    return f"{float(cleaned):g} m" if re.fullmatch(r"\d+(\.\d+)?", cleaned) else cleaned
+    if not cleaned or not cleaned[0].isdigit():
+        return None  # "default", "none" and stray codes say nothing useful
+    metres_only = re.fullmatch(r"(\d+(?:\.\d+)?)\s*m?", cleaned)
+    return f"{float(metres_only[1]):g} m" if metres_only else cleaned
 
 
 def aliases_of(tags, name: str) -> str | None:
@@ -260,13 +261,21 @@ def unique_places(places: list[dict]) -> list[dict]:
     return sorted((p for group in kept.values() for p in group), key=lambda p: (p["name"].lower(), p["at"]))
 
 
+def spoken(place: dict) -> str:
+    """"KB01 Mid Valley" reads better as "Mid Valley station" when describing a spot."""
+    if place["kind"] != "station":
+        return place["name"]
+    plain = re.sub(r"^[A-Z]{1,3}\d{1,2}[A-Z]?\s+", "", place["name"])
+    return f"{plain} station" if plain != place["name"] and "station" not in plain.lower() else plain
+
+
 def describe(parking: list[dict], places: list[dict]) -> None:
     landmarks = Grid([p for p in places if p["kind"] != "area"], 0.005)
     areas = Grid([p for p in places if p["kind"] == "area"], 0.03)
     for record in parking:
         near = landmark(landmarks, record["at"])
         if near:
-            record["near"] = near["name"]
+            record["near"] = spoken(near)
         area = areas.nearest(record["at"], AREA_METRES)
         if area:
             record["area"] = area["name"]
