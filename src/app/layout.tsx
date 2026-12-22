@@ -3,6 +3,7 @@ import "@fontsource-variable/inter";
 import "leaflet/dist/leaflet.css";
 import "./globals.css";
 import { Providers } from "@/components/providers/Providers";
+import { openGraph } from "@/lib/social";
 
 export const metadata: Metadata = {
   title: {
@@ -14,6 +15,10 @@ export const metadata: Metadata = {
   applicationName: "ParkFinder",
   appleWebApp: { capable: true, title: "ParkFinder", statusBarStyle: "black" },
   formatDetection: { telephone: false },
+  // Builds the full addresses link previews need (image, canonical link).
+  metadataBase: new URL("https://parkfinder-pi.vercel.app"),
+  openGraph,
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = {
