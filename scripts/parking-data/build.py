@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 import shutil
 import sys
 from datetime import datetime, timezone
@@ -20,9 +21,14 @@ import osmium
 from osmium.filter import KeyFilter
 
 CELL_DEGREES = 0.25
-# A car park without a name is described by the closest place within these distances.
+# A car park without a name is described by a recognisable place within these distances.
 NEAR_METRES = 200
 AREA_METRES = 3000
+# Lower wins: "near Pavilion" helps more than "near an office block" that is a little closer.
+LANDMARK_WEIGHT = {"mall": 0.5, "airport": 0.5, "station": 0.7, "hospital": 0.7, "campus": 0.8, "venue": 0.8,
+                   "sight": 0.9, "hotel": 1.0, "building": 1.2}
+# A big building's centre can be far from its edge; allow for that, up to this much.
+MAX_REACH_METRES = 150
 PLACE_KEYS = ("amenity", "shop", "railway", "station", "aeroway", "tourism", "leisure", "place", "building")
 
 
@@ -53,6 +59,43 @@ def whole_number(value: str | None) -> int | None:
     return number if 0 < number < 100_000 else None
 
 
+def is_zero(value: str) -> bool:
+    return re.fullmatch(r"\s*(rm|myr|sgd|\$)?\s*0+(\.0+)?\s*(rm|myr)?\s*", value, re.IGNORECASE) is not None
+
+
+def price(tags) -> tuple[str | None, str | None]:
+    """(fee, charge): fee is "yes" or "no" when known; charge is the price as recorded."""
+    fee = (tags.get("fee") or "").strip()
+    charge = text(tags.get("charge"), 80)
+    if charge and is_zero(charge):
+        charge = None
+    if fee.lower() in ("no", "free") or is_zero(fee):
+        return "no", None
+    if fee.lower() == "yes":
+        return "yes", charge
+    if re.search(r"\d", fee):  # some mappers put the price itself in the fee tag
+        return "yes", charge or text(fee, 80)
+    return ("yes" if charge else None), charge
+
+
+def height(value: str | None) -> str | None:
+    cleaned = text(value, 20)
+    if not cleaned or not re.search(r"\d", cleaned):
+        return None  # "default", "none" and similar say nothing useful
+    return f"{float(cleaned):g} m" if re.fullmatch(r"\d+(\.\d+)?", cleaned) else cleaned
+
+
+def aliases_of(tags, name: str) -> str | None:
+    """Other spellings people may search for."""
+    found: list[str] = []
+    for key in ("name:en", "name:ms", "alt_name", "short_name", "official_name", "old_name"):
+        for part in (tags.get(key) or "").split(";"):
+            alias = text(part, 60)
+            if alias and alias.lower() not in name.lower() and alias.lower() not in (a.lower() for a in found):
+                found.append(alias)
+    return "; ".join(found[:3]) or None
+
+
 def parking_record(tags, ident: str, at: tuple[float, float], edited: str | None) -> dict | None:
     if tags.get("amenity") != "parking":
         return None
@@ -66,17 +109,18 @@ def parking_record(tags, ident: str, at: tuple[float, float], edited: str | None
         kind = "motorcycle"
 
     house, street = text(tags.get("addr:housenumber"), 20), text(tags.get("addr:street"))
+    fee, charge = price(tags)
     record = {
         "id": ident,
         "at": [round(at[0], 5), round(at[1], 5)],
         "name": name_of(tags),
         "type": kind,
-        "fee": text(tags.get("fee"), 80),
-        "charge": text(tags.get("charge")),
+        "fee": fee,
+        "charge": charge,
         "hours": text(tags.get("opening_hours")),
         "capacity": whole_number(tags.get("capacity")),
         "access": text(tags.get("access"), 30),
-        "height": text(tags.get("maxheight"), 20),
+        "height": height(tags.get("maxheight")),
         "maxstay": text(tags.get("maxstay"), 40),
         "operator": text(tags.get("operator"), 80),
         "address": f"{house} {street}" if house and street else street,
@@ -127,35 +171,46 @@ def centre(points: list[tuple[float, float]]) -> tuple[float, float] | None:
     return (sum(p[0] for p in points) / len(points), sum(p[1] for p in points) / len(points))
 
 
+def points_of(obj) -> list[tuple[float, float]]:
+    if obj.is_node():
+        return [(obj.location.lat, obj.location.lon)] if obj.location.valid() else []
+    if obj.is_way():
+        return [(n.lat, n.lon) for n in obj.nodes if n.location.valid()]
+    return [(n.lat, n.lon) for outer in obj.outer_rings() for n in outer]
+
+
 def read(path: str) -> tuple[list[dict], list[dict]]:
     parking: list[dict] = []
     places: list[dict] = []
     processor = osmium.FileProcessor(path).with_areas().with_filter(KeyFilter(*PLACE_KEYS))
 
     for obj in processor:
+        # Closed ways arrive as ways first; other relations have no shape to place on a map.
+        if obj.is_relation() or (obj.is_area() and obj.from_way()):
+            continue
         tags = obj.tags
-        if obj.is_node():
-            if not obj.location.valid():
-                continue
-            ident, at = f"n{obj.id}", (obj.location.lat, obj.location.lon)
-        elif obj.is_way():
-            ident, at = f"w{obj.id}", centre([(n.lat, n.lon) for n in obj.nodes if n.location.valid()])
-        elif obj.is_area() and not obj.from_way():
-            ring = [(n.lat, n.lon) for outer in obj.outer_rings() for n in outer]
-            ident, at = f"r{obj.orig_id()}", centre(ring)
-        else:
-            continue  # closed ways were already handled; other relations have no shape
+        kind = None if tags.get("amenity") == "parking" else place_kind(tags)
+        name = name_of(tags) if kind else None
+        if tags.get("amenity") != "parking" and not name:
+            continue
+        points = points_of(obj)
+        at = centre(points)
         if at is None:
             continue
 
+        if obj.is_area():
+            ident = f"r{obj.orig_id()}"
+        else:
+            ident = f"{'n' if obj.is_node() else 'w'}{obj.id}"
+        if name:
+            reach = min(MAX_REACH_METRES, max(metres(at, p) for p in points))
+            places.append({"name": name, "kind": kind, "at": [round(at[0], 5), round(at[1], 5)], "reach": reach,
+                           "aliases": aliases_of(tags, name)})
+            continue
         edited = obj.timestamp.strftime("%Y-%m-%d") if obj.timestamp.year > 2000 else None
         record = parking_record(tags, ident, at, edited)
         if record:
             parking.append(record)
-            continue
-        kind, name = place_kind(tags), name_of(tags)
-        if kind and name:
-            places.append({"name": name, "kind": kind, "at": [round(at[0], 5), round(at[1], 5)]})
 
     return parking, places
 
@@ -172,17 +227,27 @@ class Grid:
     def _key(self, at) -> tuple[int, int]:
         return (math.floor(at[0] / self.size), math.floor(at[1] / self.size))
 
-    def nearest(self, at, limit: float) -> dict | None:
+    def around(self, at, limit: float):
         row, column = self._key(at)
         reach = math.ceil(limit / (self.size * 110_000)) + 1
-        best, best_distance = None, limit
         for r in range(row - reach, row + reach + 1):
             for c in range(column - reach, column + reach + 1):
-                for item in self.cells.get((r, c), ()):
-                    distance = metres(at, item["at"])
-                    if distance <= best_distance:
-                        best, best_distance = item, distance
-        return best
+                yield from self.cells.get((r, c), ())
+
+    def nearest(self, at, limit: float) -> dict | None:
+        within = ((metres(at, item["at"]), i, item) for i, item in enumerate(self.around(at, limit)))
+        return min((found for found in within if found[0] <= limit), default=(0, 0, None))[2]
+
+
+def landmark(grid: Grid, at) -> dict | None:
+    """The most helpful place to describe a spot by."""
+    best, best_score = None, math.inf
+    for place in grid.around(at, NEAR_METRES + MAX_REACH_METRES):
+        distance = max(0.0, metres(at, place["at"]) - place.get("reach", 0))
+        score = (distance + 25) * LANDMARK_WEIGHT[place["kind"]]
+        if distance <= NEAR_METRES and score < best_score:
+            best, best_score = place, score
+    return best
 
 
 def unique_places(places: list[dict]) -> list[dict]:
@@ -199,7 +264,7 @@ def describe(parking: list[dict], places: list[dict]) -> None:
     landmarks = Grid([p for p in places if p["kind"] != "area"], 0.005)
     areas = Grid([p for p in places if p["kind"] == "area"], 0.03)
     for record in parking:
-        near = landmarks.nearest(record["at"], NEAR_METRES)
+        near = landmark(landmarks, record["at"])
         if near:
             record["near"] = near["name"]
         area = areas.nearest(record["at"], AREA_METRES)
@@ -227,15 +292,20 @@ def write(output: Path, parking: list[dict], places: list[dict], data_date: str 
     for key, records in cells.items():
         (folder / f"{key}.json").write_text(lines(records), encoding="utf-8")
 
-    # Search entries are compact arrays: name, kind, latitude, longitude, area.
+    # Search entries are compact arrays: name, kind, latitude, longitude, area, other names.
     areas = Grid([p for p in places if p["kind"] == "area"], 0.03)
     entries = []
     for place in places:
         context = areas.nearest(place["at"], AREA_METRES) if place["kind"] != "area" else None
-        entry = [place["name"], place["kind"], *place["at"]]
-        if context and context["name"].lower() != place["name"].lower():
-            entry.append(context["name"])
+        area = context["name"] if context and context["name"].lower() != place["name"].lower() else ""
+        entry = [place["name"], place["kind"], *place["at"], area, place.get("aliases") or ""]
+        while entry[-1] == "":
+            entry.pop()
         entries.append(entry)
+    # Named car parks can be searched for too.
+    for record in parking:
+        if "name" in record:
+            entries.append([record["name"], "carpark", *record["at"], *([record["area"]] if "area" in record else [])])
     (output / "places.json").write_text(lines(entries), encoding="utf-8")
 
     index = {

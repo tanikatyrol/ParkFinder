@@ -33,7 +33,10 @@ MAP = [
     node(3, 3.1601, 101.7201, amenity="parking", motorcar="no", motorcycle="yes"),
     node(4, 3.1502, 101.7102, shop="mall", name="Test Mall"),
     node(5, 3.1650, 101.7150, place="suburb", name="Test Suburb"),
-    node(6, 3.1503, 101.7103, shop="mall", name="Test Mall"),
+    node(6, 3.1503, 101.7103, shop="mall", name="Test Mall", alt_name="TM Plaza"),
+    node(7, 3.1501, 101.7101, building="office", name="Closer Office"),
+    node(8, 3.1900, 101.7000, amenity="parking", fee="RM0.00"),
+    node(9, 3.1910, 101.7000, amenity="parking", fee="RM13/h", maxheight="default"),
 ]
 nodes_a, ring_a = square(100, 3.1700, 101.7000)
 nodes_b, ring_b = square(200, 3.1800, 101.7000)
@@ -69,7 +72,7 @@ class BuildTest(unittest.TestCase):
         record = self.parking["n1"]
         self.assertEqual(record["name"], "Test Car Park")
         self.assertEqual((record["fee"], record["charge"], record["hours"]), ("yes", "RM4/hour", "24/7"))
-        self.assertEqual((record["capacity"], record["type"], record["height"]), (120, "multi-storey", "2.1"))
+        self.assertEqual((record["capacity"], record["type"], record["height"]), (120, "multi-storey", "2.1 m"))
         self.assertEqual((record["access"], record["edited"]), ("customers", "2025-03-14"))
 
     def test_leaves_unknown_facts_out(self):
@@ -77,6 +80,12 @@ class BuildTest(unittest.TestCase):
         for field in ("name", "charge", "hours", "capacity", "access"):
             self.assertNotIn(field, record)
         self.assertEqual(record["fee"], "no")
+
+    def test_prices_written_in_the_fee_tag_are_tidied(self):
+        self.assertEqual(self.parking["n8"]["fee"], "no")
+        self.assertNotIn("charge", self.parking["n8"])
+        self.assertEqual((self.parking["n9"]["fee"], self.parking["n9"]["charge"]), ("yes", "RM13/h"))
+        self.assertNotIn("height", self.parking["n9"])
 
     def test_shapes_become_points(self):
         self.assertAlmostEqual(self.parking["w10"]["at"][0], 3.1702, places=4)
@@ -91,9 +100,12 @@ class BuildTest(unittest.TestCase):
     def test_describes_surroundings_and_lists_each_destination_once(self):
         self.assertEqual(self.parking["n1"]["near"], "Test Mall")
         self.assertEqual(self.parking["n1"]["area"], "Test Suburb")
-        self.assertEqual(sorted(p[0] for p in self.places), ["Test Mall", "Test Suburb"])
-        mall = next(p for p in self.places if p[1] == "mall")
-        self.assertEqual(mall[4], "Test Suburb")
+        self.assertEqual(sorted(p[0] for p in self.places),
+                         ["Closer Office", "Courtyard", "Test Car Park", "Test Mall", "Test Suburb"])
+        malls = [p for p in self.places if p[1] == "mall"]
+        self.assertEqual(len(malls), 1)
+        self.assertEqual(malls[0][4], "Test Suburb")
+        self.assertEqual(sorted(p[1] for p in self.places), ["area", "building", "carpark", "carpark", "mall"])
         self.assertEqual(self.index["parkingCount"], len(self.parking))
         self.assertEqual(sum(self.index["cells"].values()), len(self.parking))
 

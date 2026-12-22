@@ -1,11 +1,14 @@
 name: Refresh parking data
 
 # Rebuilds public/data from OpenStreetMap and commits it to the branch it runs on.
-# Run it from the Actions tab whenever you want fresher data. It also runs when the
-# build script changes on a working branch (never automatically on main, because a
-# commit there publishes the app).
+# Run it from the Actions tab whenever you want fresher data. It also runs:
+#  - every Monday, once this file is on the default branch (GitHub only schedules
+#    workflows there). The commit then publishes the app with the new data.
+#  - when the build script changes on a working branch.
 on:
   workflow_dispatch:
+  schedule:
+    - cron: "17 19 * * 0" # Monday 03:17 in Malaysia
   push:
     branches-ignore: [main]
     paths:
@@ -23,6 +26,9 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash # makes a failing command in a pipe fail the step
     env:
       EXTRACT: https://download.geofabrik.de/asia/malaysia-singapore-brunei-latest.osm.pbf
     steps:
