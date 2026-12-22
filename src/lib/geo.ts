@@ -13,7 +13,7 @@ export class GeoError extends Error {
 }
 
 export const geoErrorMessage: Record<GeoErrorCode, string> = {
-  denied: "Location access is off. You can still save — just add the floor and bay below.",
+  denied: "Location access is off. Allow it in your browser's site settings, or just add the floor and bay below.",
   unavailable: "No GPS signal here (common indoors). Add the place name and floor below.",
   timeout: "Finding your location took too long. Try again, or fill in the details below.",
   unsupported: "This browser can't share your location. Fill in the details below.",
@@ -30,9 +30,14 @@ export async function geolocationPermission(): Promise<PermissionState | "unknow
 
 /**
  * Watches the GPS for a few seconds and keeps the most accurate fix, which is
- * noticeably better than the first reading phones usually return.
+ * noticeably better than the first reading phones usually return. `onProgress`
+ * hands over each better fix straight away, so nothing waits for the best one.
  */
-export function captureLocation({ maxWaitMs = 10_000, goodEnoughMeters = 20 } = {}) {
+export function captureLocation({
+  maxWaitMs = 10_000,
+  goodEnoughMeters = 20,
+  onProgress,
+}: { maxWaitMs?: number; goodEnoughMeters?: number; onProgress?: (fix: Coordinates) => void } = {}) {
   let cancel = () => {};
   const promise = new Promise<Coordinates>((resolve, reject) => {
     if (typeof navigator === "undefined" || !navigator.geolocation) {
@@ -58,6 +63,7 @@ export function captureLocation({ maxWaitMs = 10_000, goodEnoughMeters = 20 } = 
       ({ coords }) => {
         if (!best || coords.accuracy < best.accuracy) {
           best = { latitude: coords.latitude, longitude: coords.longitude, accuracy: coords.accuracy };
+          onProgress?.(best);
         }
         if (coords.accuracy <= goodEnoughMeters) finish();
       },

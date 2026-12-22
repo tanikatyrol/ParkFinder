@@ -24,6 +24,9 @@ export function ParkingMap({
 }) {
   const container = useRef<HTMLDivElement>(null);
   const online = useOnline();
+  const point = useRef({ latitude, longitude, accuracy });
+  /** Moves the pin without rebuilding the map, e.g. while GPS accuracy improves. */
+  const move = useRef<() => void>(null);
 
   useEffect(() => {
     let map: LeafletMap | null = null;
@@ -33,8 +36,8 @@ export function ParkingMap({
       const L = leaflet.default ?? leaflet;
       if (cancelled || !container.current) return;
       map = L.map(container.current, {
-        center: [latitude, longitude],
         zoom: 17,
+        center: [point.current.latitude, point.current.longitude],
         scrollWheelZoom: false,
         // Let one finger scroll the page on phones; pinch still zooms.
         dragging: !L.Browser.mobile,
@@ -45,20 +48,32 @@ export function ParkingMap({
         maxZoom: 19,
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
       }).addTo(map);
-      if (accuracy && accuracy > 15) {
-        L.circle([latitude, longitude], { radius: accuracy, color: "#0a66f5", weight: 1, fillOpacity: 0.08 }).addTo(map);
-      }
-      L.marker([latitude, longitude], {
+      const circle = L.circle([0, 0], { radius: 0, color: "#0a66f5", weight: 1, fillOpacity: 0.08 });
+      const marker = L.marker([0, 0], {
         title: "Your car",
         icon: L.divIcon({ className: "car-pin", html: PIN_HTML, iconSize: [44, 54], iconAnchor: [22, 53] }),
-      }).addTo(map);
+      });
+      move.current = () => {
+        const { latitude, longitude, accuracy } = point.current;
+        map?.setView([latitude, longitude], map.getZoom(), { animate: false });
+        marker.setLatLng([latitude, longitude]).addTo(map!);
+        if (accuracy && accuracy > 15) circle.setLatLng([latitude, longitude]).setRadius(accuracy).addTo(map!);
+        else circle.remove();
+      };
+      move.current();
     };
     // Offline before the map code was ever downloaded: the message below explains.
     draw().catch(() => {});
     return () => {
       cancelled = true;
+      move.current = null;
       map?.remove();
     };
+  }, []);
+
+  useEffect(() => {
+    point.current = { latitude, longitude, accuracy };
+    move.current?.();
   }, [latitude, longitude, accuracy]);
 
   return (

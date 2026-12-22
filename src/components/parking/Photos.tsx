@@ -1,12 +1,11 @@
 "use client";
 
 import { Camera, ImageOff, Images, LoaderCircle, X } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef } from "react";
 import { usePhotoBlob } from "@/hooks/usePhotoBlob";
+import type { DraftPhoto } from "@/hooks/usePhotoDrafts";
 import { MAX_PHOTOS_PER_SESSION } from "@/lib/config";
-import { compressImage } from "@/lib/image";
 import type { ParkingPhoto } from "@/lib/types";
-import { useToast } from "../ui/Toast";
 
 /** Shows an on-device image; the temporary URL is released with the element. */
 export function BlobImage({ blob, alt, className }: { blob: Blob; alt: string; className?: string }) {
@@ -46,16 +45,12 @@ export function StoredPhoto({
   );
 }
 
-export interface DraftPhoto {
-  key: string;
-  blob: Blob;
-}
-
 /** "Take photo" opens the camera; "From gallery" allows several at once. */
 export function PhotoPicker({
   existing = [],
   sessionId,
   drafts,
+  processing,
   onAdd,
   onRemoveDraft,
   onRemoveExisting,
@@ -63,44 +58,21 @@ export function PhotoPicker({
   existing?: ParkingPhoto[];
   sessionId?: string;
   drafts: DraftPhoto[];
-  onAdd: (photos: DraftPhoto[]) => void;
+  /** How many chosen photos are still being shrunk. */
+  processing: number;
+  onAdd: (files: File[]) => void;
   onRemoveDraft: (key: string) => void;
   onRemoveExisting?: (photoId: string) => void;
 }) {
-  const toast = useToast();
   const camera = useRef<HTMLInputElement>(null);
   const gallery = useRef<HTMLInputElement>(null);
-  const [processing, setProcessing] = useState(0);
-  const counter = useRef(0);
   const count = existing.length + drafts.length;
-  const full = count >= MAX_PHOTOS_PER_SESSION;
+  const full = count + processing >= MAX_PHOTOS_PER_SESSION;
 
-  const mounted = useRef(true);
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-    };
-  }, []);
-
-  async function handleFiles(input: HTMLInputElement) {
+  function handleFiles(input: HTMLInputElement) {
     const files = [...(input.files ?? [])];
     input.value = ""; // allow choosing the same file again
-    if (!files.length) return;
-    const room = MAX_PHOTOS_PER_SESSION - count;
-    if (files.length > room) toast(`You can attach up to ${MAX_PHOTOS_PER_SESSION} photos.`, "info");
-    const selected = files.slice(0, room);
-    setProcessing((n) => n + selected.length);
-    for (const file of selected) {
-      try {
-        const blob = await compressImage(file);
-        if (mounted.current) onAdd([{ key: `draft-${Date.now()}-${counter.current++}`, blob }]);
-      } catch (error) {
-        toast(error instanceof Error ? error.message : "Couldn't add that photo.", "error");
-      } finally {
-        setProcessing((n) => n - 1);
-      }
-    }
+    if (files.length) onAdd(files);
   }
 
   const tile = "relative aspect-square overflow-hidden rounded-2xl bg-navy-50";
@@ -116,7 +88,7 @@ export function PhotoPicker({
         tabIndex={-1}
         aria-hidden
         data-testid="camera-input"
-        onChange={(event) => void handleFiles(event.currentTarget)}
+        onChange={(event) => handleFiles(event.currentTarget)}
       />
       <input
         ref={gallery}
@@ -127,7 +99,7 @@ export function PhotoPicker({
         tabIndex={-1}
         aria-hidden
         data-testid="gallery-input"
-        onChange={(event) => void handleFiles(event.currentTarget)}
+        onChange={(event) => handleFiles(event.currentTarget)}
       />
       <div className="grid grid-cols-2 gap-3">
         <button

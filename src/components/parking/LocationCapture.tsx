@@ -1,64 +1,58 @@
 "use client";
 
 import { CircleCheck, LoaderCircle, LocateFixed, MapPinOff } from "lucide-react";
-import { useEffect, useEffectEvent, useState } from "react";
-import { captureLocation, geoErrorMessage, GeoError, type Coordinates, type GeoErrorCode } from "@/lib/geo";
+import type { LocationState } from "@/hooks/useLocationCapture";
+import { geoErrorMessage } from "@/lib/geo";
 import { Button } from "../ui/Button";
 import { ParkingMap } from "./ParkingMap";
 
-export interface Position {
-  latitude: number;
-  longitude: number;
-  accuracy: number | null;
-}
+/** Beyond this the fix says which building you're at, not where in it. */
+const ROUGH_METRES = 100;
 
-/** Captures GPS only when asked (automatically on a new save), with a manual fallback. */
-export function LocationCapture({
-  value,
-  onChange,
-  autoStart,
-}: {
-  value: Position | null;
-  onChange: (position: Position | null) => void;
-  autoStart: boolean;
-}) {
-  const [attempt, setAttempt] = useState(autoStart ? 1 : 0);
-  const [locating, setLocating] = useState(autoStart);
-  const [error, setError] = useState<GeoErrorCode | null>(null);
+/** The GPS part of the parking form, with a manual fallback when it fails. */
+export function LocationCapture({ location }: { location: LocationState }) {
+  const { position, locating, error, start, stop, remove } = location;
 
-  const found = useEffectEvent((position: Coordinates) => onChange(position));
-
-  useEffect(() => {
-    if (!attempt) return;
-    const capture = captureLocation();
-    let active = true;
-    capture.promise
-      .then((position) => {
-        if (!active) return;
-        found(position);
-        setLocating(false);
-      })
-      .catch((problem: unknown) => {
-        if (!active) return;
-        setError(problem instanceof GeoError ? problem.code : "unavailable");
-        setLocating(false);
-      });
-    return () => {
-      active = false;
-      capture.cancel();
-    };
-  }, [attempt]);
-
-  const start = () => {
-    setError(null);
-    setLocating(true);
-    setAttempt((n) => n + 1);
-  };
-
-  const stop = () => {
-    setLocating(false);
-    setAttempt(0);
-  };
+  if (position) {
+    const accuracy = position.accuracy === null ? null : Math.max(1, Math.round(position.accuracy));
+    return (
+      <div>
+        <div role="status" className="mb-3 flex items-center gap-3">
+          {locating ? (
+            <LoaderCircle aria-hidden className="size-6 shrink-0 animate-spin text-accent" />
+          ) : (
+            <CircleCheck aria-hidden className="size-6 shrink-0 text-emerald-600" />
+          )}
+          <p className="font-semibold">
+            {locating ? "Location found, improving…" : "GPS location ready"}
+            {accuracy !== null && (
+              <span className="block text-sm font-normal text-muted">Accurate to about {accuracy} m</span>
+            )}
+          </p>
+        </div>
+        {!locating && accuracy !== null && accuracy > ROUGH_METRES && (
+          <p className="mb-3 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            This is only a rough position. Add the floor and bay or a photo so you can find your car.
+          </p>
+        )}
+        <ParkingMap {...position} className="h-40" />
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          <Button variant="soft" size="sm" onClick={locating ? stop : start}>
+            {!locating && <LocateFixed aria-hidden className="size-4" />}
+            {locating ? "Use this" : "Update"}
+          </Button>
+          <Button variant="ghost" size="sm" onClick={remove}>
+            Remove
+          </Button>
+        </div>
+        {error && !locating && (
+          <p role="alert" className="mt-2 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            Couldn&apos;t get a new position, so the earlier one is unchanged.
+          </p>
+        )}
+      </div>
+    );
+  }
 
   if (locating) {
     return (
@@ -68,34 +62,6 @@ export function LocationCapture({
         <Button variant="ghost" size="sm" onClick={stop}>
           Skip
         </Button>
-      </div>
-    );
-  }
-
-  if (value) {
-    return (
-      <div>
-        <div className="mb-3 flex items-center gap-3">
-          <CircleCheck aria-hidden className="size-6 shrink-0 text-emerald-600" />
-          <p className="font-semibold">
-            GPS location saved
-            {value.accuracy !== null && (
-              <span className="block text-sm font-normal text-muted">
-                Accurate to about {Math.max(1, Math.round(value.accuracy))} m
-              </span>
-            )}
-          </p>
-        </div>
-        <ParkingMap {...value} className="h-40" />
-        <div className="mt-2 grid grid-cols-2 gap-2">
-          <Button variant="soft" size="sm" onClick={start}>
-            <LocateFixed aria-hidden className="size-4" />
-            Update
-          </Button>
-          <Button variant="ghost" size="sm" onClick={() => onChange(null)}>
-            Remove
-          </Button>
-        </div>
       </div>
     );
   }
