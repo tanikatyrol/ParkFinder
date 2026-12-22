@@ -13,9 +13,11 @@ Remember where you parked. Save a photo, floor, zone, bay number and GPS point w
 - **Installs on your phone** like a normal app.
 - **Accounts and cloud backup**, once you connect Supabase (below).
 
-## 1. Try it now (demo mode)
+## 1. Try it now
 
-Open the link. Until you connect Supabase, ParkFinder runs in **demo mode**: it shows a few sample records, and anything you save stays in that browser only. To start empty, go to **Settings** and delete the records.
+Open the link. On your first visit, a short introduction shows how ParkFinder works (you can replay it from **Settings**). Then you can start saving spots straight away.
+
+Until you connect Supabase, there are no accounts: everything you save stays in that browser, on that phone only.
 
 ## 2. Put it on your phone
 
@@ -63,7 +65,7 @@ Click **Connect** at the top of your Supabase project and copy:
 
 3. Open **Deployments**, click **⋯** on the newest one, then **Redeploy**. Untick "Use existing Build Cache".
 
-The app now shows a sign-in screen instead of the demo.
+The app now asks people to sign in (after the introduction, on their first visit).
 
 ### Step 5: Tell Supabase where your app lives
 
@@ -88,7 +90,7 @@ Supabase's built-in email is for testing only. It **sends only to members of you
 3. In Supabase, open **Table Editor → parking_sessions**. Your record should be there.
 4. Sign in on another device. The same record should appear.
 
-Records you saved in demo mode are not moved into your account.
+Records saved before you connected accounts stay on that phone. They are not moved into your account.
 
 ## Publishing changes
 
@@ -98,7 +100,7 @@ Vercel builds every push to GitHub automatically. A change merged into `main` go
 
 | What you see | What to do |
 | --- | --- |
-| Still in demo mode after adding the variables | Check the two names are exact, then **Redeploy** (step 4). |
+| No sign-in screen after adding the variables | Check the two names are exact, then **Redeploy** (step 4). |
 | "Supabase settings need attention" | One of the two values is missing or wrong. |
 | "Database tables not found" or "Photo storage not found" | Run the SQL script (step 2). |
 | "The server can't email this address yet" | See step 6. |
@@ -111,10 +113,10 @@ Vercel builds every push to GitHub automatically. A change merged into `main` go
 
 ## Privacy
 
-- In demo mode, nothing leaves your browser.
+- Without accounts, your records never leave your browser. Maps are loaded from OpenStreetMap, which sees the area being shown.
 - With accounts on, each person can only reach their own records and photos. The database enforces this (Row Level Security), not just the app.
 - Photos are resized before saving, which also removes the location data hidden inside them.
-- Signing out removes your records from that device. They stay in your account.
+- Signing out removes your records from that phone. They stay in your account. If something hasn't uploaded yet, the phone keeps its copy until you sign in again.
 
 ## For developers
 
@@ -122,7 +124,7 @@ Needs Node.js 22 or newer.
 
 ```bash
 npm install
-cp .env.example .env.local   # optional: leave the values empty for demo mode
+cp .env.example .env.local   # optional: leave the values empty to run without accounts
 npm run dev                  # http://localhost:3000
 npm run check                # lint, type check, tests, production build
 ```
@@ -137,5 +139,5 @@ Built with Next.js, TypeScript, Tailwind CSS, Supabase and Leaflet (OpenStreetMa
 | `src/components` | Screens and interface pieces |
 | `src/lib` | Saving on the device, syncing, Supabase, helpers |
 | `supabase/migrations` | Database setup script |
-| `public` | Offline support, icons, sample photos |
+| `public` | Offline support and icons |
 | `tests` | Automated tests, including the database access rules |

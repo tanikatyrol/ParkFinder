@@ -35,7 +35,7 @@ export interface ParkingSession extends ParkingDetails {
   photos: ParkingPhoto[];
 }
 
-/** How a record relates to the server copy. Demo mode keeps everything "synced". */
+/** How a record relates to the server copy. Without accounts, everything stays "synced". */
 export type SyncState = "synced" | "pending" | "deleted";
 
 export interface LocalPhoto extends ParkingPhoto {

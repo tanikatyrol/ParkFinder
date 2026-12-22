@@ -1,11 +1,12 @@
 "use client";
 
-import { Bell, Database, EllipsisVertical, LogOut, RefreshCw, RotateCcw, ShieldCheck, Smartphone, Trash2, UserRound } from "lucide-react";
+import { Bell, CircleHelp, Database, EllipsisVertical, LogOut, RefreshCw, ShieldCheck, Smartphone, Trash2, UserRound } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useNow } from "@/hooks/useNow";
 import { useInstall } from "@/lib/install";
 import { formatDateTime } from "@/lib/format";
+import { replayIntro } from "@/lib/intro";
 import { notificationState, notify, requestNotifications, type NotificationState } from "@/lib/reminders";
 import { Screen } from "../layout/Screen";
 import { useParking } from "../providers/ParkingProvider";
@@ -15,10 +16,10 @@ import { ConfirmSheet } from "../ui/Sheet";
 import { Spinner } from "../ui/States";
 import { useToast } from "../ui/Toast";
 
-type Confirm = "sign-out" | "clear" | "restore" | null;
+type Confirm = "sign-out" | "clear" | null;
 
 export function SettingsView() {
-  const { account, ready, sync, pendingCount, syncNow, signOut, resetDemo, sessions } = useParking();
+  const { account, ready, sync, pendingCount, syncNow, signOut, clearRecords, sessions } = useParking();
   const toast = useToast();
   const router = useRouter();
   const now = useNow();
@@ -84,26 +85,28 @@ export function SettingsView() {
           </Card>
         ) : (
           <Card>
-            <CardTitle icon={Database}>Demo mode</CardTitle>
+            <CardTitle icon={Database}>Your records</CardTitle>
             <p className="text-muted">
-              You&apos;re exploring with sample data stored only on this device. Connect Supabase to add accounts and
-              cloud backup — the README explains how.
+              Saved on this phone only. Sign-in and cloud backup turn on once Supabase is connected — the README
+              explains how.
             </p>
-            <div className="mt-4 grid gap-2">
-              <Button variant="soft" onClick={() => setConfirm("restore")}>
-                <RotateCcw aria-hidden className="size-4.5" />
-                Restore sample data
-              </Button>
-              <Button variant="danger" onClick={() => setConfirm("clear")} disabled={!sessions.length}>
-                <Trash2 aria-hidden className="size-4.5" />
-                Delete all records
-              </Button>
-            </div>
+            <Button variant="danger" className="mt-4 w-full" onClick={() => setConfirm("clear")} disabled={!sessions.length}>
+              <Trash2 aria-hidden className="size-4.5" />
+              Delete all records
+            </Button>
           </Card>
         )}
 
         <NotificationCard />
         <InstallCard />
+
+        <Card>
+          <CardTitle icon={CircleHelp}>How ParkFinder works</CardTitle>
+          <p className="text-muted">See the short introduction again.</p>
+          <Button variant="soft" className="mt-4 w-full" onClick={replayIntro}>
+            Show introduction
+          </Button>
+        </Card>
 
         <Card>
           <CardTitle icon={ShieldCheck}>Privacy</CardTitle>
@@ -121,7 +124,7 @@ export function SettingsView() {
         title="Sign out?"
         message={
           pendingCount > 0
-            ? `${pendingCount} change(s) haven't been uploaded yet and will be lost if you sign out without signal.`
+            ? `${pendingCount} change(s) haven't been uploaded yet. If they can't upload now, they stay on this phone until you sign in again.`
             : "Your records stay safe in your account. They're removed from this device."
         }
         confirmLabel="Sign out"
@@ -141,16 +144,7 @@ export function SettingsView() {
         confirmLabel="Delete everything"
         busy={busy}
         onClose={() => setConfirm(null)}
-        onConfirm={() => void run(() => resetDemo(false), "All records deleted")}
-      />
-      <ConfirmSheet
-        open={confirm === "restore"}
-        title="Restore sample data?"
-        message="Current records are replaced with the original examples."
-        confirmLabel="Restore"
-        busy={busy}
-        onClose={() => setConfirm(null)}
-        onConfirm={() => void run(() => resetDemo(true), "Sample data restored")}
+        onConfirm={() => void run(clearRecords, "All records deleted")}
       />
     </Screen>
   );

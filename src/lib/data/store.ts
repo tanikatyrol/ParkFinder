@@ -221,31 +221,6 @@ export class ParkingStore {
     this.emit();
   }
 
-  /** Inserts a ready-made record (used for demo sample data). */
-  async importSession(session: ParkingSession, blobs: Map<string, Blob>): Promise<void> {
-    const stored = await Promise.all([...blobs].map(([photoId, blob]) => toStored(photoId, session.id, blob)));
-    const db = await this.db;
-    const tx = db.transaction(["sessions", "photos"], "readwrite");
-    await tx.objectStore("sessions").put({
-      ...session,
-      userId: this.options.userId,
-      photos: session.photos.map((p) => ({ ...p, state: "synced" })),
-      state: "synced",
-      rev: 1,
-    });
-    for (const blob of stored) await tx.objectStore("photos").put(blob);
-    await tx.done;
-    this.emit();
-  }
-
-  async getMeta<T>(key: string): Promise<T | undefined> {
-    return (await (await this.db).get("meta", key))?.value as T | undefined;
-  }
-
-  async setMeta(key: string, value: unknown): Promise<void> {
-    await (await this.db).put("meta", { key, value });
-  }
-
   private touch(session: LocalSession, fieldsChanged = true): LocalSession {
     return {
       ...session,

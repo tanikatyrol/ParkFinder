@@ -1,11 +1,11 @@
 /**
  * Decides how the app runs:
  *  - "cloud": Supabase is configured → sign-in, database and photo storage.
- *  - "demo": no Supabase variables → sample data kept on this device only.
+ *  - "local": no Supabase variables → records are kept on this device only.
  *  - "misconfigured": variables are present but wrong → explain how to fix.
  */
 
-export type AppMode = "cloud" | "demo" | "misconfigured";
+export type AppMode = "cloud" | "local" | "misconfigured";
 
 export interface AppConfig {
   mode: AppMode;
@@ -37,7 +37,7 @@ export function resolveConfig(rawUrl: string | undefined, rawKey: string | undef
     problem,
   });
 
-  if (!supabaseUrl && !supabaseKey) return result("demo");
+  if (!supabaseUrl && !supabaseKey) return result("local");
   if (!supabaseUrl) return result("misconfigured", "NEXT_PUBLIC_SUPABASE_URL is missing.");
   if (!supabaseKey) {
     return result("misconfigured", "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY is missing.");

@@ -38,7 +38,7 @@ export function ResetPasswordView() {
     <Screen nav={false} header={<TopBar title="New password" />}>
       <Card className="mt-2">
         {mode !== "cloud" ? (
-          <p className="text-muted">Accounts aren&apos;t set up in demo mode.</p>
+          <p className="text-muted">Accounts aren&apos;t set up yet, so there is no password to change.</p>
         ) : (
           <form onSubmit={submit} className="space-y-4">
             {error && (

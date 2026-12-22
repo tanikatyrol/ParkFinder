@@ -15,7 +15,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { config, type AppMode } from "@/lib/config";
-import { DEMO_USER, ensureDemoData } from "@/lib/data/demo";
+import { LOCAL_USER, removeOldSamples } from "@/lib/data/local";
 import { ParkingStore, deleteLocalDatabase } from "@/lib/data/store";
 import { SupabaseRemote } from "@/lib/data/supabase-remote";
 import { SyncEngine, type SyncState } from "@/lib/data/sync";
@@ -25,7 +25,7 @@ import type { LocalSession, ParkingDetails } from "@/lib/types";
 export type Account =
   | { status: "loading" }
   | { status: "signed-out" }
-  | { status: "demo" }
+  | { status: "local" }
   | { status: "signed-in"; userId: string; email: string | null };
 
 interface Data {
@@ -59,7 +59,8 @@ export interface ParkingContextValue {
   endParking: (id: string) => Promise<void>;
   loadPhoto: (sessionId: string, photo: { id: string; storagePath: string | null }) => Promise<Blob | null>;
   syncNow: () => Promise<void>;
-  resetDemo: (withSamples: boolean) => Promise<void>;
+  /** Deletes every record kept on this device (used when there are no accounts). */
+  clearRecords: () => Promise<void>;
   signOut: () => Promise<void>;
   retry: () => void;
 }
@@ -90,7 +91,7 @@ const signedIn = (user: { id: string; email?: string | null }): Account => ({
 
 export function ParkingProvider({ children }: { children: React.ReactNode }) {
   const [auth, setAccount] = useState<Account>(
-    config.mode === "demo" ? { status: "demo" } : { status: "loading" },
+    config.mode === "local" ? { status: "local" } : { status: "loading" },
   );
   // Until Supabase answers, trust the login saved on this device.
   const saved = useSyncExternalStore(noSubscription, savedLogin, () => null);
@@ -106,7 +107,7 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
   const services = useRef<Services | null>(null);
 
   const userId =
-    account.status === "signed-in" ? account.userId : account.status === "demo" ? DEMO_USER : null;
+    account.status === "signed-in" ? account.userId : account.status === "local" ? LOCAL_USER : null;
 
   // Follow Supabase sign-in / sign-out.
   useEffect(() => {
@@ -135,9 +136,9 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
   // Open this user's on-device database and keep it in sync.
   useEffect(() => {
     if (!userId) return;
-    const demo = userId === DEMO_USER;
-    const store = new ParkingStore({ userId, syncing: !demo });
-    const engine = demo ? null : new SyncEngine(store, new SupabaseRemote(getSupabase(), userId));
+    const local = userId === LOCAL_USER;
+    const store = new ParkingStore({ userId, syncing: !local });
+    const engine = local ? null : new SyncEngine(store, new SupabaseRemote(getSupabase(), userId));
     let active = true;
 
     const refresh = async () => {
@@ -159,7 +160,7 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
 
     (async () => {
       try {
-        if (demo) await ensureDemoData();
+        if (local) await removeOldSamples(store);
         await refresh();
         if (active) setLoadError(null);
         await engine?.sync();
@@ -245,27 +246,23 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
     await services.current?.engine?.sync();
   }, []);
 
-  const resetDemo = useCallback(
-    async (withSamples: boolean) => {
-      const { store, refresh } = need();
-      await store.clearAll();
-      // Remember the choice, so samples don't come back after "clear all".
-      if (withSamples) await ensureDemoData();
-      else await store.setMeta("seeded", true);
-      await refresh();
-    },
-    [need],
-  );
+  const clearRecords = useCallback(async () => {
+    const { store, refresh } = need();
+    await store.clearAll();
+    await refresh();
+  }, [need]);
 
   const signOut = useCallback(async () => {
     const { store, engine } = need();
     // Last chance to upload, but never hang on a weak signal.
     await Promise.race([engine?.sync().catch(() => {}), new Promise((done) => setTimeout(done, 8000))]);
+    // Count before signing out, which closes the store.
+    const unsent = await store.pendingCount();
     // "local" signs out this device even when offline.
     await getSupabase().auth.signOut({ scope: "local" });
-    // Don't leave one person's photos behind on a shared phone.
+    // Don't leave one person's photos behind on a shared phone, unless this is the only copy.
     await store.close();
-    void deleteLocalDatabase(store.userId);
+    if (!unsent) void deleteLocalDatabase(store.userId);
     setData(null);
   }, [need]);
 
@@ -295,7 +292,7 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
       endParking,
       loadPhoto,
       syncNow,
-      resetDemo,
+      clearRecords,
       signOut,
       retry,
     };
@@ -312,7 +309,7 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
     endParking,
     loadPhoto,
     syncNow,
-    resetDemo,
+    clearRecords,
     signOut,
     retry,
   ]);

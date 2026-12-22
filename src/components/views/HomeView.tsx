@@ -1,6 +1,6 @@
 "use client";
 
-import { BellRing, Car, ChevronRight, CircleParking, Download, History, Plus, Settings, Sparkles } from "lucide-react";
+import { BellRing, Car, ChevronRight, CircleParking, Download, History, Plus, Settings } from "lucide-react";
 import Link from "next/link";
 import { useNow } from "@/hooks/useNow";
 import { useInstall } from "@/lib/install";
@@ -58,7 +58,7 @@ function SectionHeading({ children, href }: { children: React.ReactNode; href?: 
 }
 
 export function HomeView() {
-  const { ready, current, sessions, mode, loadError, retry } = useParking();
+  const { ready, current, sessions, loadError, retry } = useParking();
   const now = useNow();
   const { canPrompt, install } = useInstall();
   const recent = sessions.filter((s) => s.id !== current?.id).slice(0, 3);
@@ -152,13 +152,6 @@ export function HomeView() {
             Install
           </Button>
         </div>
-      )}
-
-      {mode === "demo" && (
-        <p className="mt-6 flex gap-2.5 rounded-2xl bg-accent-50 px-4 py-3 text-sm text-navy-700">
-          <Sparkles aria-hidden className="mt-0.5 size-4.5 shrink-0 text-accent" />
-          Demo mode: these are sample records stored only on this device. Accounts turn on once Supabase is connected.
-        </p>
       )}
     </Screen>
   );

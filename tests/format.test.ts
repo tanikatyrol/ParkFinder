@@ -61,8 +61,8 @@ describe("calendar reminder", () => {
 describe("configuration", () => {
   const jwt = (role: string) => `x.${Buffer.from(JSON.stringify({ role })).toString("base64url")}.y`;
 
-  it("uses demo mode without variables", () => {
-    expect(resolveConfig(undefined, "").mode).toBe("demo");
+  it("keeps records on the device without variables", () => {
+    expect(resolveConfig(undefined, "").mode).toBe("local");
   });
 
   it("accepts publishable and legacy anon keys, tidying the URL", () => {

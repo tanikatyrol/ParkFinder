@@ -99,7 +99,7 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(page(request));
   } else if (url.pathname.startsWith("/_next/static/")) {
     event.respondWith(cacheFirst(request));
-  } else if (/^\/(icons|sample)\//.test(url.pathname) || url.pathname === "/manifest.webmanifest") {
+  } else if (url.pathname.startsWith("/icons/") || url.pathname === "/manifest.webmanifest") {
     event.respondWith(staleWhileRevalidate(event));
   }
 });
