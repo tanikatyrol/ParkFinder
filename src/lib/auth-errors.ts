@@ -28,12 +28,18 @@ export function authErrorMessage(error: { code?: string; message: string; name?:
   }
 }
 
-/** Errors from email links arrive in the address bar, e.g. #error_code=otp_expired. */
-export function linkError(hash: string): string | null {
+/**
+ * Errors from email links and Google sign-in arrive in the address bar,
+ * e.g. #error_code=otp_expired.
+ */
+export function linkError(hash: string, fromGoogle = false): string | null {
   const params = new URLSearchParams(hash.replace(/^#/, ""));
-  if (!params.has("error_code") && !params.has("error_description")) return null;
+  if (!["error", "error_code", "error_description"].some((name) => params.has(name))) return null;
   // Never show the address-bar text itself: anyone can write a link with any message.
-  return params.get("error_code") === "otp_expired"
-    ? "That email link has expired or was already used. Request a new one below."
-    : "That email link didn't work. Please request a new one below.";
+  if (params.get("error_code") === "otp_expired") {
+    return "That email link has expired or was already used. Request a new one below.";
+  }
+  // Email-link errors always carry a code. Pressing Cancel at Google doesn't.
+  if (fromGoogle || !params.has("error_code")) return "Google sign-in didn't finish. Please try again.";
+  return "That email link didn't work. Please request a new one below.";
 }

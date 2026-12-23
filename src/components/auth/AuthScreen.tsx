@@ -1,11 +1,12 @@
 "use client";
 
 import { Eye, EyeOff, MailCheck } from "lucide-react";
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { authErrorMessage, linkError } from "@/lib/auth-errors";
 import { getSupabase } from "@/lib/supabase/client";
 import { LogoMark } from "../brand/Logo";
 import { Button } from "../ui/Button";
+import { GOOGLE_ATTEMPT, GoogleButton, useGoogleEnabled } from "./GoogleSignIn";
 
 type Mode = "sign-in" | "sign-up" | "forgot";
 
@@ -59,9 +60,18 @@ export function AuthScreen() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(() => linkError(window.location.hash));
+  const [error, setError] = useState<string | null>(() =>
+    linkError(window.location.hash, sessionStorage.getItem(GOOGLE_ATTEMPT) !== null),
+  );
   const [sent, setSent] = useState<string | null>(null);
   const emailId = useId();
+  const google = useGoogleEnabled();
+
+  useEffect(() => {
+    // The message is on screen now: don't keep the error in the address bar.
+    sessionStorage.removeItem(GOOGLE_ATTEMPT);
+    if (linkError(window.location.hash)) window.history.replaceState(null, "", window.location.pathname);
+  }, []);
 
   const switchMode = (next: Mode) => {
     setMode(next);
@@ -103,7 +113,10 @@ export function AuthScreen() {
         setSent(`If ${address} has an account, a reset link is on its way.`);
       }
     } catch (problem) {
-      setError(authErrorMessage(problem as Error));
+      // An account made with Google has no password, so the email form can't open it.
+      const { code } = problem as { code?: string };
+      const tryGoogle = google && ["invalid_credentials", "user_already_exists", "email_exists"].includes(code ?? "");
+      setError(authErrorMessage(problem as Error) + (tryGoogle ? " If you use Google, tap Continue with Google." : ""));
     } finally {
       setBusy(false);
     }
@@ -120,6 +133,20 @@ export function AuthScreen() {
       </div>
 
       <div className="rounded-4xl border border-border-subtle bg-card p-6">
+        {google && mode !== "forgot" && (
+          <>
+            <GoogleButton
+              onError={(message) => {
+                setSent(null);
+                setError(message);
+              }}
+            />
+            <p className="my-4 flex items-center gap-3 text-sm text-text-secondary before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border">
+              or use email
+            </p>
+          </>
+        )}
+
         {mode !== "forgot" ? (
           <div role="tablist" aria-label="Sign in or create account" className="mb-5 grid grid-cols-2 gap-1 rounded-2xl bg-surface p-1">
             {(["sign-in", "sign-up"] as const).map((tab) => (

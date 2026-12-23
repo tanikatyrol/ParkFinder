@@ -42,7 +42,7 @@ On iPhone, install it before you start saving real spots. Safari can delete a we
 
 ## 3. Turn on accounts and cloud backup
 
-This takes about 15 minutes and Supabase has a free plan. Do the steps in order.
+This takes about 15 minutes and Supabase has a free plan. Do the steps in order. Google sign-in (step 7) is optional and takes a few minutes more.
 
 ### Step 1: Create a Supabase project
 
@@ -100,6 +100,19 @@ Supabase's built-in email is for testing only. It **sends only to members of you
 
   Services such as Resend, Postmark or Brevo also work (you will usually need your own domain).
 
+### Step 7: Sign in with Google (optional)
+
+Adds a **Continue with Google** button next to email and password. It's free, and signing in with Google sends no email. Someone who already has an account with the same address gets that account.
+
+1. In Supabase, open **Authentication → Sign In / Providers → Google**. Copy the **Callback URL** (`https://something.supabase.co/auth/v1/callback`) and leave the page open.
+2. In the [Google Cloud console](https://console.cloud.google.com/), create a project, open **Google Auth Platform** and press **Get started**. Enter the app name (ParkFinder) and your email, and choose **External** as the audience.
+3. Under **Data Access**, make sure `openid`, `userinfo.email` and `userinfo.profile` are listed, and add nothing else.
+4. Under **Clients**, create a client of type **Web application**. Add the Callback URL under **Authorised redirect URIs**.
+5. Copy the **Client ID** and **Client secret** into the Supabase page, turn **Google** on and **Save**. The secret stays in Supabase: it never goes into this code or Vercel.
+6. In Google, open **Audience** and press **Publish app**, so that any Google account can sign in.
+
+The button appears the next time someone opens the sign-in screen; no redeploy is needed. Google's screen names your `something.supabase.co` address rather than ParkFinder, unless you go through Google's brand verification.
+
 ### Check that it works
 
 1. Open your app and create an account.
@@ -125,6 +138,10 @@ Vercel builds every push to GitHub automatically. A change merged into `main` go
 | "Supabase settings need attention" | One of the two values is missing or wrong. |
 | "Database tables not found", "Photo storage not found" or "Account deletion isn't set up" | Run the SQL scripts (step 2). |
 | "The server can't email this address yet" | See step 6. |
+| No **Continue with Google** button | Google isn't turned on and saved in Supabase (step 7). |
+| Google shows "redirect_uri_mismatch" | The redirect URI in Google must be exactly Supabase's Callback URL (step 7). |
+| Google shows "disallowed_useragent" | The link was opened inside another app, such as Instagram. Open it in Safari or Chrome. |
+| "Google sign-in didn't finish" every time | Paste the Client ID and secret into Supabase again (step 7). |
 | Sign-up or password emails stop arriving | If you send through Gmail, changing your Google password cancels the app password. Make a new one (step 6). |
 | An email link opens `localhost` or the wrong site | See step 5. |
 | "That email link has expired or was already used" | Request a new one. Some email scanners open links before you do. |
@@ -139,6 +156,7 @@ Vercel builds every push to GitHub automatically. A change merged into `main` go
 - Searching for car parks runs on your phone, using data files the app downloads for that area. Tapping a directions button sends the destination to that maps app.
 - With accounts on, each person can only reach their own records and photos. The database enforces this (Row Level Security), not just the app. As the owner of the Supabase project, you can see everything stored in it.
 - People can delete their account, with all its records and photos, under **Settings → Delete account**.
+- When someone signs in with Google, Supabase keeps the name, email and profile picture link that Google sends. The app only shows the email.
 - Photos are resized before saving, which also removes the location data hidden inside them.
 - Signing out removes your records from that phone. They stay in your account. If something hasn't uploaded yet, the phone keeps its copy until you sign in again. Saved car parks stay on the phone, shown only to the same account.
 

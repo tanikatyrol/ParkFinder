@@ -79,7 +79,7 @@ describe("configuration", () => {
   });
 });
 
-describe("email link errors", () => {
+describe("errors from email links and Google", () => {
   it("stays quiet for a normal address", () => {
     expect(linkError("")).toBeNull();
     expect(linkError("#access_token=abc&type=recovery")).toBeNull();
@@ -90,8 +90,16 @@ describe("email link errors", () => {
   });
 
   it("never repeats text from the address bar", () => {
-    const message = linkError("#error=x&error_description=Call+this+number+now");
-    expect(message).toMatch(/didn't work/);
+    const message = linkError("#error=x&error_code=y&error_description=Call+this+number+now");
+    expect(message).toMatch(/email link didn't work/);
     expect(message).not.toMatch(/number/);
+  });
+
+  it("puts Google problems down to Google", () => {
+    expect(linkError("#error=access_denied")).toMatch(/Google sign-in didn't finish/); // pressed Cancel
+    // e.g. a wrong client secret, seen right after leaving for Google
+    expect(linkError("#error=server_error&error_code=unexpected_failure", true)).toMatch(/Google/);
+    expect(linkError("#error=access_denied&error_code=otp_expired", true)).toMatch(/email link has expired/);
+    expect(linkError("#access_token=abc", true)).toBeNull();
   });
 });
