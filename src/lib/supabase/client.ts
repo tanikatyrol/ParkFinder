@@ -46,6 +46,13 @@ export function getSupabase(): SupabaseClient {
 export const storedLogin = () => localStorage.getItem(AUTH_STORAGE_KEY);
 
 /**
+ * Where Google and confirmation emails should send people back to. The final
+ * slash matters: Supabase's allowed address `https://app/**` doesn't match
+ * `https://app`, and it then falls back to the Site URL (the live app).
+ */
+export const homeAddress = () => `${window.location.origin}/`;
+
+/**
  * The user in a saved login. Lets the app show this device's records at once,
  * without waiting for Supabase to refresh an expired token (slow with no signal).
  */

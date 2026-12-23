@@ -3,7 +3,7 @@
 import { Eye, EyeOff, MailCheck } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { authErrorMessage, linkError } from "@/lib/auth-errors";
-import { getSupabase } from "@/lib/supabase/client";
+import { getSupabase, homeAddress } from "@/lib/supabase/client";
 import { LogoMark } from "../brand/Logo";
 import { Button } from "../ui/Button";
 import { GOOGLE_ATTEMPT, GoogleButton, useGoogleEnabled } from "./GoogleSignIn";
@@ -94,7 +94,7 @@ export function AuthScreen() {
         const { data, error } = await auth.signUp({
           email: address,
           password,
-          options: { emailRedirectTo: window.location.origin },
+          options: { emailRedirectTo: homeAddress() },
         });
         if (error) throw error;
         // With email confirmation on, Supabase hides whether the account exists.

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { authErrorMessage } from "@/lib/auth-errors";
 import { config } from "@/lib/config";
-import { getSupabase } from "@/lib/supabase/client";
+import { getSupabase, homeAddress } from "@/lib/supabase/client";
 
 /** Marks a sign-in that left for Google, so an error on the way back is explained as Google's. */
 export const GOOGLE_ATTEMPT = "parkfinder-google";
@@ -45,7 +45,7 @@ export function GoogleButton({ onError }: { onError: (message: string) => void }
     const { error } = await getSupabase().auth.signInWithOAuth({
       provider: "google",
       // Always ask which account: phones are often signed in to more than one.
-      options: { redirectTo: window.location.origin, queryParams: { prompt: "select_account" } },
+      options: { redirectTo: homeAddress(), queryParams: { prompt: "select_account" } },
     });
     if (error) {
       setLeaving(false);
