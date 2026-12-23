@@ -43,14 +43,14 @@ function supabase({ users = [user(ADMIN, "boss@x.com", "admin"), user(AMY, "amy@
           if ([...accounts.values()].some((u) => u.email === attributes.email)) {
             return fail("A user with this email address has already been registered", 422, "email_exists");
           }
-          calls.push(`create ${attributes.email} confirmed=${attributes.email_confirm}`);
+          // Everything asked for, so nothing extra can slip through unnoticed.
+          calls.push(`create ${JSON.stringify(attributes)}`);
           return ok({ user: user(BEN, attributes.email) });
         },
-        updateUserById: (id: string, changes: { email?: string; app_metadata?: { role: string | null } }) => {
+        updateUserById: (id: string, changes: { email?: string }) => {
           calls.push(`update ${id} ${JSON.stringify(changes)}`);
           const before = accounts.get(id)!;
-          const role = changes.app_metadata ? changes.app_metadata.role : before.app_metadata.role;
-          return ok({ user: user(id, changes.email ?? before.email!, role ?? undefined) });
+          return ok({ user: user(id, changes.email ?? before.email!, before.app_metadata.role) });
         },
         deleteUser: (id: string) => {
           calls.push(`delete user ${id}`);
@@ -148,7 +148,14 @@ describe("adding", () => {
     const { client, calls } = supabase();
     const reply = await ask(client, { action: "create", email: " Ben@X.com ", password: "secret1" });
     expect(reply).toMatchObject({ status: 200, user: { email: "ben@x.com", admin: false } });
-    expect(calls).toEqual(["create ben@x.com confirmed=true"]);
+    expect(calls).toEqual(['create {"email":"ben@x.com","password":"secret1","email_confirm":true}']);
+  });
+
+  it("never makes the new account an admin, whatever is asked", async () => {
+    const { client, calls } = supabase();
+    const extras = { admin: true, role: "admin", app_metadata: { role: "admin" } };
+    await ask(client, { action: "create", email: "ben@x.com", password: "secret1", ...extras });
+    expect(calls).toEqual(['create {"email":"ben@x.com","password":"secret1","email_confirm":true}']);
   });
 
   it.each([
@@ -183,28 +190,26 @@ describe("editing", () => {
     expect(calls).toEqual([`update ${AMY} {"password":"better-one","email_confirm":true}`]);
   });
 
-  it("gives and removes admin rights", async () => {
-    const { client, calls } = supabase({
-      users: [user(ADMIN, "boss@x.com", "admin"), user(AMY, "amy@x.com"), user(BEN, "ben@x.com", "admin")],
-    });
-    expect((await ask(client, { action: "update", id: AMY, admin: true })).user.admin).toBe(true);
-    expect((await ask(client, { action: "update", id: BEN, admin: false })).user.admin).toBe(false);
-    expect(calls).toEqual([
-      `update ${AMY} {"app_metadata":{"role":"admin"}}`,
-      `update ${BEN} {"app_metadata":{"role":null}}`,
-    ]);
+  it.each([
+    ["making someone an admin", { id: AMY, admin: true }],
+    ["slipping it in with another change", { id: AMY, email: "amy@new.com", admin: true }],
+    ["giving up your own rights", { id: ADMIN.toUpperCase(), admin: false }],
+  ])("refuses %s, and changes nothing", async (_, changes) => {
+    const { client, calls } = supabase();
+    const reply = await ask(client, { action: "update", ...changes });
+    expect(reply).toMatchObject({ status: 400, error: "Admin rights can't be changed here." });
+    expect(calls).toEqual([]);
   });
 
-  it("won't let you remove your own admin rights", async () => {
+  it("ignores a role sent any other way", async () => {
     const { client, calls } = supabase();
-    const reply = await ask(client, { action: "update", id: ADMIN.toUpperCase(), admin: false });
-    expect(reply).toMatchObject({ status: 400, error: "You can't remove your own admin rights." });
+    await ask(client, { action: "update", id: AMY, role: "admin", app_metadata: { role: "admin" } });
     expect(calls).toEqual([]);
   });
 
   it("does nothing when nothing changed", async () => {
     const { client, calls } = supabase();
-    expect((await ask(client, { action: "update", id: AMY, email: "amy@x.com", password: "", admin: false })).status).toBe(200);
+    expect((await ask(client, { action: "update", id: AMY, email: "amy@x.com", password: "" })).status).toBe(200);
     expect(calls).toEqual([]);
   });
 });

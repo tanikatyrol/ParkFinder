@@ -110,7 +110,6 @@ export function AdminView() {
 
   const counts = [
     ["Users", users.length],
-    ["Admins", users.filter((u) => u.admin).length],
     ["Unconfirmed", users.filter((u) => !u.confirmed).length],
   ] as const;
 
@@ -118,7 +117,7 @@ export function AdminView() {
     <Screen header={header}>
       <div className="space-y-4 pt-2">
         <FormError message={error} />
-        <dl className="grid grid-cols-3 gap-2">
+        <dl className="grid grid-cols-2 gap-2">
           {counts.map(([label, count]) => (
             <div key={label} className={`${cardClass} flex flex-col-reverse items-center px-2 py-3`}>
               <dt className="text-xs font-semibold text-text-secondary">{label}</dt>
@@ -287,13 +286,11 @@ function EditUser({
 }) {
   const [email, setEmail] = useState(user.email);
   const [password, setPassword] = useState("");
-  const [admin, setAdmin] = useState(user.admin);
   const { busy, error, submit } = useSubmit(async () => {
     const address = email.trim().toLowerCase();
     const changes = {
       ...(address !== user.email.toLowerCase() && { email: address }),
       ...(password && { password }),
-      ...(admin !== user.admin && { admin }),
     };
     if (!Object.keys(changes).length) return onDone("Nothing to change");
     await updateUser(user.id, changes);
@@ -306,21 +303,6 @@ function EditUser({
       <FormError message={error} />
       <EmailField value={email} onChange={setEmail} />
       <PasswordField label="New password (leave empty to keep it)" value={password} onChange={setPassword} autoComplete="new-password" optional />
-      <label className="flex min-h-11 items-start gap-3">
-        <input
-          type="checkbox"
-          checked={admin}
-          disabled={self}
-          onChange={(event) => setAdmin(event.target.checked)}
-          className="mt-0.5 size-5 shrink-0 accent-primary"
-        />
-        <span>
-          <span className="block font-bold">Admin</span>
-          <span className="block text-sm text-text-secondary">
-            {self ? "You can't remove your own admin rights." : "They can add, edit and delete accounts, including yours."}
-          </span>
-        </span>
-      </label>
       {!user.confirmed && (
         <p className="text-sm text-text-secondary">
           They haven&apos;t confirmed their email. Setting a new email or password confirms the account for them.

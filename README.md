@@ -13,7 +13,7 @@ Find a car park, and remember where you left the car. Built for Malaysia (data a
 - **History:** earlier parking spots, which you can view, edit, delete or park at again.
 - **More than one vehicle:** a second car or a motorbike, each with its own current spot. Add them under **Settings → Manage vehicles**.
 - **Shared family car:** invite family with a link, so everyone can see where the car is (needs accounts).
-- **Admin dashboard:** add, edit and delete accounts from inside the app ([set it up](#admin-dashboard)).
+- **Admin dashboard:** for your account only, add, edit and delete accounts from inside the app ([set it up](#admin-dashboard)).
 - **Light and dark mode:** follows your phone, or choose under **Settings → Appearance**.
 - **Works with no signal.** Basement car parks are fine. Open the app once while online first.
 - **Installs on your phone** like a normal app.
@@ -147,7 +147,7 @@ Other phones catch up within a minute while the app is open, or as soon as it's 
 
 ## Admin dashboard
 
-Admins get **Settings → Manage users**: each account's email, when it joined and last signed in, with buttons to add, edit and delete.
+The admin account gets **Settings → Manage users**: each account's email, when it joined and last signed in, with buttons to add, edit and delete. No one else sees it.
 
 To set it up, after step 3:
 
@@ -163,8 +163,8 @@ To set it up, after step 3:
 
 The function runs on Supabase, so the secret key is never in this code, Vercel or the browser. It refuses anyone who isn't an admin.
 
-- You can't delete your own account or remove your own admin rights, and admins have no **Delete account** button.
-- Another admin *can* delete you, so only give admin rights to people you trust.
+- You can't delete your own account, and the admin has no **Delete account** button.
+- The app can't make anyone else an admin. The only way is the SQL above, run from your Supabase project.
 - Deleting someone removes their account, records, photos and vehicles. People sharing a car with them lose it, but keep their own records.
 - Accounts you add can sign in straight away; no email is sent. Setting a new password signs that person out everywhere.
 
@@ -204,7 +204,7 @@ Vercel builds every push to GitHub automatically. A change merged into `main` go
 - Searching for car parks runs on your phone, using data files the app downloads for that area. Tapping a directions button sends the destination to that maps app.
 - With accounts on, each person can only reach their own records and photos, plus those of a car someone shared with them. The database enforces this (Row Level Security), not just the app. As the owner of the Supabase project, you can see everything stored in it.
 - People can delete their account, with all its records and photos, under **Settings → Delete account**. Admins can't delete their own.
-- Admins see every account's email address and sign-in dates, and can change passwords or delete accounts. The dashboard shows no one's records or photos, but an admin who sets someone's password could then sign in as them.
+- The admin sees every account's email address and sign-in dates, and can change passwords or delete accounts. The dashboard shows no one's records or photos, but an admin who sets someone's password could then sign in as them.
 - When someone signs in with Google, Supabase keeps the name, email and profile picture link that Google sends. The app only shows the email.
 - Photos are resized before saving, which also removes the location data hidden inside them.
 - Signing out removes your records from that phone. They stay in your account. If something hasn't uploaded yet, the phone keeps its copy until you sign in again. Saved car parks stay on the phone, shown only to the same account.

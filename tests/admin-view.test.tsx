@@ -118,20 +118,27 @@ describe("the dashboard", () => {
     expect(app.list).toHaveBeenCalledTimes(2);
   });
 
-  it("gives no way to delete your own account or remove your own rights", async () => {
+  it("gives no way to delete your own account", async () => {
     render(<AdminView />);
     const sheet = await open("boss@x.com");
     expect(sheet.queryByRole("button", { name: /delete/i })).toBeNull();
-    expect((sheet.getByRole("checkbox") as HTMLInputElement).disabled).toBe(true);
     expect(sheet.getByText("You can't delete your own account.")).toBeTruthy();
+  });
+
+  it("offers no way to make someone else an admin", async () => {
+    render(<AdminView />);
+    const sheet = await open("amy@x.com");
+    expect(sheet.queryByRole("checkbox")).toBeNull();
+    expect(sheet.queryByText("Admin")).toBeNull();
   });
 
   it("sends only what you changed", async () => {
     render(<AdminView />);
     const sheet = await open("amy@x.com");
-    await userEvent.click(sheet.getByRole("checkbox"));
+    await userEvent.clear(sheet.getByLabelText("Email"));
+    await userEvent.type(sheet.getByLabelText("Email"), "amy@new.com");
     await userEvent.click(sheet.getByRole("button", { name: "Save changes" }));
-    await waitFor(() => expect(app.update).toHaveBeenCalledExactlyOnceWith("amy", { admin: true }));
+    await waitFor(() => expect(app.update).toHaveBeenCalledExactlyOnceWith("amy", { email: "amy@new.com" }));
     expect(app.renew).not.toHaveBeenCalled();
   });
 

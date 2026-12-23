@@ -4,7 +4,8 @@
  * Runs on Supabase as an Edge Function, where the secret key is available, so
  * the app never holds it. Every request must come from a signed-in admin: an
  * account whose app_metadata.role is "admin", checked against the server's
- * current record rather than what the login token says.
+ * current record rather than what the login token says. Nothing here gives or
+ * takes away that role: the project's owner sets it in Supabase's SQL Editor.
  *
  * Deploy with the platform's own token check left on, its default:
  *   supabase functions deploy admin-users
@@ -108,8 +109,10 @@ async function createAccount(admin: SupabaseClient, body: Record<string, unknown
   return { user: toAdminUser(user) };
 }
 
-async function updateAccount(admin: SupabaseClient, body: Record<string, unknown>, me: string) {
+async function updateAccount(admin: SupabaseClient, body: Record<string, unknown>) {
   const id = userId(body.id);
+  // Refused out loud, so an older copy of the app doesn't report a change that wasn't made.
+  if (body.admin !== undefined) throw new Refused("Admin rights can't be changed here.");
   const { user } = check(await admin.auth.admin.getUserById(id));
   const changes: AdminUserAttributes = {};
   if (body.email !== undefined) {
@@ -119,10 +122,6 @@ async function updateAccount(admin: SupabaseClient, body: Record<string, unknown
   if (body.password) changes.password = newPassword(body.password);
   // What the admin sets should work straight away.
   if (changes.email || changes.password) changes.email_confirm = true;
-  if (typeof body.admin === "boolean" && body.admin !== isAdmin(user)) {
-    if (id === me) throw new Refused("You can't remove your own admin rights.");
-    changes.app_metadata = { role: body.admin ? "admin" : null };
-  }
   if (!Object.keys(changes).length) return { user: toAdminUser(user) };
 
   const { user: updated } = check(await admin.auth.admin.updateUserById(id, changes));
@@ -189,7 +188,7 @@ export async function handle(request: Request, admin: SupabaseClient): Promise<R
       case "create":
         return reply(await createAccount(admin, body));
       case "update":
-        return reply(await updateAccount(admin, body, me));
+        return reply(await updateAccount(admin, body));
       case "delete":
         return reply(await deleteAccount(admin, body, me));
       default:

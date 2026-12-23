@@ -34,7 +34,7 @@ export const createUser = async (email: string, password: string) =>
   (await send<{ user: AdminUser }>({ action: "create", email, password })).user;
 
 /** Only what's given is changed. */
-export const updateUser = async (id: string, changes: { email?: string; password?: string; admin?: boolean }) =>
+export const updateUser = async (id: string, changes: { email?: string; password?: string }) =>
   (await send<{ user: AdminUser }>({ action: "update", id, ...changes })).user;
 
 export const deleteUser = async (id: string) => {
