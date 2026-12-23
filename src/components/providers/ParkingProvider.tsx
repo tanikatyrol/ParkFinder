@@ -30,7 +30,8 @@ export type Account =
   | { status: "loading" }
   | { status: "signed-out" }
   | { status: "local" }
-  | { status: "signed-in"; userId: string; email: string | null };
+  /** `admin` may manage other accounts. The server checks again; this only decides what's shown. */
+  | { status: "signed-in"; userId: string; email: string | null; admin: boolean };
 
 interface Data {
   userId: string;
@@ -130,10 +131,11 @@ const NO_RECENTS: Place[] = [];
 const noSubscription = () => () => {};
 const savedLogin = () => (config.mode === "cloud" ? storedLogin() : null);
 
-const signedIn = (user: { id: string; email?: string | null }): Account => ({
-  status: "signed-in",
+const signedIn = (user: { id: string; email?: string | null; app_metadata?: object }) => ({
+  status: "signed-in" as const,
   userId: user.id,
   email: user.email ?? null,
+  admin: (user.app_metadata as { role?: unknown } | undefined)?.role === "admin",
 });
 
 export function ParkingProvider({ children }: { children: React.ReactNode }) {
@@ -164,10 +166,14 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
       if (event === "PASSWORD_RECOVERY") setRecovering(true);
       const user = session?.user;
       if (user) {
+        const next = signedIn(user);
         setAccount((previous) =>
-          previous.status === "signed-in" && previous.userId === user.id && previous.email === (user.email ?? null)
+          previous.status === "signed-in" &&
+          previous.userId === next.userId &&
+          previous.email === next.email &&
+          previous.admin === next.admin
             ? previous
-            : signedIn(user),
+            : next,
         );
       } else if (event === "INITIAL_SESSION") {
         // Offline with an expired token the stored login is kept but not

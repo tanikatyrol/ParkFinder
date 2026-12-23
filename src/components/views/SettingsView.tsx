@@ -12,6 +12,7 @@ import {
   Map as MapIcon,
   Moon,
   RefreshCw,
+  ShieldCheck,
   Smartphone,
   Trash2,
   Users,
@@ -95,6 +96,7 @@ export function SettingsView() {
 
   const signedIn = account.status === "signed-in";
   const email = signedIn ? (account.email ?? "Signed in") : "";
+  const admin = account.status === "signed-in" && account.admin;
   const syncText =
     sync?.status === "syncing"
       ? "Syncing…"
@@ -166,6 +168,19 @@ export function SettingsView() {
           </section>
         )}
 
+        {admin && (
+          <Group title="Admin">
+            <Row icon={ShieldCheck} title="Users">
+              <p className="text-sm text-text-secondary">
+                Add, edit and delete accounts. Your own admin account can&apos;t be deleted.
+              </p>
+              <Link href="/admin" className={buttonClass("soft", "sm", "mt-3")}>
+                Manage users
+              </Link>
+            </Row>
+          </Group>
+        )}
+
         <Group title="Your vehicles">
           <VehiclesRow />
         </Group>
@@ -207,7 +222,7 @@ export function SettingsView() {
         </Group>
 
         <div className="pb-2 text-center">
-          {signedIn && (
+          {signedIn && !admin && (
             <Button variant="ghost" size="sm" className="text-error-ink!" onClick={() => setConfirm("delete-account")}>
               <Trash2 aria-hidden className="size-4" />
               Delete account

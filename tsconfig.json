@@ -14,7 +14,11 @@
     "jsx": "react-jsx",
     "incremental": true,
     "plugins": [{ "name": "next" }],
-    "paths": { "@/*": ["./src/*"] }
+    "paths": {
+      "@/*": ["./src/*"],
+      "npm:@supabase/supabase-js@2": ["./node_modules/@supabase/supabase-js/dist/index.d.mts"],
+      "npm:@supabase/supabase-js@2/cors": ["./node_modules/@supabase/supabase-js/dist/cors.d.mts"]
+    }
   },
   "include": [
     "next-env.d.ts",

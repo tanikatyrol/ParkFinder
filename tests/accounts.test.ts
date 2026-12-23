@@ -84,7 +84,7 @@ describe("a saved login and an unhappy server", () => {
 });
 
 describe("deleting an account", () => {
-  function fake(removeError: { name: string; message: string } | null = null) {
+  function fake(removeError: { name: string; message: string } | null = null, role?: string) {
     const calls: string[] = [];
     const folders: Record<string, { name: string; id: string | null }[]> = {
       u1: [{ name: "s1", id: null }],
@@ -104,6 +104,7 @@ describe("deleting an account", () => {
     const familys = { data: [{ photo_url: "u2/s1/family.jpg" }], error: null, status: 200 };
     const query = { select: () => query, eq: () => query, not: async () => familys };
     const client = {
+      auth: { getUser: async () => ({ data: { user: { app_metadata: { role } } }, error: null }) },
       from: () => query,
       storage: { from: () => bucket },
       rpc: async (name: string) => {
@@ -124,5 +125,11 @@ describe("deleting an account", () => {
     const { calls, remote } = fake({ name: "StorageUnknownError", message: "Failed to fetch" });
     await expect(remote.deleteAccount()).rejects.toMatchObject({ network: true });
     expect(calls).not.toContain("delete_my_account");
+  });
+
+  it("removes nothing from an admin account, which can't be deleted", async () => {
+    const { calls, remote } = fake(null, "admin");
+    await expect(remote.deleteAccount()).rejects.toThrow("Admin accounts can't be deleted.");
+    expect(calls).toEqual([]);
   });
 });

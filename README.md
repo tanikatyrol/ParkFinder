@@ -13,6 +13,7 @@ Find a car park, and remember where you left the car. Built for Malaysia (data a
 - **History:** earlier parking spots, which you can view, edit, delete or park at again.
 - **More than one vehicle:** a second car or a motorbike, each with its own current spot. Add them under **Settings → Manage vehicles**.
 - **Shared family car:** invite family with a link, so everyone can see where the car is (needs accounts).
+- **Admin dashboard:** add, edit and delete accounts from inside the app ([set it up](#admin-dashboard)).
 - **Light and dark mode:** follows your phone, or choose under **Settings → Appearance**.
 - **Works with no signal.** Basement car parks are fine. Open the app once while online first.
 - **Installs on your phone** like a normal app.
@@ -58,6 +59,7 @@ Sign up at [supabase.com](https://supabase.com) and choose **New project**. For 
 3. Press **Run**. You should see "Success". It is safe to run again.
 4. Do the same with [`supabase/migrations/20261222060000_delete_account.sql`](supabase/migrations/20261222060000_delete_account.sql).
 5. Then with [`supabase/migrations/20261223000000_vehicles.sql`](supabase/migrations/20261223000000_vehicles.sql), for more than one vehicle and sharing.
+6. Then with [`supabase/migrations/20261223120000_admin.sql`](supabase/migrations/20261223120000_admin.sql), for the [admin dashboard](#admin-dashboard).
 
 This creates the tables, a private photo folder, and the rules that stop people seeing each other's records unless they share a car. It also limits each account to 10,000 records, 1,000 photos and 20 vehicles, and lets people delete their own account.
 
@@ -143,6 +145,29 @@ Sharing is per vehicle: your other vehicles and their records stay private.
 
 Other phones catch up within a minute while the app is open, or as soon as it's reopened. There are no push notifications.
 
+## Admin dashboard
+
+Admins get **Settings → Manage users**: each account's email, when it joined and last signed in, with buttons to add, edit and delete.
+
+To set it up, after step 3:
+
+1. In Supabase, open **Edge Functions → Deploy a new function → Via editor**. Name it `admin-users`, replace the example with all of [`supabase/functions/admin-users/index.ts`](supabase/functions/admin-users/index.ts), and deploy. With the Supabase CLI: `supabase functions deploy admin-users`. Do this again if the file changes.
+2. Make your own account an admin. In the **SQL Editor**, with your email:
+
+   ```sql
+   update auth.users set raw_app_meta_data = raw_app_meta_data || '{"role": "admin"}'
+   where email = 'you@example.com';
+   ```
+
+3. Sign out of the app and back in.
+
+The function runs on Supabase, so the secret key is never in this code, Vercel or the browser. It refuses anyone who isn't an admin.
+
+- You can't delete your own account or remove your own admin rights, and admins have no **Delete account** button.
+- Another admin *can* delete you, so only give admin rights to people you trust.
+- Deleting someone removes their account, records, photos and vehicles. People sharing a car with them lose it, but keep their own records.
+- Accounts you add can sign in straight away; no email is sent. Setting a new password signs that person out everywhere.
+
 ## Car park data
 
 `scripts/parking-data/build.py` turns an OpenStreetMap extract into the files in `public/data`. The **Parking data** workflow in GitHub runs it every Monday at 03:17 Malaysia time and commits any change. GitHub only runs schedules from the `main` branch, so it starts once this code is merged; each data commit to `main` then publishes the app again. The data is © OpenStreetMap contributors under the [Open Database Licence](https://opendatacommons.org/licenses/odbl/).
@@ -159,6 +184,7 @@ Vercel builds every push to GitHub automatically. A change merged into `main` go
 | "Supabase settings need attention" | One of the two values is missing or wrong. |
 | "Database tables not found", "Photo storage not found" or "Account deletion isn't set up" | Run the SQL scripts (step 2). |
 | "This invite link has expired or been turned off" | Ask the car's owner for a new link. |
+| "The admin service isn't set up yet" | Deploy the `admin-users` function ([admin dashboard](#admin-dashboard)). |
 | "The server can't email this address yet" | See step 6. |
 | No **Continue with Google** button | Google isn't turned on and saved in Supabase (step 7). |
 | Google shows "redirect_uri_mismatch" | The redirect URI in Google must be exactly Supabase's Callback URL (step 7). |
@@ -177,7 +203,8 @@ Vercel builds every push to GitHub automatically. A change merged into `main` go
 - Without accounts, your records never leave your browser. Maps are loaded from OpenStreetMap, which sees the area being shown.
 - Searching for car parks runs on your phone, using data files the app downloads for that area. Tapping a directions button sends the destination to that maps app.
 - With accounts on, each person can only reach their own records and photos, plus those of a car someone shared with them. The database enforces this (Row Level Security), not just the app. As the owner of the Supabase project, you can see everything stored in it.
-- People can delete their account, with all its records and photos, under **Settings → Delete account**.
+- People can delete their account, with all its records and photos, under **Settings → Delete account**. Admins can't delete their own.
+- Admins see every account's email address and sign-in dates, and can change passwords or delete accounts. The dashboard shows no one's records or photos, but an admin who sets someone's password could then sign in as them.
 - When someone signs in with Google, Supabase keeps the name, email and profile picture link that Google sends. The app only shows the email.
 - Photos are resized before saving, which also removes the location data hidden inside them.
 - Signing out removes your records from that phone. They stay in your account. If something hasn't uploaded yet, the phone keeps its copy until you sign in again. Saved car parks stay on the phone, shown only to the same account.
@@ -203,6 +230,7 @@ Built with Next.js, TypeScript, Tailwind CSS, Supabase and Leaflet (OpenStreetMa
 | `src/components` | Screens and interface pieces |
 | `src/lib` | Saving on the device, syncing, Supabase, helpers |
 | `supabase/migrations` | Database setup scripts, run in order |
+| `supabase/functions` | The admin dashboard's server side |
 | `scripts/parking-data` | Builds the car park data (Python, needs `osmium`) |
 | `public` | Offline support and icons |
 | `tests` | Automated tests, including the database access rules |

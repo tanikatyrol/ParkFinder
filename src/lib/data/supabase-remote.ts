@@ -331,6 +331,10 @@ export class SupabaseRemote implements RemoteStore {
 
   /** Removes every photo file, then the account itself. Its records go with it. */
   async deleteAccount() {
+    // Asked fresh, before anything is removed: the database won't delete an admin.
+    const me = await this.client.auth.getUser();
+    check(me.error, me.error?.status);
+    if (me.data.user?.app_metadata?.role === "admin") throw new RemoteError("Admin accounts can't be deleted.", false);
     const files: string[] = [];
     // Photos family added to your records are in their folders.
     const others = await this.client
