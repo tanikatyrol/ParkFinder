@@ -4,54 +4,75 @@ import { Bell, Camera, Car, ChevronLeft, CircleParking, Lock, MapPin, Navigation
 import { useRef, useState } from "react";
 import { config } from "@/lib/config";
 import { useInstall } from "@/lib/install";
-import { LogoMark } from "../brand/Logo";
-import { Button } from "../ui/Button";
+import { Logo } from "../brand/Logo";
+import { Parky } from "../brand/Parky";
+import { Button, iconButtonClass } from "../ui/Button";
+import { cardClass } from "../ui/Card";
 
 function WelcomeArt() {
+  const pin = "absolute grid size-10 animate-pop place-items-center rounded-full text-lg font-extrabold shadow-raised ring-4 ring-card";
   return (
-    <div aria-hidden className="grid size-56 place-items-center rounded-full bg-primary/5">
-      <div className="grid size-40 place-items-center rounded-full bg-primary/10">
-        <LogoMark className="size-24" />
-      </div>
+    <div aria-hidden className="relative grid size-64 place-items-center">
+      <span className="absolute inset-0 rounded-full bg-blue-light" />
+      <span className="absolute inset-8 rounded-full bg-card shadow-card" />
+      <Parky mood="welcome" className="relative size-56" />
+      <span className={`${pin} top-3 left-3 bg-primary text-white`}>P</span>
+      <span className={`${pin} top-14 -right-2 bg-navy text-white [animation-delay:0.15s]`}>P</span>
+      <span className={`${pin} bottom-4 -left-1 bg-card text-link [animation-delay:0.3s]`}>P</span>
     </div>
   );
 }
 
 function SaveArt() {
   return (
-    <div aria-hidden className="w-64 rounded-4xl border border-border bg-card p-4 text-left">
-      <div className="grid h-28 place-items-center rounded-3xl bg-elevated text-primary">
-        <Camera className="size-11" />
+    <div aria-hidden className="relative w-72 pt-14 text-left">
+      <Parky mood="happy" className="absolute -top-2 right-3 h-24 w-26" />
+      <div className="relative rounded-card bg-navy p-3.5 text-white shadow-overlay">
+        <div className="grid grid-cols-2 gap-2.5 text-center">
+          <div className="rounded-2xl bg-tile py-3 text-tile-ink">
+            <p className="text-[0.65rem] font-bold tracking-[0.18em] text-text-secondary">FLOOR</p>
+            <p className="text-4xl font-extrabold">B2</p>
+          </div>
+          <div className="rounded-2xl bg-primary py-3">
+            <p className="text-[0.65rem] font-bold tracking-[0.18em]">BAY</p>
+            <p className="text-4xl font-extrabold">128</p>
+          </div>
+        </div>
+        <div className="mt-3 flex items-center justify-between gap-2 px-1 text-sm font-semibold">
+          <span className="flex items-center gap-1.5">
+            <Camera className="size-4" /> Photo added
+          </span>
+          <span className="flex items-center gap-1.5">
+            <MapPin className="size-4" /> Location saved
+          </span>
+        </div>
       </div>
-      <div className="mt-3 flex gap-2 text-base font-bold">
-        <span className="rounded-lg bg-text px-2.5 py-1 text-background">B2</span>
-        <span className="rounded-lg bg-primary px-2.5 py-1 text-on-primary">Bay 128</span>
-      </div>
-      <p className="mt-3 flex items-center gap-1.5 text-sm font-semibold text-success">
-        <MapPin className="size-4" /> Location saved
-      </p>
     </div>
   );
 }
 
 function FindArt() {
   return (
-    <div aria-hidden className="w-64 overflow-hidden rounded-4xl border border-border bg-card">
-      <div className="relative h-40 overflow-hidden bg-surface">
-        <span className="absolute top-[68%] h-3.5 w-full bg-border" />
-        <span className="absolute left-[24%] h-full w-3.5 bg-border" />
-        <span className="absolute top-[28%] left-[68%] h-full w-3.5 bg-border" />
-        <span className="absolute top-[68%] left-[24%] mt-[5px] ml-1.5 w-[44%] border-t-4 border-dotted border-primary" />
-        <span className="absolute top-[48%] left-[68%] ml-[5px] h-[calc(20%+9px)] border-l-4 border-dotted border-primary" />
-        <span className="absolute top-[68%] left-[24%] -mt-0.5 size-4.5 rounded-full bg-info ring-4 ring-white" />
-        <span className="absolute top-[18%] left-[68%] -ml-4 grid size-12 place-items-center rounded-full bg-primary text-on-primary ring-4 ring-card">
+    <div aria-hidden className={`${cardClass} w-72 overflow-hidden`}>
+      <div className="relative h-44 overflow-hidden bg-blue-light">
+        {/* Streets */}
+        <span className="absolute top-[68%] h-4 w-full bg-card" />
+        <span className="absolute left-[24%] h-full w-4 bg-card" />
+        <span className="absolute left-[68%] h-full w-4 bg-card" />
+        <span className="absolute top-[18%] h-3 w-full bg-card/70" />
+        {/* The way back */}
+        <span className="absolute top-[68%] left-[24%] mt-1.5 ml-1.5 w-[44%] border-t-4 border-dotted border-blue" />
+        <span className="absolute top-[40%] left-[68%] ml-1.5 h-[calc(28%+10px)] border-l-4 border-dotted border-blue" />
+        <span className="absolute top-[68%] left-[24%] -mt-0.5 size-5 rounded-full bg-primary ring-4 ring-white" />
+        <span className="absolute top-[20%] left-[68%] -ml-4 grid size-12 place-items-center rounded-full bg-navy text-white shadow-raised ring-4 ring-white">
           <Car className="size-6" />
         </span>
+        <Parky mood="guide" className="absolute bottom-0 -left-3 h-20 w-22" />
       </div>
-      <div className="flex items-center justify-between gap-2 p-4">
-        <span className="rounded-lg bg-primary px-2.5 py-1 text-base font-bold text-on-primary">Bay 128</span>
-        <span className="flex items-center gap-1.5 rounded-xl bg-elevated px-3 py-2 text-sm font-semibold ring-1 ring-border">
-          <Navigation className="size-4 text-primary" /> Walk there
+      <div className="flex items-center justify-between gap-2 p-3.5">
+        <span className="rounded-lg bg-navy px-2.5 py-1 text-base font-bold text-white">Bay 128</span>
+        <span className="flex items-center gap-1.5 rounded-xl bg-blue-light px-3 py-2 text-sm font-semibold text-link">
+          <Navigation className="size-4" /> Walk there
         </span>
       </div>
     </div>
@@ -72,9 +93,9 @@ function Extras() {
   return (
     <div className="mt-6 w-full">
       <ul className="space-y-2.5 text-left">
-        {items.map(({ icon: Icon, text }) => (
-          <li key={text} className="flex items-center gap-3.5 rounded-3xl border border-border-subtle bg-card p-3.5">
-            <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-primary/10 text-primary">
+        {items.map(({ icon: Icon, text }, i) => (
+          <li key={text} className={`${cardClass} stagger flex items-center gap-3.5 p-3.5`} style={{ "--i": i } as React.CSSProperties}>
+            <span className="grid size-11 shrink-0 place-items-center rounded-full bg-blue-light text-link">
               <Icon aria-hidden className="size-5.5" />
             </span>
             <span className="font-semibold">{text}</span>
@@ -97,7 +118,7 @@ type Slide = { title: string; step?: string; art?: React.ReactNode; text?: React
 const SLIDES: Slide[] = [
   {
     title: "Welcome to ParkFinder",
-    text: "Never forget where you parked. Here’s how it works.",
+    text: "Never forget where you parked. I’m Parky, and here’s how it works.",
     art: <WelcomeArt />,
   },
   {
@@ -150,19 +171,18 @@ export function Intro({ replay, onDone }: { replay: boolean; onDone: () => void 
     >
       <div className="flex min-h-11 items-center justify-between">
         {index > 0 ? (
-          <button
-            type="button"
-            onClick={() => go(-1)}
-            aria-label="Previous"
-            className="grid size-11 place-items-center rounded-full border border-border bg-card transition-colors hover:border-primary hover:text-primary"
-          >
+          <button type="button" onClick={() => go(-1)} aria-label="Previous" className={iconButtonClass}>
             <ChevronLeft aria-hidden className="size-6" />
           </button>
         ) : (
-          <span />
+          <Logo />
         )}
         {!last && (
-          <button type="button" onClick={onDone} className="min-h-11 rounded-xl px-3 font-semibold text-text-secondary transition-colors hover:text-primary">
+          <button
+            type="button"
+            onClick={onDone}
+            className="min-h-11 rounded-xl px-3 font-semibold text-text-secondary transition-colors hover:text-link"
+          >
             {replay ? "Close" : "Skip"}
           </button>
         )}
@@ -176,9 +196,12 @@ export function Intro({ replay, onDone }: { replay: boolean; onDone: () => void 
               {slide.art}
             </div>
           )}
-          {slide.step && <p className="text-sm font-bold tracking-wide text-primary uppercase">{slide.step}</p>}
-          <h1 className="mt-1 text-3xl font-bold tracking-tight">{slide.title}</h1>
-          {slide.text && <p className="mt-3 max-w-xs text-lg leading-relaxed text-text-secondary [&_b]:text-text">{slide.text}</p>}
+          {!slide.art && <Parky mood="excited" className="mb-2 h-32 w-36 [@media(max-height:720px)]:h-20" />}
+          {slide.step && <p className="text-sm font-bold tracking-wide text-link uppercase">{slide.step}</p>}
+          <h1 className="mt-1 text-3xl font-extrabold tracking-tight text-heading">{slide.title}</h1>
+          {slide.text && (
+            <p className="mt-3 max-w-xs text-lg leading-relaxed text-text-secondary [&_b]:text-text">{slide.text}</p>
+          )}
           {slide.list}
         </div>
       </div>
@@ -191,7 +214,7 @@ export function Intro({ replay, onDone }: { replay: boolean; onDone: () => void 
           {SLIDES.map((item, i) => (
             <span
               key={item.title}
-              className={`h-2 rounded-full transition-all ${i === index ? "w-6 bg-primary" : "w-2 bg-border"}`}
+              className={`h-2 rounded-full transition-all duration-300 ${i === index ? "w-6 bg-primary" : "w-2 bg-border"}`}
             />
           ))}
         </div>

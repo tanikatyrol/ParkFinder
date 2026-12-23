@@ -1,25 +1,69 @@
 "use client";
 
-import { Bell, CircleHelp, Database, Ellipsis, EllipsisVertical, LogOut, RefreshCw, ShieldCheck, Smartphone, Trash2, UserRound } from "lucide-react";
+import {
+  Bell,
+  Car,
+  CircleHelp,
+  Ellipsis,
+  EllipsisVertical,
+  ImageIcon,
+  LocateFixed,
+  LogOut,
+  Map as MapIcon,
+  Moon,
+  RefreshCw,
+  Smartphone,
+  Trash2,
+  Users,
+} from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useNow } from "@/hooks/useNow";
 import { useInstall } from "@/lib/install";
-import { formatDateTime } from "@/lib/format";
+import { formatWhen } from "@/lib/format";
 import { replayIntro } from "@/lib/intro";
 import { notificationState, notify, requestNotifications, type NotificationState } from "@/lib/reminders";
-import { Screen } from "../layout/Screen";
+import { setThemeChoice, useThemeChoice } from "@/lib/theme";
+import { Parky } from "../brand/Parky";
+import { PageHeader, Screen } from "../layout/Screen";
 import { useParking } from "../providers/ParkingProvider";
-import { Button } from "../ui/Button";
-import { Card, CardTitle } from "../ui/Card";
+import { Button, buttonClass } from "../ui/Button";
+import { cardClass } from "../ui/Card";
 import { ConfirmSheet } from "../ui/Sheet";
 import { Spinner } from "../ui/States";
 import { useToast } from "../ui/Toast";
+import { useVehicles } from "../vehicles/useVehicles";
 
-type Confirm = "sign-out" | "clear" | null;
+type Confirm = "sign-out" | "clear" | "delete-account" | null;
+
+/** One setting: icon, what it is, and room for its buttons. */
+function Row({ icon: Icon, title, children }: { icon: typeof Bell; title: string; children: React.ReactNode }) {
+  return (
+    <div className="flex gap-3.5 py-4 first:pt-0 last:pb-0">
+      <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full bg-blue-light text-link">
+        <Icon className="size-5" />
+      </span>
+      <div className="min-w-0 flex-1">
+        <h3 className="font-bold">{title}</h3>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function Group({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section>
+      <h2 className="mb-2 px-1 text-xs font-bold tracking-[0.14em] text-text-secondary uppercase">{title}</h2>
+      <div className={`${cardClass} divide-y divide-border p-4`}>{children}</div>
+    </section>
+  );
+}
 
 export function SettingsView() {
-  const { account, ready, sync, pendingCount, syncNow, signOut, clearRecords, sessions, favourites } = useParking();
+  const { account, ready, sync, pendingCount, syncNow, signOut, deleteAccount, clearRecords, sessions, favourites } =
+    useParking();
   const toast = useToast();
   const router = useRouter();
   const now = useNow();
@@ -39,11 +83,7 @@ export function SettingsView() {
     }
   }
 
-  const header = (
-    <header className="px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-3">
-      <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
-    </header>
-  );
+  const header = <PageHeader title="Settings" />;
 
   if (!ready) {
     return (
@@ -53,27 +93,49 @@ export function SettingsView() {
     );
   }
 
+  const signedIn = account.status === "signed-in";
+  const email = signedIn ? (account.email ?? "Signed in") : "";
+  const syncText =
+    sync?.status === "syncing"
+      ? "Syncing…"
+      : sync?.status === "offline"
+        ? "Offline — changes are saved on this phone and upload later."
+        : sync?.status === "error"
+          ? `Sync problem: ${sync.error}`
+          : sync?.lastSyncedAt
+            ? `Backed up ${formatWhen(sync.lastSyncedAt, now || undefined)}`
+            : "Waiting to sync";
+  const syncDot =
+    sync?.status === "error"
+      ? "bg-error"
+      : sync?.status === "offline" || pendingCount > 0
+        ? "bg-warning"
+        : sync?.lastSyncedAt
+          ? "bg-success"
+          : "bg-secondary";
+
   return (
     <Screen header={header}>
-      <div className="space-y-4">
-        {account.status === "signed-in" ? (
-          <Card>
-            <CardTitle icon={UserRound}>Account</CardTitle>
-            <p className="font-semibold wrap-break-word">{account.email ?? "Signed in"}</p>
-            <p className="mt-1 text-sm text-text-secondary">
-              {sync?.status === "syncing"
-                ? "Syncing…"
-                : sync?.status === "offline"
-                  ? "Offline — changes are saved on this phone and upload later."
-                  : sync?.status === "error"
-                    ? `Sync problem: ${sync.error}`
-                    : sync?.lastSyncedAt
-                      ? `Backed up ${formatDateTime(sync.lastSyncedAt, now || undefined)}`
-                      : "Waiting to sync"}
-              {pendingCount > 0 && ` · ${pendingCount} waiting to upload`}
-            </p>
+      <div className="space-y-6">
+        {signedIn ? (
+          <section aria-label="Account" className="rounded-card bg-navy p-4 text-white shadow-overlay">
+            <div className="flex items-center gap-3.5">
+              <span aria-hidden className="grid size-14 shrink-0 place-items-center rounded-full bg-white text-2xl font-extrabold text-navy uppercase">
+                {email.slice(0, 1)}
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-lg font-bold wrap-break-word">{email}</p>
+                <p className="flex items-start gap-2 text-sm text-navy-muted">
+                  <span aria-hidden className={`mt-1.5 size-2 shrink-0 rounded-full ${syncDot}`} />
+                  <span>
+                    {syncText}
+                    {pendingCount > 0 && ` · ${pendingCount} waiting to upload`}
+                  </span>
+                </p>
+              </div>
+            </div>
             <div className="mt-4 grid grid-cols-2 gap-2">
-              <Button variant="soft" loading={sync?.status === "syncing"} onClick={() => void syncNow()}>
+              <Button variant="primary" loading={sync?.status === "syncing"} onClick={() => void syncNow()}>
                 {sync?.status !== "syncing" && <RefreshCw aria-hidden className="size-4.5" />}
                 Sync now
               </Button>
@@ -82,47 +144,77 @@ export function SettingsView() {
                 Sign out
               </Button>
             </div>
-          </Card>
+          </section>
         ) : (
-          <Card>
-            <CardTitle icon={Database}>Your records</CardTitle>
-            <p className="text-text-secondary">
-              Your parking records and saved car parks are kept on this phone only. Clearing your browser&apos;s data
-              deletes them.
-            </p>
+          <section aria-label="Your records" className={`${cardClass} p-4`}>
+            <div className="flex items-center gap-2">
+              <Parky mood="happy" className="h-20 w-22 shrink-0" />
+              <p className="text-text-secondary">
+                Your parking records and saved car parks are kept on this phone only. Clearing your browser&apos;s data
+                deletes them.
+              </p>
+            </div>
             <Button
               variant="danger"
-              className="mt-4 w-full"
+              className="mt-3 w-full"
               onClick={() => setConfirm("clear")}
               disabled={!sessions.length && !favourites.length}
             >
               <Trash2 aria-hidden className="size-4.5" />
               Delete all records
             </Button>
-          </Card>
+          </section>
         )}
 
-        <NotificationCard />
-        <InstallCard />
+        <Group title="Your vehicles">
+          <VehiclesRow />
+        </Group>
 
-        <Card>
-          <CardTitle icon={CircleHelp}>How ParkFinder works</CardTitle>
-          <p className="text-text-secondary">See the short introduction again.</p>
-          <Button variant="soft" className="mt-4 w-full" onClick={replayIntro}>
-            Show introduction
-          </Button>
-        </Card>
+        <Group title="App">
+          <AppearanceRow />
+          <NotificationRow />
+          <InstallRow />
+          <Row icon={CircleHelp} title="How ParkFinder works">
+            <p className="text-sm text-text-secondary">See the short introduction again.</p>
+            <Button variant="soft" size="sm" className="mt-3" onClick={replayIntro}>
+              Show introduction
+            </Button>
+          </Row>
+        </Group>
 
-        <Card>
-          <CardTitle icon={ShieldCheck}>Privacy</CardTitle>
-          <ul className="list-disc space-y-1.5 pl-5 text-text-secondary">
-            <li>Your location is only read to save a spot, find car parks near you, or show how far you are from your car.</li>
-            <li>Searching happens on your phone. Map pictures come from OpenStreetMap, which sees the area shown.</li>
-            <li>Photos are resized and stripped of hidden camera data before saving.</li>
-            {account.status === "signed-in" && <li>Only your account can see your records and photos.</li>}
-          </ul>
-        </Card>
-        <p className="pb-2 text-center text-xs text-text-secondary">ParkFinder · version {process.env.NEXT_PUBLIC_BUILD_ID}</p>
+        <Group title="Privacy">
+          <Row icon={LocateFixed} title="Your location">
+            <p className="text-sm text-text-secondary">
+              Only read to save a spot, find car parks near you, or show how far you are from your car.
+            </p>
+          </Row>
+          <Row icon={MapIcon} title="Search and maps">
+            <p className="text-sm text-text-secondary">
+              Searching happens on your phone. Map pictures come from OpenStreetMap, which sees the area shown.
+            </p>
+          </Row>
+          <Row icon={ImageIcon} title="Photos">
+            <p className="text-sm text-text-secondary">Resized and stripped of hidden camera data before saving.</p>
+          </Row>
+          {signedIn && (
+            <Row icon={Users} title="Your account">
+              <p className="text-sm text-text-secondary">
+                Records and photos are backed up online with Supabase. Only you, and people you share a car with, can
+                see them.
+              </p>
+            </Row>
+          )}
+        </Group>
+
+        <div className="pb-2 text-center">
+          {signedIn && (
+            <Button variant="ghost" size="sm" className="text-error-ink!" onClick={() => setConfirm("delete-account")}>
+              <Trash2 aria-hidden className="size-4" />
+              Delete account
+            </Button>
+          )}
+          <p className="mt-1 text-xs text-text-secondary">ParkFinder · version {process.env.NEXT_PUBLIC_BUILD_ID}</p>
+        </div>
       </div>
 
       <ConfirmSheet
@@ -131,7 +223,7 @@ export function SettingsView() {
         message={
           pendingCount > 0
             ? `${pendingCount} change(s) haven't been uploaded yet. If they can't upload now, they stay on this phone until you sign in again.`
-            : "Your records stay safe in your account. They're removed from this device, along with saved car parks."
+            : "Your records stay safe in your account and are removed from this phone. Saved car parks stay on it, shown only to you."
         }
         confirmLabel="Sign out"
         busy={busy}
@@ -144,9 +236,23 @@ export function SettingsView() {
         }
       />
       <ConfirmSheet
+        open={confirm === "delete-account"}
+        title="Delete your account?"
+        message="Your account, parking records and photos will be deleted for good, along with the car parks saved on this phone. Cars you share stop being shared. This can't be undone."
+        confirmLabel="Delete account"
+        busy={busy}
+        onClose={() => setConfirm(null)}
+        onConfirm={() =>
+          void run(async () => {
+            await deleteAccount();
+            router.replace("/");
+          }, "Account deleted")
+        }
+      />
+      <ConfirmSheet
         open={confirm === "clear"}
         title="Delete all records?"
-        message="Every parking record and saved car park on this device will be removed."
+        message="Every parking record, saved car park and recent search on this device will be removed."
         confirmLabel="Delete everything"
         busy={busy}
         onClose={() => setConfirm(null)}
@@ -156,14 +262,58 @@ export function SettingsView() {
   );
 }
 
-function NotificationCard() {
+function VehiclesRow() {
+  const { choices, several } = useVehicles();
+  const { sharing } = useParking();
+  return (
+    <Row icon={Car} title="Vehicles">
+      <p className="text-sm wrap-break-word text-text-secondary">
+        {several
+          ? choices.map((c) => c.name).join(", ")
+          : `Add a second car or a motorbike${sharing ? ", or share your car with family" : ""}.`}
+      </p>
+      <Link href="/vehicles" className={buttonClass("soft", "sm", "mt-3")}>
+        Manage vehicles
+      </Link>
+    </Row>
+  );
+}
+
+const THEMES = [
+  { id: "system", label: "Auto" },
+  { id: "light", label: "Light" },
+  { id: "dark", label: "Dark" },
+] as const;
+
+function AppearanceRow() {
+  const choice = useThemeChoice();
+  return (
+    <Row icon={Moon} title="Appearance">
+      <p className="text-sm text-text-secondary">Auto follows your phone&apos;s setting.</p>
+      <div role="group" aria-label="Appearance" className="mt-3 grid grid-cols-3 gap-1 rounded-2xl bg-background p-1">
+        {THEMES.map(({ id, label }) => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={choice === id}
+            onClick={() => setThemeChoice(id)}
+            className={`min-h-11 rounded-xl text-sm font-bold transition ${choice === id ? "bg-selected text-white shadow-card" : "text-text-secondary hover:text-text"}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+    </Row>
+  );
+}
+
+function NotificationRow() {
   const toast = useToast();
   const [state, setState] = useState<NotificationState>(() => notificationState());
 
   return (
-    <Card>
-      <CardTitle icon={Bell}>Reminder alerts</CardTitle>
-      <p className="text-text-secondary">
+    <Row icon={Bell} title="Reminder alerts">
+      <p className="text-sm text-text-secondary">
         {state === "granted"
           ? "Alerts are on. They show while ParkFinder is open or in the background."
           : state === "denied"
@@ -175,7 +325,8 @@ function NotificationCard() {
       {state === "default" && (
         <Button
           variant="soft"
-          className="mt-4 w-full"
+          size="sm"
+          className="mt-3"
           onClick={async () => {
             const result = await requestNotifications();
             setState(result);
@@ -187,7 +338,7 @@ function NotificationCard() {
       )}
       {state === "granted" && (
         <Button
-          variant="ghost"
+          variant="soft"
           size="sm"
           className="mt-3"
           onClick={async () => {
@@ -198,29 +349,28 @@ function NotificationCard() {
           Send a test alert
         </Button>
       )}
-    </Card>
+    </Row>
   );
 }
 
-function InstallCard() {
+function InstallRow() {
   const { platform, canPrompt, install } = useInstall();
   const { mode } = useParking();
 
   return (
-    <Card>
-      <CardTitle icon={Smartphone}>Install on your phone</CardTitle>
+    <Row icon={Smartphone} title="Install on your phone">
       {platform === "installed" ? (
-        <p className="text-text-secondary">ParkFinder is installed. Open it from your home screen.</p>
+        <p className="text-sm text-text-secondary">ParkFinder is installed. Open it from your home screen.</p>
       ) : canPrompt ? (
         <>
-          <p className="text-text-secondary">Get a home screen icon that opens full screen, even with weak signal.</p>
-          <Button variant="soft" className="mt-4 w-full" onClick={() => void install()}>
+          <p className="text-sm text-text-secondary">Get a home screen icon that opens full screen, even with weak signal.</p>
+          <Button variant="soft" size="sm" className="mt-3" onClick={() => void install()}>
             Install ParkFinder
           </Button>
         </>
       ) : platform === "ios" ? (
         <>
-          <ol className="list-decimal space-y-1.5 pl-5 text-text-secondary">
+          <ol className="mt-1 list-decimal space-y-1 pl-5 text-sm text-text-secondary">
             <li>Open this page in Safari.</li>
             <li>
               Tap the <b>Share</b> button. On newer iPhones, tap{" "}
@@ -238,11 +388,11 @@ function InstallCard() {
           )}
         </>
       ) : (
-        <p className="text-text-secondary">
+        <p className="text-sm text-text-secondary">
           Open your browser menu <EllipsisVertical aria-label="(three dots)" className="inline size-4" /> and choose{" "}
           <b>Install app</b> or <b>Add to Home screen</b>.
         </p>
       )}
-    </Card>
+    </Row>
   );
 }

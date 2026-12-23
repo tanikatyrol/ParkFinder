@@ -1,48 +1,53 @@
-import { LoaderCircle, TriangleAlert } from "lucide-react";
+import { LoaderCircle } from "lucide-react";
+import { Parky, type Mood } from "../brand/Parky";
 import { Button } from "./Button";
 
 export function EmptyState({
-  icon: Icon,
+  mood,
   title,
   children,
   action,
+  className = "",
 }: {
-  icon: React.ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
+  mood: Mood;
   title: string;
   children?: React.ReactNode;
   action?: React.ReactNode;
+  className?: string;
 }) {
   return (
-    <div className="flex flex-col items-center px-6 py-10 text-center">
-      <div className="mb-4 grid size-16 place-items-center rounded-3xl bg-primary/10 text-primary">
-        <Icon aria-hidden className="size-8" />
-      </div>
+    <div className={`flex flex-col items-center px-6 py-8 text-center ${className}`}>
+      <Parky mood={mood} className="mb-4 h-36 w-40 animate-pop" />
       <h2 className="text-lg font-bold tracking-tight">{title}</h2>
       {children && <p className="mt-1.5 max-w-xs text-text-secondary">{children}</p>}
-      {action && <div className="mt-5 w-full">{action}</div>}
+      {action && <div className="mt-5 w-full max-w-sm">{action}</div>}
     </div>
   );
 }
 
+/** Parky on his way: for a whole screen that's still loading. */
 export function Spinner({ label = "Loading…" }: { label?: string }) {
   return (
-    <div role="status" className="flex flex-col items-center justify-center gap-3 py-16 text-text-secondary">
-      <LoaderCircle aria-hidden className="size-8 animate-spin text-primary" />
-      <span className="text-sm font-medium">{label}</span>
+    <div role="status" className="flex animate-fade flex-col items-center justify-center gap-2 py-14 text-text-secondary">
+      <Parky mood="loading" className="h-28 w-32" />
+      <span className="text-sm font-semibold">{label}</span>
     </div>
   );
+}
+
+/** A small spinning icon, for inside a line of text or a tile. */
+export function SmallSpinner({ className = "size-5", label }: { className?: string; label?: string }) {
+  return <LoaderCircle aria-hidden={label ? undefined : true} aria-label={label} className={`animate-spin text-link ${className}`} />;
 }
 
 export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
   return (
-    <div role="alert" className="flex flex-col items-center px-6 py-12 text-center">
-      <div className="mb-4 grid size-16 place-items-center rounded-3xl bg-error/10 text-error">
-        <TriangleAlert aria-hidden className="size-8" />
-      </div>
+    <div role="alert" className="flex flex-col items-center px-6 py-10 text-center">
+      <Parky mood="confused" className="mb-4 h-36 w-40" />
       <h2 className="text-lg font-bold">Something went wrong</h2>
       <p className="mt-1.5 max-w-xs text-text-secondary">{message}</p>
       {onRetry && (
-        <Button className="mt-5" onClick={onRetry}>
+        <Button className="mt-5 min-w-40" onClick={onRetry}>
           Try again
         </Button>
       )}
@@ -50,7 +55,16 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
   );
 }
 
-/** Placeholder blocks shown while records load. */
+/** Placeholder shapes shown while records load. */
 export function CardSkeleton({ className = "h-28" }: { className?: string }) {
-  return <div aria-hidden className={`animate-pulse rounded-3xl border border-border-subtle bg-card ${className}`} />;
+  return (
+    <div aria-hidden className={`shimmer flex gap-4 rounded-card border border-border bg-card p-4 ${className}`}>
+      <div className="aspect-square h-full max-h-20 shrink-0 rounded-2xl bg-background" />
+      <div className="flex-1 space-y-2.5 pt-1.5">
+        <div className="h-3.5 w-2/3 rounded-full bg-background" />
+        <div className="h-3 w-2/5 rounded-full bg-background" />
+        <div className="h-6 w-1/2 rounded-lg bg-background" />
+      </div>
+    </div>
+  );
 }

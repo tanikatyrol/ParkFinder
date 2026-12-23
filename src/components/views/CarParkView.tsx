@@ -1,9 +1,9 @@
 "use client";
 
-import { MapPinned, Plus, SearchX } from "lucide-react";
+import { Banknote, Clock, MapPinned, NotebookPen, Plus, Ruler, SquareParking } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, ViewTransition } from "react";
 import { findCarPark, pointOf } from "@/lib/carparks/data";
 import {
   accessText,
@@ -11,24 +11,24 @@ import {
   carParkTitle,
   carParkType,
   formatDay,
-  formatDistance,
   hoursText,
   isCovered,
   maxStayText,
   priceText,
-  walkMinutes,
 } from "@/lib/carparks/describe";
 import { searchMemory } from "@/lib/carparks/memory";
 import type { CarPark, Favourite } from "@/lib/carparks/types";
 import { LIMITS } from "@/lib/config";
 import { distanceMeters } from "@/lib/geo";
+import { CarParkIcon, Distance } from "../carparks/CarParkItem";
 import { FavouriteButton } from "../carparks/FavouriteButton";
 import { Screen, TopBar } from "../layout/Screen";
 import { Directions } from "../parking/Directions";
 import { ParkingMap } from "../parking/ParkingMap";
 import { useParking } from "../providers/ParkingProvider";
 import { Button, buttonClass } from "../ui/Button";
-import { Card, CardTitle } from "../ui/Card";
+import { Card, cardClass, CardTitle } from "../ui/Card";
+import { inputClass } from "../ui/ChipSelect";
 import { EmptyState, ErrorState, Spinner } from "../ui/States";
 import { useToast } from "../ui/Toast";
 
@@ -62,10 +62,10 @@ function Notes({ carPark, saved }: { carPark: CarPark; saved: Favourite | undefi
           }
         }}
       >
-        <label htmlFor="note" className="mb-1 block font-semibold">
-          Your price or tip
-        </label>
-        <p className="mb-2 text-sm text-text-secondary">Only on this phone. Shown in your lists so you can compare.</p>
+        <CardTitle icon={NotebookPen}>
+          <label htmlFor="note">Your price or tip</label>
+        </CardTitle>
+        <p className="-mt-1 mb-2 text-sm text-text-secondary">Only on this phone. Shown in your lists so you can compare.</p>
         <textarea
           id="note"
           value={text}
@@ -73,10 +73,10 @@ function Notes({ carPark, saved }: { carPark: CarPark; saved: Favourite | undefi
           maxLength={LIMITS.location}
           rows={2}
           placeholder="e.g. RM4 first hour, then RM2"
-          className="w-full rounded-2xl bg-surface px-4 py-3 ring-1 ring-border"
+          className={`${inputClass} py-3`}
         />
         {changed && (
-          <Button type="submit" variant="soft" className="mt-2 w-full" loading={busy}>
+          <Button type="submit" variant="soft" className="mt-2 w-full animate-rise" loading={busy}>
             Save note
           </Button>
         )}
@@ -85,15 +85,44 @@ function Notes({ carPark, saved }: { carPark: CarPark; saved: Favourite | undefi
   );
 }
 
-function Facts({ carPark }: { carPark: CarPark }) {
-  const missing = "Not recorded"; // also what an unknown price says
+function Fact({ icon: Icon, label, value }: { icon: typeof Clock; label: string; value: string | null }) {
+  return (
+    <div className={`${cardClass} p-3.5`}>
+      <dt className="flex items-center gap-1.5 text-xs font-semibold text-text-secondary">
+        <Icon aria-hidden className="size-4 text-link" />
+        {label}
+      </dt>
+      <dd className={`mt-1.5 leading-snug wrap-break-word ${value ? "font-bold" : "text-sm text-text-secondary"}`}>
+        {value ?? "Not recorded"}
+      </dd>
+    </div>
+  );
+}
+
+/** The four things people compare before choosing. */
+function KeyFacts({ carPark }: { carPark: CarPark }) {
+  const price = priceText(carPark);
+  return (
+    <>
+      <dl className="grid grid-cols-2 gap-3">
+        <Fact icon={Banknote} label="Price" value={price === "Price not recorded" ? null : price} />
+        <Fact icon={Clock} label="Opening hours" value={hoursText(carPark)} />
+        <Fact icon={SquareParking} label="Total spaces" value={carPark.capacity ? String(carPark.capacity) : null} />
+        <Fact icon={Ruler} label="Height limit" value={carPark.height ?? null} />
+      </dl>
+      <p className="mt-3 flex items-center gap-2.5 rounded-2xl border border-border bg-card px-4 py-3 text-sm">
+        <span aria-hidden className="size-2.5 shrink-0 rounded-full border-2 border-secondary" />
+        <span className="text-text-secondary">
+          <b className="font-semibold text-text">Spaces free now: no live information.</b> Check the signs at the entrance.
+        </span>
+      </p>
+    </>
+  );
+}
+
+function Details({ carPark }: { carPark: CarPark }) {
   const rows: [string, string | null][] = [
-    ["Price", priceText(carPark)],
-    ["Opening hours", hoursText(carPark) ?? missing],
-    ["Spaces free now", "No live information"],
-    ["Total spaces", carPark.capacity ? String(carPark.capacity) : missing],
-    ["Height limit", carPark.height ?? missing],
-    ["Who can park", accessText(carPark) ?? missing],
+    ["Who can park", accessText(carPark) ?? "Not recorded"],
     ["Type", carParkType(carPark) + (isCovered(carPark) ? " (covered)" : "")],
     ["Longest stay", maxStayText(carPark)],
     ["Accessible spaces", carPark.disabled ? String(carPark.disabled) : null],
@@ -102,16 +131,15 @@ function Facts({ carPark }: { carPark: CarPark }) {
     ["Address", carPark.address ?? null],
   ];
   return (
-    <Card>
+    <Card className="py-2!">
+      <h2 className="sr-only">Details</h2>
       <dl className="divide-y divide-border">
         {rows.map(
           ([label, value]) =>
             value && (
-              <div key={label} className="grid grid-cols-[2fr_3fr] gap-3 py-2.5 first:pt-0 last:pb-0">
+              <div key={label} className="grid grid-cols-[2fr_3fr] gap-3 py-3">
                 <dt className="text-text-secondary">{label}</dt>
-                <dd className={`wrap-break-word ${/not recorded$|^No live/i.test(value) && !value.startsWith("Paid") ? "text-text-secondary" : "font-semibold"}`}>
-                  {value}
-                </dd>
+                <dd className={`wrap-break-word ${value === "Not recorded" ? "text-text-secondary" : "font-semibold"}`}>{value}</dd>
               </div>
             ),
         )}
@@ -129,6 +157,8 @@ export function CarParkView() {
   const [loaded, setLoaded] = useState<{ id: string; carPark: CarPark | null; failed: boolean } | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [fromSearch] = useState(() => searchMemory.visited);
+  // The one just tapped shows at once, while the data loads.
+  const [opened] = useState(() => searchMemory.opened);
 
   useEffect(() => {
     const point = parseAt(at);
@@ -145,7 +175,7 @@ export function CarParkView() {
   const saved = favourites.find((f) => f.carPark.id === id);
   const answer = loaded?.id === id ? loaded : null;
   // The saved copy covers being offline, or the car park leaving the data.
-  const carPark = answer?.carPark ?? saved?.carPark ?? null;
+  const carPark = answer?.carPark ?? saved?.carPark ?? (!answer && opened?.id === id ? opened : null);
   const origin = searchMemory.origin;
 
   const header = (
@@ -153,7 +183,7 @@ export function CarParkView() {
       title="Car park"
       backHref="/parking"
       onBack={fromSearch ? () => router.back() : undefined}
-      action={carPark && <FavouriteButton carPark={carPark} className="border border-border bg-card" />}
+      action={carPark && <FavouriteButton carPark={carPark} className="bg-card shadow-card ring-1 ring-border" />}
     />
   );
 
@@ -166,7 +196,7 @@ export function CarParkView() {
           <ErrorState message="Couldn't load this car park. Check your connection." onRetry={() => setAttempt((n) => n + 1)} />
         ) : (
           <EmptyState
-            icon={SearchX}
+            mood="confused"
             title="Car park not found"
             action={
               <Link href="/parking" className={buttonClass("primary", "md", "w-full")}>
@@ -188,24 +218,38 @@ export function CarParkView() {
 
   return (
     <Screen width="wide" header={header}>
-      <div className="space-y-4 pt-2 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0">
-        <div className="space-y-4">
-          <div className="px-1">
-            {metres !== null && origin && (
-              <p className="text-sm font-bold text-primary">
-                {formatDistance(metres)} from {origin.kind === "me" ? "you" : origin.name}
-                {metres < 2000 && ` · about ${walkMinutes(metres)} min walk`}
-              </p>
-            )}
-            <h2 className="text-2xl font-bold tracking-tight wrap-break-word">{carParkTitle(carPark)}</h2>
-            {subtitle && <p className="text-text-secondary">{subtitle}</p>}
+      <div className="flex flex-col gap-4 pt-2 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6">
+        <div className="contents lg:flex lg:flex-col lg:gap-4">
+          <div className="order-1 flex items-start gap-3.5 px-1">
+            <CarParkIcon carPark={carPark} className="size-14" />
+            <div className="min-w-0 flex-1">
+              <h2 className="text-2xl leading-tight font-extrabold tracking-tight wrap-break-word">
+                <ViewTransition name={`carpark-${carPark.id}`} share="retitle" default="none">
+                  <span className="block">{carParkTitle(carPark)}</span>
+                </ViewTransition>
+              </h2>
+              {subtitle && <p className="text-text-secondary">{subtitle}</p>}
+              {metres !== null && origin && (
+                <p className="mt-1 flex flex-wrap items-center gap-x-1.5">
+                  <Distance metres={metres} />
+                  <span className="text-sm text-text-secondary">from {origin.kind === "me" ? "you" : origin.name}</span>
+                </p>
+              )}
+            </div>
           </div>
-          <Facts carPark={carPark} />
-          <Notes key={`${carPark.id}:${saved?.note ?? ""}`} carPark={carPark} saved={saved} />
+          <div className="order-2">
+            <KeyFacts carPark={carPark} />
+          </div>
+          <div className="order-4">
+            <Details carPark={carPark} />
+          </div>
+          <div className="order-5">
+            <Notes key={`${carPark.id}:${saved?.note ?? ""}`} carPark={carPark} saved={saved} />
+          </div>
         </div>
 
-        <div className="space-y-4">
-          <Card>
+        <div className="contents lg:sticky lg:top-20 lg:flex lg:flex-col lg:gap-4">
+          <Card className="order-3">
             <CardTitle icon={MapPinned}>Getting there</CardTitle>
             <ParkingMap
               latitude={latitude}
@@ -213,23 +257,26 @@ export function CarParkView() {
               carPark
               label="Map showing the car park"
               offlineNote="Map pictures need internet."
+              className="h-48 lg:h-72"
             />
             <div className="mt-3">
               <Directions latitude={latitude} longitude={longitude} mode="driving" />
             </div>
           </Card>
-          <Link href={`/save?place=${encodeURIComponent(place)}`} className={buttonClass("primary", "lg", "w-full")}>
-            <Plus aria-hidden className="size-6" />
-            I&apos;m parking here
-          </Link>
-          <p className="px-1 text-sm text-text-secondary">
+          <div className="float-action order-6 lg:static lg:before:hidden">
+            <Link href={`/save?place=${encodeURIComponent(place)}`} className={buttonClass("primary", "lg", "w-full")}>
+              <Plus aria-hidden className="size-6" />
+              I&apos;m parking here
+            </Link>
+          </div>
+          <p className="order-7 px-1 text-sm text-text-secondary">
             From OpenStreetMap{carPark.edited && `, last edited there ${formatDay(carPark.edited)}`}. Something wrong or
             missing?{" "}
             <a
               href={`https://www.openstreetmap.org/note/new#map=19/${latitude}/${longitude}&layers=N`}
               target="_blank"
               rel="noreferrer"
-              className="font-semibold text-primary underline hover:text-primary-light"
+              className="font-semibold text-link underline hover:text-link-hover"
             >
               Report it to OpenStreetMap
             </a>

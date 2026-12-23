@@ -1,16 +1,20 @@
 "use client";
 
 import { Eye, EyeOff, MailCheck } from "lucide-react";
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { authErrorMessage, linkError } from "@/lib/auth-errors";
-import { getSupabase } from "@/lib/supabase/client";
-import { LogoMark } from "../brand/Logo";
+import { useKeptInvite } from "@/lib/invite";
+import { getSupabase, homeAddress } from "@/lib/supabase/client";
+import { Logo } from "../brand/Logo";
+import { Parky } from "../brand/Parky";
 import { Button } from "../ui/Button";
+import { cardClass } from "../ui/Card";
+import { inputClass } from "../ui/ChipSelect";
+import { GOOGLE_ATTEMPT, GoogleButton, useGoogleEnabled } from "./GoogleSignIn";
 
 type Mode = "sign-in" | "sign-up" | "forgot";
 
-export const fieldClass =
-  "min-h-13 w-full rounded-2xl bg-surface px-4 ring-1 ring-border";
+export const fieldClass = `${inputClass} min-h-13`;
 
 export function PasswordField({
   value,
@@ -45,7 +49,7 @@ export function PasswordField({
           type="button"
           onClick={() => setVisible((v) => !v)}
           aria-label={visible ? "Hide password" : "Show password"}
-          className="absolute top-1/2 right-1 grid size-11 -translate-y-1/2 place-items-center rounded-xl text-text-secondary transition-colors hover:text-primary"
+          className="absolute top-1/2 right-1 grid size-11 -translate-y-1/2 place-items-center rounded-xl text-text-secondary transition-colors hover:text-link"
         >
           {visible ? <EyeOff aria-hidden className="size-5" /> : <Eye aria-hidden className="size-5" />}
         </button>
@@ -59,9 +63,19 @@ export function AuthScreen() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(() => linkError(window.location.hash));
+  const [error, setError] = useState<string | null>(() =>
+    linkError(window.location.hash, sessionStorage.getItem(GOOGLE_ATTEMPT) !== null),
+  );
   const [sent, setSent] = useState<string | null>(null);
   const emailId = useId();
+  const google = useGoogleEnabled();
+  const invited = useKeptInvite() !== null;
+
+  useEffect(() => {
+    // The message is on screen now: don't keep the error in the address bar.
+    sessionStorage.removeItem(GOOGLE_ATTEMPT);
+    if (linkError(window.location.hash)) window.history.replaceState(null, "", window.location.pathname);
+  }, []);
 
   const switchMode = (next: Mode) => {
     setMode(next);
@@ -84,7 +98,7 @@ export function AuthScreen() {
         const { data, error } = await auth.signUp({
           email: address,
           password,
-          options: { emailRedirectTo: window.location.origin },
+          options: { emailRedirectTo: homeAddress() },
         });
         if (error) throw error;
         // With email confirmation on, Supabase hides whether the account exists.
@@ -103,7 +117,10 @@ export function AuthScreen() {
         setSent(`If ${address} has an account, a reset link is on its way.`);
       }
     } catch (problem) {
-      setError(authErrorMessage(problem as Error));
+      // An account made with Google has no password, so the email form can't open it.
+      const { code } = problem as { code?: string };
+      const tryGoogle = google && ["invalid_credentials", "user_already_exists", "email_exists"].includes(code ?? "");
+      setError(authErrorMessage(problem as Error) + (tryGoogle ? " If you use Google, tap Continue with Google." : ""));
     } finally {
       setBusy(false);
     }
@@ -112,16 +129,38 @@ export function AuthScreen() {
   const titles = { "sign-in": "Sign in", "sign-up": "Create account", forgot: "Reset password" };
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-md animate-rise flex-col justify-center px-5 py-10">
-      <div className="mb-7 text-center">
-        <LogoMark className="mx-auto mb-4 size-20" />
-        <h1 className="text-3xl font-bold tracking-tight">ParkFinder</h1>
+    <main className="mx-auto flex min-h-dvh w-full max-w-md animate-rise flex-col justify-center px-4 py-8">
+      <div className="mb-5 flex flex-col items-center text-center">
+        <Parky mood={error ? "confused" : sent ? "happy" : "welcome"} className="mb-1 h-32 w-36" />
+        <h1>
+          <Logo />
+        </h1>
         <p className="mt-1.5 text-text-secondary">Never forget where you parked.</p>
       </div>
 
-      <div className="rounded-4xl border border-border-subtle bg-card p-6">
+      {invited && (
+        <p role="status" className="mb-4 rounded-2xl bg-blue-light px-4 py-3 text-center text-sm font-semibold ring-1 ring-blue/25">
+          To join the car you&apos;ve been invited to, sign in or create an account.
+        </p>
+      )}
+
+      <div className={`${cardClass} p-5`}>
+        {google && mode !== "forgot" && (
+          <>
+            <GoogleButton
+              onError={(message) => {
+                setSent(null);
+                setError(message);
+              }}
+            />
+            <p className="my-4 flex items-center gap-3 text-sm text-text-secondary before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border">
+              or use email
+            </p>
+          </>
+        )}
+
         {mode !== "forgot" ? (
-          <div role="tablist" aria-label="Sign in or create account" className="mb-5 grid grid-cols-2 gap-1 rounded-2xl bg-surface p-1">
+          <div role="tablist" aria-label="Sign in or create account" className="mb-5 grid grid-cols-2 gap-1 rounded-2xl bg-background p-1">
             {(["sign-in", "sign-up"] as const).map((tab) => (
               <button
                 key={tab}
@@ -129,7 +168,7 @@ export function AuthScreen() {
                 role="tab"
                 aria-selected={mode === tab}
                 onClick={() => switchMode(tab)}
-                className={`min-h-11 rounded-xl text-sm font-bold transition ${mode === tab ? "bg-elevated text-primary ring-1 ring-border" : "text-text-secondary hover:text-text"}`}
+                className={`min-h-11 rounded-xl text-sm font-bold transition ${mode === tab ? "bg-card text-link shadow-card" : "text-text-secondary hover:text-text"}`}
               >
                 {titles[tab]}
               </button>
@@ -143,13 +182,13 @@ export function AuthScreen() {
         )}
 
         {sent && (
-          <p role="status" className="mb-4 flex gap-2.5 rounded-2xl bg-success/10 px-4 py-3 text-sm ring-1 ring-success/30">
-            <MailCheck aria-hidden className="mt-0.5 size-5 shrink-0 text-success" />
+          <p role="status" className="mb-4 flex animate-rise gap-2.5 rounded-2xl bg-success/10 px-4 py-3 text-sm ring-1 ring-success/30">
+            <MailCheck aria-hidden className="mt-0.5 size-5 shrink-0 text-success-ink" />
             <span className="min-w-0 wrap-break-word">{sent}</span>
           </p>
         )}
         {error && (
-          <p role="alert" className="mb-4 rounded-2xl bg-error/10 px-4 py-3 text-sm text-error ring-1 ring-error/30">
+          <p role="alert" className="mb-4 animate-rise rounded-2xl bg-error/10 px-4 py-3 text-sm text-error-ink ring-1 ring-error/30">
             {error}
           </p>
         )}
@@ -183,18 +222,18 @@ export function AuthScreen() {
           </Button>
         </form>
 
-        <div className="mt-4 text-center">
+        <div className="mt-3 text-center">
           <button
             type="button"
             onClick={() => switchMode(mode === "forgot" ? "sign-in" : "forgot")}
-            className="rounded-lg p-2 text-sm font-semibold text-primary hover:text-primary-light"
+            className="min-h-11 rounded-lg px-3 text-sm font-semibold text-link hover:text-link-hover"
           >
             {mode === "forgot" ? "Back to sign in" : "Forgot password?"}
           </button>
         </div>
       </div>
 
-      <p className="mt-6 text-center text-sm text-text-secondary">Your parking records are private to your account.</p>
+      <p className="mt-5 text-center text-sm text-text-secondary">Only you, and people you share a car with, can see your records.</p>
     </main>
   );
 }

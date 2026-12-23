@@ -3,11 +3,14 @@
 import { useId, useState } from "react";
 
 export const chipClass = (selected: boolean) =>
-  `min-h-11 min-w-11 rounded-xl px-4 text-[0.95rem] font-semibold transition active:scale-95 ${
+  `min-h-11 min-w-11 rounded-xl px-4 text-[0.95rem] font-semibold transition duration-150 active:scale-95 ${
     selected
-      ? "bg-primary text-on-primary hover:bg-primary-hover"
-      : "bg-elevated text-text ring-1 ring-border hover:text-primary hover:ring-primary/60"
+      ? "bg-selected text-white shadow-raised"
+      : "bg-card text-text ring-1 ring-border hover:text-link hover:ring-blue/50"
   }`;
+
+export const inputClass =
+  "w-full rounded-xl bg-card px-4 ring-1 ring-field transition-shadow hover:ring-blue/50 focus:ring-blue";
 
 /** Tap-friendly single choice with an "Other" option for anything else. */
 export function ChipSelect({
@@ -71,7 +74,7 @@ export function ChipSelect({
             placeholder={placeholder}
             maxLength={maxLength}
             autoComplete="off"
-            className="mt-2 min-h-12 w-full rounded-xl bg-surface px-4 font-semibold ring-1 ring-border placeholder:font-normal"
+            className={`${inputClass} mt-2 min-h-12 font-semibold placeholder:font-normal`}
           />
         </>
       )}

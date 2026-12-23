@@ -72,4 +72,6 @@ export const LIMITS = {
   zone: 50,
   bay: 50,
   notes: 2000,
+  vehicleName: 40,
+  plate: 20,
 } as const;

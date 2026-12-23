@@ -1,6 +1,8 @@
+export const cardClass = "rounded-card border border-border bg-card shadow-card";
+
 export function Card({ className = "", children, ...props }: React.HTMLAttributes<HTMLElement>) {
   return (
-    <section className={`rounded-3xl border border-border-subtle bg-card p-5 ${className}`} {...props}>
+    <section className={`${cardClass} p-5 ${className}`} {...props}>
       {children}
     </section>
   );
@@ -17,8 +19,12 @@ export function CardTitle({
 }) {
   return (
     <div className="mb-3 flex items-center justify-between gap-3">
-      <h2 className="flex items-center gap-2 text-[0.95rem] font-semibold">
-        {Icon && <Icon aria-hidden className="size-4.5 text-primary" />}
+      <h2 className="flex items-center gap-2.5 font-semibold">
+        {Icon && (
+          <span className="grid size-8 place-items-center rounded-[0.625rem] bg-blue-light text-link">
+            <Icon aria-hidden className="size-4.5" />
+          </span>
+        )}
         {children}
       </h2>
       {action}

@@ -22,7 +22,7 @@ export async function notify(title: string, body: string, url = "/find") {
     body,
     icon: "/icons/icon-192.png",
     badge: "/icons/badge-96.png",
-    tag: "parkfinder-reminder",
+    tag: `parkfinder-reminder:${url}`, // one per parked vehicle
     data: { url },
   };
   try {

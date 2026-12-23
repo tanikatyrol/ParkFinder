@@ -2,59 +2,9 @@ import "fake-indexeddb/auto";
 import { beforeEach, describe, expect, it } from "vitest";
 import { moveLocalRecords } from "@/lib/data/local";
 import { ParkingStore, removeFromDevice } from "@/lib/data/store";
-import { RemoteError, SyncEngine, type RemoteStore } from "@/lib/data/sync";
-import type { LocalPhoto, ParkingDetails, ParkingSession } from "@/lib/types";
-
-/** In-memory stand-in for Supabase with switchable network failures. */
-class FakeRemote implements RemoteStore {
-  sessions = new Map<string, ParkingSession>();
-  files = new Map<string, Blob>();
-  ready = true;
-  offline = false;
-  uploads = 0;
-  beforeUpsert?: () => Promise<void>;
-
-  private net() {
-    if (this.offline) throw new RemoteError("Failed to fetch", true);
-  }
-  async isReady() {
-    return this.ready;
-  }
-  async fetchSessions() {
-    this.net();
-    return [...this.sessions.values()].map((s) => structuredClone(s));
-  }
-  async upsertSession(session: ParkingSession) {
-    this.net();
-    await this.beforeUpsert?.();
-    const existing = this.sessions.get(session.id);
-    this.sessions.set(session.id, { ...session, photos: existing?.photos ?? [] });
-  }
-  async deleteSession(session: ParkingSession) {
-    this.net();
-    this.sessions.delete(session.id);
-    for (const key of this.files.keys()) if (key.includes(session.id)) this.files.delete(key);
-  }
-  async addPhoto(sessionId: string, photo: LocalPhoto, blob: Blob) {
-    this.net();
-    this.uploads++;
-    const path = `u/${sessionId}/${photo.id}.jpg`;
-    this.files.set(path, blob);
-    const session = this.sessions.get(sessionId)!;
-    session.photos.push({ id: photo.id, storagePath: path, createdAt: photo.createdAt });
-    return path;
-  }
-  async deletePhoto(sessionId: string, photo: LocalPhoto) {
-    this.net();
-    this.files.delete(`u/${sessionId}/${photo.id}.jpg`);
-    const session = this.sessions.get(sessionId);
-    if (session) session.photos = session.photos.filter((p) => p.id !== photo.id);
-  }
-  async downloadPhoto(path: string) {
-    this.net();
-    return this.files.get(path)!;
-  }
-}
+import { RemoteError, SyncEngine } from "@/lib/data/sync";
+import type { ParkingDetails, ParkingSession } from "@/lib/types";
+import { FakeRemote } from "./fake-remote";
 
 const details = (over: Partial<ParkingDetails> = {}): ParkingDetails => ({
   parkingLocation: "Suria KLCC",

@@ -3,21 +3,26 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import type { LocalSession } from "@/lib/types";
+import { Parky } from "../brand/Parky";
 import { Screen, TopBar } from "../layout/Screen";
 import { KeepSpotsNotice } from "../parking/KeepSpotsNotice";
 import { ParkingForm } from "../parking/ParkingForm";
 import { useParking } from "../providers/ParkingProvider";
+import { useCelebrate } from "../ui/Celebration";
 import { ErrorState, Spinner } from "../ui/States";
 import { useToast } from "../ui/Toast";
 
 export function SaveView() {
-  const { ready, current, sessions, saveParking, loadError, retry } = useParking();
+  const { ready, parked, sessions, saveParking, loadError, retry } = useParking();
   const router = useRouter();
   const toast = useToast();
-  const place = useSearchParams().get("place") ?? "";
+  const celebrate = useCelebrate();
+  const query = useSearchParams();
+  const place = query.get("place") ?? "";
+  const vehicle = query.get("vehicle");
   // Remember what was current when the screen opened (saving changes it).
-  const [previous, setPrevious] = useState<LocalSession | null | undefined>(undefined);
-  if (ready && previous === undefined) setPrevious(current);
+  const [previous, setPrevious] = useState<LocalSession[]>();
+  if (ready && !previous) setPrevious(parked);
   const [firstSave, setFirstSave] = useState<boolean>();
   if (ready && firstSave === undefined) setFirstSave(sessions.length === 0);
 
@@ -30,9 +35,18 @@ export function SaveView() {
       ) : (
         <>
         {firstSave && <KeepSpotsNotice className="mt-2 mb-2" />}
+        {firstSave && (
+          <div className="flex items-center gap-2 px-1 pt-1">
+            <Parky mood="guide" className="h-20 w-24 shrink-0" />
+            <p className="relative rounded-2xl bg-card px-4 py-3 text-sm font-medium shadow-card ring-1 ring-border before:absolute before:top-1/2 before:-left-1.5 before:size-3 before:-translate-y-1/2 before:rotate-45 before:border-b before:border-l before:border-border before:bg-card">
+              A photo of the floor sign is often all you need.
+            </p>
+          </div>
+        )}
         <ParkingForm
-          currentSpot={previous}
+          currentSpots={previous}
           defaultPlace={place}
+          defaultVehicle={vehicle}
           submitLabel="Save Parking"
           onSubmit={async (details, photos, { gpsMissed }) => {
             const saved = await saveParking(details, photos.add);
@@ -43,8 +57,9 @@ export function SaveView() {
               router.replace(`/session?id=${saved.id}`);
               return;
             }
-            toast(gpsMissed ? "Parking saved, without a GPS location" : "Parking saved", gpsMissed ? "info" : "success");
-            router.replace("/find");
+            if (gpsMissed) toast("Parking saved, without a GPS location", "info");
+            else celebrate({ title: "Parking saved!", message: "I'll remember where your car is." });
+            router.replace(`/find?id=${saved.id}`);
           }}
         />
         </>

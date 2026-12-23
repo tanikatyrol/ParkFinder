@@ -1,6 +1,6 @@
 "use client";
 
-import { Navigation } from "lucide-react";
+import { Car, Footprints } from "lucide-react";
 import { mapsLinks, type TravelMode } from "@/lib/geo";
 import { useAppleDevice } from "@/lib/install";
 import { buttonClass } from "../ui/Button";
@@ -14,10 +14,11 @@ export function Directions({ latitude, longitude, mode }: { latitude: number; lo
     ...(mode === "driving" ? [{ name: "Waze", href: links.waze }] : []),
     ...(apple ? [{ name: "Apple Maps", href: links.apple }] : []),
   ];
+  const Icon = mode === "walking" ? Footprints : Car;
   return (
     <div>
       <p className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-text-secondary">
-        <Navigation aria-hidden className="size-4" />
+        <Icon aria-hidden className="size-4" />
         {mode === "walking" ? "Walk there with" : "Drive there with"}
       </p>
       <div className="grid auto-cols-fr grid-flow-col gap-2">

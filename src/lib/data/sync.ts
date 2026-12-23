@@ -3,14 +3,18 @@
  * first, then download the server's view. Every operation is idempotent, so a
  * dropped connection can simply be retried.
  */
-import type { LocalPhoto, ParkingSession } from "../types";
+import type { LocalPhoto, LocalSession, ParkingSession, Vehicle } from "../types";
 import type { ParkingStore } from "./store";
 
 export interface RemoteStore {
   /** False when there's no usable login (e.g. offline with an expired token). */
   isReady(): Promise<boolean>;
+  fetchVehicles(): Promise<Vehicle[]>;
+  /** Only ever called for your own vehicles. */
+  upsertVehicle(vehicle: Vehicle): Promise<void>;
+  deleteVehicle(id: string): Promise<void>;
   fetchSessions(): Promise<ParkingSession[]>;
-  upsertSession(session: ParkingSession): Promise<void>;
+  upsertSession(session: LocalSession): Promise<void>;
   deleteSession(session: ParkingSession): Promise<void>;
   /** Uploads the image and records it; returns the storage path. */
   addPhoto(sessionId: string, photo: LocalPhoto, blob: Blob): Promise<string>;
@@ -88,10 +92,15 @@ export class SyncEngine {
     return this.running;
   }
 
+  /** Runs a task while nothing is syncing, in this tab or another. */
+  hold<T>(task: () => Promise<T>): Promise<T> {
+    return this.withLock(task);
+  }
+
   /** Prevents two open tabs from uploading the same change at once. */
-  private withLock(task: () => Promise<void>): Promise<void> {
+  private withLock<T>(task: () => Promise<T>): Promise<T> {
     const locks = typeof navigator !== "undefined" ? navigator.locks : undefined;
-    return locks ? locks.request(`parkfinder-sync:${this.store.userId}`, task) : task();
+    return locks ? (locks.request(`parkfinder-sync:${this.store.userId}`, task) as Promise<T>) : task();
   }
 
   private async runOnce() {
@@ -101,7 +110,10 @@ export class SyncEngine {
         return;
       }
       this.set({ status: "syncing", error: null });
-      const failures = await this.push();
+      // Vehicles first: records point at them, and the list says what's still shared with you.
+      const failures = await this.pushVehicles();
+      await this.store.mergeVehicles(await this.remote.fetchVehicles());
+      failures.push(...(await this.push()));
       await this.store.mergeRemote(await this.remote.fetchSessions());
       if (failures.length) this.set({ status: "error", error: failures[0] });
       else this.set({ status: "idle", lastSyncedAt: new Date().toISOString() });
@@ -109,6 +121,25 @@ export class SyncEngine {
       if (isNetworkError(error)) this.set({ status: "offline", error: null });
       else this.set({ status: "error", error: error instanceof Error ? error.message : String(error) });
     }
+  }
+
+  private async pushVehicles(): Promise<string[]> {
+    const failures: string[] = [];
+    for (const vehicle of await this.store.dumpVehicles()) {
+      try {
+        if (vehicle.state === "deleted") {
+          await this.remote.deleteVehicle(vehicle.id);
+          await this.store.forgetVehicle(vehicle.id);
+        } else if (vehicle.state === "pending") {
+          await this.remote.upsertVehicle(vehicle);
+          await this.store.markVehicleSynced(vehicle.id, vehicle.rev);
+        }
+      } catch (error) {
+        if (isNetworkError(error)) throw error;
+        failures.push(error instanceof Error ? error.message : String(error));
+      }
+    }
+    return failures;
   }
 
   private async push(): Promise<string[]> {

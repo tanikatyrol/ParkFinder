@@ -17,6 +17,13 @@ describe("elapsed time", () => {
     expect(spokenDuration(27 * 60 * MIN)).toBe("1 day and 3 hours");
     expect(spokenDuration(9 * 24 * 60 * MIN)).toBe("9 days");
   });
+
+  it("doesn't say you parked what someone else saved, or call every vehicle a car", () => {
+    const parked = "2026-12-22T00:00:00.000Z";
+    const later = Date.parse(parked) + 5 * MIN;
+    expect(parkedAgoSentence(parked, later, { own: false, several: true })).toBe("Parked 5 minutes ago.");
+    expect(parkedAgoSentence(parked, later, { several: true })).toBe("You parked 5 minutes ago.");
+  });
 });
 
 describe("floor labels", () => {
@@ -79,7 +86,7 @@ describe("configuration", () => {
   });
 });
 
-describe("email link errors", () => {
+describe("errors from email links and Google", () => {
   it("stays quiet for a normal address", () => {
     expect(linkError("")).toBeNull();
     expect(linkError("#access_token=abc&type=recovery")).toBeNull();
@@ -90,8 +97,16 @@ describe("email link errors", () => {
   });
 
   it("never repeats text from the address bar", () => {
-    const message = linkError("#error=x&error_description=Call+this+number+now");
-    expect(message).toMatch(/didn't work/);
+    const message = linkError("#error=x&error_code=y&error_description=Call+this+number+now");
+    expect(message).toMatch(/email link didn't work/);
     expect(message).not.toMatch(/number/);
+  });
+
+  it("puts Google problems down to Google", () => {
+    expect(linkError("#error=access_denied")).toMatch(/Google sign-in didn't finish/); // pressed Cancel
+    // e.g. a wrong client secret, seen right after leaving for Google
+    expect(linkError("#error=server_error&error_code=unexpected_failure", true)).toMatch(/Google/);
+    expect(linkError("#error=access_denied&error_code=otp_expired", true)).toMatch(/email link has expired/);
+    expect(linkError("#access_token=abc", true)).toBeNull();
   });
 });

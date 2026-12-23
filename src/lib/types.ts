@@ -23,6 +23,8 @@ export interface ParkingDetails {
   locationAccuracy: number | null;
   parkedAt: string;
   remindAt: string | null;
+  /** Which vehicle is parked. Missing or null means your first one. */
+  vehicleId?: string | null;
 }
 
 export interface ParkingSession extends ParkingDetails {
@@ -48,4 +50,34 @@ export interface LocalSession extends Omit<ParkingSession, "photos"> {
   /** Bumped on every local change so sync never overwrites newer edits. */
   rev: number;
   syncError?: string;
+  /** True once the server has had this record. */
+  uploaded?: boolean;
+  /** What changed since the last upload. Only used for records saved by someone else. */
+  changed?: (keyof ParkingDetails | "endedAt")[];
+}
+
+/** Someone a vehicle is shared with. */
+export interface VehicleMember {
+  userId: string;
+  /** Their email address. */
+  label: string;
+  joinedAt: string;
+}
+
+export interface Vehicle {
+  id: string;
+  /** Who added it, and the only one who can rename, share or delete it. */
+  ownerId: string;
+  name: string;
+  plate: string;
+  /** The owner's email address, for the people it's shared with. */
+  ownerLabel: string | null;
+  members: VehicleMember[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface LocalVehicle extends Vehicle {
+  state: SyncState;
+  rev: number;
 }

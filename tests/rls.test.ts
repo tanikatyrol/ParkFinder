@@ -1,5 +1,5 @@
 /**
- * Runs the real migration on an in-process Postgres (PGlite) and checks that
+ * Runs the real migrations on an in-process Postgres (PGlite) and checks that
  * one user can never reach another user's data. Requests are simulated the
  * same way Supabase runs them: switch role, set the JWT claims.
  */
@@ -9,7 +9,9 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
 const stubs = read("./supabase-stubs.sql");
-const migration = read("../supabase/migrations/20261222000000_parkfinder.sql");
+const migrations = ["20261222000000_parkfinder.sql", "20261222060000_delete_account.sql", "20261223000000_vehicles.sql"].map(
+  (file) => read(`../supabase/migrations/${file}`),
+);
 
 const ALICE = "11111111-1111-4111-8111-111111111111";
 const BOB = "22222222-2222-4222-8222-222222222222";
@@ -19,7 +21,8 @@ describe.each([
   ["new project (no default grants)", ""],
   [
     "older project (broad default grants)",
-    "alter default privileges in schema public grant all on tables to anon, authenticated, service_role;",
+    `alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+     alter default privileges in schema public grant all on functions to anon, authenticated, service_role;`,
   ],
 ])("database security — %s", (_name, defaults) => {
   let db: PGlite;
@@ -29,8 +32,7 @@ describe.each([
     db = new PGlite();
     await db.exec(stubs);
     await db.exec(defaults);
-    await db.exec(migration);
-    await db.exec(migration); // safe to run twice
+    for (const migration of [...migrations, ...migrations]) await db.exec(migration); // safe to run twice
     await db.query("insert into auth.users (id, email) values ($1, 'a@x.my'), ($2, 'b@x.my')", [ALICE, BOB]);
   });
 
@@ -74,7 +76,7 @@ describe.each([
     ).rejects.toThrow(/row-level security/);
     await expect(
       as(ALICE, "update parking_sessions set user_id = $1 where id = $2", [BOB, aliceSession]),
-    ).rejects.toThrow(/row-level security/);
+    ).rejects.toThrow(/another account/);
   });
 
   it("supports the app's upsert and bumps updated_at", async () => {
@@ -181,5 +183,23 @@ describe.each([
     await expect(as(ALICE, "insert into parking_sessions (latitude) values (3.1)")).rejects.toThrow(
       /check constraint/,
     );
+  });
+
+  it("deletes an account only for its owner, and only once its photo files are gone", async () => {
+    const remove = "select public.delete_my_account()";
+    const count = async (table: string) => (await db.query<{ n: number }>(`select count(*)::int as n from ${table}`)).rows[0].n;
+    for (const user of [ALICE, BOB]) await as(user, "insert into parking_sessions (floor) values ('B1')");
+    await db.query("insert into storage.objects (bucket_id, name) values ('parking-photos', $1)", [`${ALICE}/s/1.jpg`]);
+    await db.query("insert into storage.objects (bucket_id, name) values ('parking-photos', $1)", [`${BOB}/s/2.jpg`]);
+
+    await expect(as(null, remove)).rejects.toThrow(/permission denied/);
+    await expect(as(ALICE, remove)).rejects.toThrow(/photos could not be removed/);
+    expect(await count("auth.users")).toBe(2);
+
+    await as(ALICE, "delete from storage.objects");
+    await as(ALICE, remove); // Bob's photo doesn't stand in the way
+    expect((await db.query("select id from auth.users")).rows).toEqual([{ id: BOB }]);
+    expect((await db.query("select distinct user_id from parking_sessions")).rows).toEqual([{ user_id: BOB }]);
+    expect(await count("storage.objects")).toBe(1);
   });
 });
