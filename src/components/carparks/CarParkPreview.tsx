@@ -74,7 +74,7 @@ export function CarParkPreview({
             type="button"
             onClick={onClose}
             aria-label="Close preview"
-            className="grid size-11 place-items-center rounded-full text-text-secondary transition hover:bg-blue-light hover:text-primary"
+            className="grid size-11 place-items-center rounded-full text-text-secondary transition hover:bg-blue-light hover:text-link"
           >
             <X aria-hidden className="size-5" />
           </button>

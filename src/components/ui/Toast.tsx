@@ -24,7 +24,7 @@ export const useToast = () => useContext(ToastContext);
 const tones = {
   success: { icon: Check, chip: "bg-success/15 text-success-ink" },
   error: { icon: CircleAlert, chip: "bg-error/15 text-error-ink" },
-  info: { icon: Info, chip: "bg-blue-light text-primary" },
+  info: { icon: Info, chip: "bg-blue-light text-link" },
 };
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {
@@ -74,7 +74,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                       dismiss(toast.id);
                       toast.action!.run();
                     }}
-                    className="pointer-events-auto -my-2 -mr-2 min-h-11 shrink-0 rounded-xl px-3 font-bold text-primary transition-colors hover:bg-blue-light"
+                    className="pointer-events-auto -my-2 -mr-2 min-h-11 shrink-0 rounded-xl px-3 font-bold text-link transition-colors hover:bg-blue-light"
                   >
                     {toast.action.label}
                   </button>

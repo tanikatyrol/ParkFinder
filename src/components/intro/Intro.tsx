@@ -18,7 +18,7 @@ function WelcomeArt() {
       <Parky mood="welcome" className="relative size-56" />
       <span className={`${pin} top-3 left-3 bg-primary text-white`}>P</span>
       <span className={`${pin} top-14 -right-2 bg-navy text-white [animation-delay:0.15s]`}>P</span>
-      <span className={`${pin} bottom-4 -left-1 bg-card text-primary [animation-delay:0.3s]`}>P</span>
+      <span className={`${pin} bottom-4 -left-1 bg-card text-link [animation-delay:0.3s]`}>P</span>
     </div>
   );
 }
@@ -29,7 +29,7 @@ function SaveArt() {
       <Parky mood="happy" className="absolute -top-2 right-3 h-24 w-26" />
       <div className="relative rounded-card bg-navy p-3.5 text-white shadow-overlay">
         <div className="grid grid-cols-2 gap-2.5 text-center">
-          <div className="rounded-2xl bg-white py-3 text-navy">
+          <div className="rounded-2xl bg-tile py-3 text-tile-ink">
             <p className="text-[0.65rem] font-bold tracking-[0.18em] text-text-secondary">FLOOR</p>
             <p className="text-4xl font-extrabold">B2</p>
           </div>
@@ -71,7 +71,7 @@ function FindArt() {
       </div>
       <div className="flex items-center justify-between gap-2 p-3.5">
         <span className="rounded-lg bg-navy px-2.5 py-1 text-base font-bold text-white">Bay 128</span>
-        <span className="flex items-center gap-1.5 rounded-xl bg-blue-light px-3 py-2 text-sm font-semibold text-primary">
+        <span className="flex items-center gap-1.5 rounded-xl bg-blue-light px-3 py-2 text-sm font-semibold text-link">
           <Navigation className="size-4" /> Walk there
         </span>
       </div>
@@ -95,7 +95,7 @@ function Extras() {
       <ul className="space-y-2.5 text-left">
         {items.map(({ icon: Icon, text }, i) => (
           <li key={text} className={`${cardClass} stagger flex items-center gap-3.5 p-3.5`} style={{ "--i": i } as React.CSSProperties}>
-            <span className="grid size-11 shrink-0 place-items-center rounded-full bg-blue-light text-primary">
+            <span className="grid size-11 shrink-0 place-items-center rounded-full bg-blue-light text-link">
               <Icon aria-hidden className="size-5.5" />
             </span>
             <span className="font-semibold">{text}</span>
@@ -181,7 +181,7 @@ export function Intro({ replay, onDone }: { replay: boolean; onDone: () => void 
           <button
             type="button"
             onClick={onDone}
-            className="min-h-11 rounded-xl px-3 font-semibold text-text-secondary transition-colors hover:text-primary"
+            className="min-h-11 rounded-xl px-3 font-semibold text-text-secondary transition-colors hover:text-link"
           >
             {replay ? "Close" : "Skip"}
           </button>
@@ -197,8 +197,8 @@ export function Intro({ replay, onDone }: { replay: boolean; onDone: () => void 
             </div>
           )}
           {!slide.art && <Parky mood="excited" className="mb-2 h-32 w-36 [@media(max-height:720px)]:h-20" />}
-          {slide.step && <p className="text-sm font-bold tracking-wide text-primary uppercase">{slide.step}</p>}
-          <h1 className="mt-1 text-3xl font-extrabold tracking-tight text-navy">{slide.title}</h1>
+          {slide.step && <p className="text-sm font-bold tracking-wide text-link uppercase">{slide.step}</p>}
+          <h1 className="mt-1 text-3xl font-extrabold tracking-tight text-heading">{slide.title}</h1>
           {slide.text && (
             <p className="mt-3 max-w-xs text-lg leading-relaxed text-text-secondary [&_b]:text-text">{slide.text}</p>
           )}

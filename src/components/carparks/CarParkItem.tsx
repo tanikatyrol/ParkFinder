@@ -49,7 +49,7 @@ const TYPE_ICONS: Record<string, typeof SquareParking> = {
 export function CarParkIcon({ carPark, className = "size-12" }: { carPark: CarPark; className?: string }) {
   const Icon = TYPE_ICONS[carPark.type ?? ""] ?? SquareParking;
   return (
-    <span aria-hidden className={`grid shrink-0 place-items-center rounded-2xl bg-blue-light text-primary ${className}`}>
+    <span aria-hidden className={`grid shrink-0 place-items-center rounded-2xl bg-blue-light text-link ${className}`}>
       <Icon className="size-1/2" />
     </span>
   );
@@ -91,7 +91,7 @@ export function CarParkBadges({ carPark }: { carPark: CarPark }) {
 export function Distance({ metres, className = "" }: { metres: number; className?: string }) {
   return (
     <span className={`flex items-center gap-1.5 text-sm ${className}`}>
-      <b className="font-bold text-primary">{formatDistance(metres)}</b>
+      <b className="font-bold text-link">{formatDistance(metres)}</b>
       {metres < 2000 && (
         <span className="flex items-center gap-1 text-text-secondary">
           <span aria-hidden>·</span>

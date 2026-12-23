@@ -3,6 +3,7 @@
 import { Eye, EyeOff, MailCheck } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { authErrorMessage, linkError } from "@/lib/auth-errors";
+import { useKeptInvite } from "@/lib/invite";
 import { getSupabase, homeAddress } from "@/lib/supabase/client";
 import { Logo } from "../brand/Logo";
 import { Parky } from "../brand/Parky";
@@ -48,7 +49,7 @@ export function PasswordField({
           type="button"
           onClick={() => setVisible((v) => !v)}
           aria-label={visible ? "Hide password" : "Show password"}
-          className="absolute top-1/2 right-1 grid size-11 -translate-y-1/2 place-items-center rounded-xl text-text-secondary transition-colors hover:text-primary"
+          className="absolute top-1/2 right-1 grid size-11 -translate-y-1/2 place-items-center rounded-xl text-text-secondary transition-colors hover:text-link"
         >
           {visible ? <EyeOff aria-hidden className="size-5" /> : <Eye aria-hidden className="size-5" />}
         </button>
@@ -68,6 +69,7 @@ export function AuthScreen() {
   const [sent, setSent] = useState<string | null>(null);
   const emailId = useId();
   const google = useGoogleEnabled();
+  const invited = useKeptInvite() !== null;
 
   useEffect(() => {
     // The message is on screen now: don't keep the error in the address bar.
@@ -136,6 +138,12 @@ export function AuthScreen() {
         <p className="mt-1.5 text-text-secondary">Never forget where you parked.</p>
       </div>
 
+      {invited && (
+        <p role="status" className="mb-4 rounded-2xl bg-blue-light px-4 py-3 text-center text-sm font-semibold ring-1 ring-blue/25">
+          To join the car you&apos;ve been invited to, sign in or create an account.
+        </p>
+      )}
+
       <div className={`${cardClass} p-5`}>
         {google && mode !== "forgot" && (
           <>
@@ -160,7 +168,7 @@ export function AuthScreen() {
                 role="tab"
                 aria-selected={mode === tab}
                 onClick={() => switchMode(tab)}
-                className={`min-h-11 rounded-xl text-sm font-bold transition ${mode === tab ? "bg-card text-primary shadow-card" : "text-text-secondary hover:text-text"}`}
+                className={`min-h-11 rounded-xl text-sm font-bold transition ${mode === tab ? "bg-card text-link shadow-card" : "text-text-secondary hover:text-text"}`}
               >
                 {titles[tab]}
               </button>
@@ -218,14 +226,14 @@ export function AuthScreen() {
           <button
             type="button"
             onClick={() => switchMode(mode === "forgot" ? "sign-in" : "forgot")}
-            className="min-h-11 rounded-lg px-3 text-sm font-semibold text-primary hover:text-primary-hover"
+            className="min-h-11 rounded-lg px-3 text-sm font-semibold text-link hover:text-link-hover"
           >
             {mode === "forgot" ? "Back to sign in" : "Forgot password?"}
           </button>
         </div>
       </div>
 
-      <p className="mt-5 text-center text-sm text-text-secondary">Your parking records are private to your account.</p>
+      <p className="mt-5 text-center text-sm text-text-secondary">Only you, and people you share a car with, can see your records.</p>
     </main>
   );
 }

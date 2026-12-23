@@ -21,7 +21,7 @@ export function CardTitle({
     <div className="mb-3 flex items-center justify-between gap-3">
       <h2 className="flex items-center gap-2.5 font-semibold">
         {Icon && (
-          <span className="grid size-8 place-items-center rounded-[0.625rem] bg-blue-light text-primary">
+          <span className="grid size-8 place-items-center rounded-[0.625rem] bg-blue-light text-link">
             <Icon aria-hidden className="size-4.5" />
           </span>
         )}

@@ -7,7 +7,7 @@ const sizeFor = (value: string) => (value.length <= 3 ? "text-6xl" : value.lengt
 function Tile({ label, value, tone }: { label: string; value: string; tone: "white" | "blue" }) {
   return (
     <div
-      className={`flex min-h-32 min-w-0 flex-col items-center justify-center rounded-2xl px-2 py-4 text-center ${tone === "blue" ? "bg-primary text-white" : "bg-white text-navy"}`}
+      className={`flex min-h-32 min-w-0 flex-col items-center justify-center rounded-2xl px-2 py-4 text-center ${tone === "blue" ? "bg-primary text-white" : "bg-tile text-tile-ink"}`}
     >
       <span className={`text-xs font-bold tracking-[0.18em] uppercase ${tone === "blue" ? "" : "text-text-secondary"}`}>{label}</span>
       <span className={`mt-1 max-w-full leading-none font-extrabold tracking-tight wrap-break-word ${sizeFor(value)}`}>{value}</span>

@@ -35,7 +35,7 @@ export function Sheet({
       aria-labelledby={titleId}
       onClose={onClose}
       onClick={(event) => event.target === ref.current && onClose()}
-      className="mx-auto mt-auto mb-0 max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-t-[1.75rem] bg-card text-text shadow-overlay backdrop:bg-navy/45 backdrop:backdrop-blur-[2px] open:animate-sheet rail:my-auto rail:rounded-[1.75rem]"
+      className="mx-auto mt-auto mb-0 max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-t-[1.75rem] bg-card text-text shadow-overlay backdrop:bg-scrim/45 backdrop:backdrop-blur-[2px] open:animate-sheet rail:my-auto rail:rounded-[1.75rem]"
     >
       {open && (
         <div className="px-6 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
@@ -48,7 +48,7 @@ export function Sheet({
               type="button"
               onClick={onClose}
               aria-label="Close"
-              className="grid size-11 shrink-0 place-items-center rounded-full bg-background text-text-secondary transition-colors hover:bg-blue-light hover:text-primary"
+              className="grid size-11 shrink-0 place-items-center rounded-full bg-background text-text-secondary transition-colors hover:bg-blue-light hover:text-link"
             >
               <X aria-hidden className="size-5" />
             </button>

@@ -62,7 +62,7 @@ export function LocationCapture({ location }: { location: LocationState }) {
           <span className="absolute inset-0 animate-ping rounded-full bg-blue/30" />
           <span className="size-3 rounded-full border-2 border-white bg-blue" />
         </span>
-        <span className="flex-1 text-sm font-semibold text-primary-hover">Finding your location…</span>
+        <span className="flex-1 text-sm font-semibold text-link-hover">Finding your location…</span>
         <Button variant="ghost" size="sm" onClick={stop}>
           Skip
         </Button>

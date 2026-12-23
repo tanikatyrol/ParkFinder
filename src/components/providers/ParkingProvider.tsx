@@ -17,12 +17,14 @@ import {
 import type { CarPark, Favourite, Place } from "@/lib/carparks/types";
 import { config, type AppMode } from "@/lib/config";
 import { LOCAL_USER, moveLocalRecords, removeOldSamples } from "@/lib/data/local";
-import { deleteFromDevice, ParkingStore, removeFromDevice } from "@/lib/data/store";
-import { SupabaseRemote } from "@/lib/data/supabase-remote";
+import { deleteFromDevice, ParkingStore, removeFromDevice, type VehicleDetails } from "@/lib/data/store";
+import { SupabaseRemote, type InviteInfo } from "@/lib/data/supabase-remote";
 import { isNetworkError, SyncEngine, type SyncState } from "@/lib/data/sync";
 import { getSupabase, parseStoredUser, storedLogin } from "@/lib/supabase/client";
+import { inviteLink, keepInvite } from "@/lib/invite";
+import { DEFAULT_VEHICLE_NAME, parkedSpots, vehicleKey } from "@/lib/vehicles";
 import { useToast } from "../ui/Toast";
-import type { LocalSession, ParkingDetails } from "@/lib/types";
+import type { LocalSession, LocalVehicle, ParkingDetails } from "@/lib/types";
 
 export type Account =
   | { status: "loading" }
@@ -33,9 +35,24 @@ export type Account =
 interface Data {
   userId: string;
   sessions: LocalSession[];
+  vehicles: LocalVehicle[];
   favourites: Favourite[];
   recents: Place[];
   pending: number;
+}
+
+/** Sharing a vehicle with family. Every step needs a connection. */
+export interface Sharing {
+  /** A link that lets someone join, for a week. `null` shares the implied "My car". */
+  invite: (vehicleId: string | null) => Promise<{ link: string; vehicleId: string }>;
+  /** Turns off every invite link for a vehicle. */
+  revoke: (vehicleId: string) => Promise<void>;
+  removeMember: (vehicleId: string, userId: string) => Promise<void>;
+  /** Stops using a vehicle someone else shared with you. */
+  leave: (vehicleId: string) => Promise<void>;
+  /** null when the invite has expired or been turned off. */
+  info: (token: string) => Promise<InviteInfo | null>;
+  join: (token: string) => Promise<string>;
 }
 
 export interface ParkingContextValue {
@@ -44,9 +61,21 @@ export interface ParkingContextValue {
   /** True once the records for the current account have loaded. */
   ready: boolean;
   loadError: string | null;
+  /** Your account's id (a placeholder without accounts). Records by others are shared ones. */
+  me: string;
   sessions: LocalSession[];
-  /** The car that is parked right now, if any. */
+  /** The current spot of each parked vehicle, newest first. */
+  parked: LocalSession[];
+  /** The most recent of `parked`, if any. */
   current: LocalSession | null;
+  /** Vehicles that have been set up or shared. Often empty: see lib/vehicles. */
+  vehicles: LocalVehicle[];
+  /** `undefined` adds a vehicle; an id (or `null`, the implied "My car") renames one. */
+  saveVehicle: (id: string | null | undefined, details: VehicleDetails) => Promise<LocalVehicle>;
+  /** Deletes a vehicle of yours; its history is kept. */
+  deleteVehicle: (id: string) => Promise<void>;
+  /** null without accounts. */
+  sharing: Sharing | null;
   /** Saved car parks, newest first. */
   favourites: Favourite[];
   setFavourite: (carPark: CarPark, saved: boolean, note?: string) => Promise<void>;
@@ -95,6 +124,7 @@ interface Services {
 }
 
 const NO_SESSIONS: LocalSession[] = [];
+const NO_VEHICLES: LocalVehicle[] = [];
 const NO_FAVOURITES: Favourite[] = [];
 const NO_RECENTS: Place[] = [];
 const noSubscription = () => () => {};
@@ -160,13 +190,14 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
     let active = true;
 
     const refresh = async () => {
-      const [sessions, favourites, recents, pending] = await Promise.all([
+      const [sessions, vehicles, favourites, recents, pending] = await Promise.all([
         store.list(),
+        store.vehicles(),
         store.favourites(),
         store.recentSearches(),
         store.pendingCount(),
       ]);
-      if (active) setData({ userId, sessions, favourites, recents, pending });
+      if (active) setData({ userId, sessions, vehicles, favourites, recents, pending });
     };
     services.current = { store, engine, refresh };
 
@@ -255,8 +286,11 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
     async (id: string) => {
       const { store, engine, refresh } = need();
       const endedAt = new Date().toISOString();
-      // Also close any older open spot (e.g. one saved on another phone).
-      const open = (await store.list()).filter((s) => !s.endedAt && s.id !== id);
+      const [sessions, vehicles] = [await store.list(), await store.vehicles()];
+      const found = sessions.find((s) => s.id === id);
+      const key = found && vehicleKey(found, vehicles, store.userId);
+      // Also close any older open spot of the same vehicle (e.g. one saved on another phone).
+      const open = sessions.filter((s) => !s.endedAt && s.id !== id && vehicleKey(s, vehicles, store.userId) === key);
       for (const session of [{ id }, ...open]) await store.update(session.id, { endedAt, remindAt: null });
       await refresh();
       void engine?.sync();
@@ -273,6 +307,77 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
     },
     [need],
   );
+
+  const saveVehicle = useCallback<ParkingContextValue["saveVehicle"]>(
+    async (id, details) => {
+      const { store, engine, refresh } = need();
+      const vehicle = id === undefined ? await store.addVehicle(details) : await store.updateVehicle(id, details);
+      await refresh();
+      void engine?.sync();
+      return vehicle;
+    },
+    [need],
+  );
+
+  const deleteVehicle = useCallback(
+    async (id: string) => {
+      const { store, engine, refresh } = need();
+      await store.removeVehicle(id);
+      await refresh();
+      void engine?.sync();
+    },
+    [need],
+  );
+
+  const sharing = useMemo<Sharing | null>(() => {
+    if (config.mode !== "cloud") return null;
+    async function online<T>(task: (remote: SupabaseRemote) => Promise<T>) {
+      const { store } = need();
+      try {
+        return await task(new SupabaseRemote(getSupabase(), store.userId));
+      } catch (error) {
+        if (!isNetworkError(error)) throw error;
+        throw new Error("Couldn't reach the server. Check your connection and try again.");
+      }
+    }
+    /** Uploads what's waiting, then downloads what the server now allows. */
+    const refreshAll = async () => {
+      const { engine, refresh } = need();
+      await engine?.sync();
+      await refresh();
+    };
+    return {
+      invite: async (vehicleId) => {
+        const { store } = need();
+        const id = vehicleId ?? (await store.updateVehicle(null, { name: DEFAULT_VEHICLE_NAME, plate: "" })).id;
+        // The server has to know about the vehicle (and its history) before anyone can join it.
+        await refreshAll();
+        const saved = (await store.dumpVehicles()).find((v) => v.id === id);
+        if (saved?.state !== "synced") {
+          throw new Error("Couldn't upload this vehicle yet. Check your connection and try again.");
+        }
+        const token = await online((remote) => remote.createInvite(id));
+        return { link: inviteLink(window.location.origin, token), vehicleId: id };
+      },
+      revoke: (vehicleId) => online((remote) => remote.revokeInvites(vehicleId)),
+      removeMember: async (vehicleId, userId) => {
+        await online((remote) => remote.removeMember(vehicleId, userId));
+        await refreshAll();
+      },
+      leave: async (vehicleId) => {
+        const { store } = need();
+        await online((remote) => remote.removeMember(vehicleId, store.userId));
+        await store.dropVehicle(vehicleId);
+        await refreshAll();
+      },
+      info: (token) => online((remote) => remote.inviteInfo(token)),
+      join: async (token) => {
+        const vehicleId = await online((remote) => remote.joinVehicle(token));
+        await refreshAll();
+        return vehicleId;
+      },
+    };
+  }, [need]);
 
   const setFavourite = useCallback(
     async (carPark: CarPark, saved: boolean, note?: string) => {
@@ -324,6 +429,7 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
     await getSupabase().auth.signOut({ scope: "local" });
     // Searches aren't worth keeping, and say where someone has been looking.
     await store.clearRecentSearches().catch(() => {});
+    keepInvite(null); // an unanswered invite was for this person
     // Don't leave one person's photos behind on a shared phone, unless this is the only copy.
     await store.close();
     if (!unsent) await removeFromDevice(store.userId);
@@ -342,6 +448,7 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
       throw new Error("Couldn't reach the server. Check your connection and try again.");
     }
     await getSupabase().auth.signOut({ scope: "local" });
+    keepInvite(null);
     await store.close();
     deleteFromDevice(store.userId);
     setData(null);
@@ -356,13 +463,22 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
   const mine = data && data.userId === userId ? data : null;
   const value = useMemo<ParkingContextValue>(() => {
     const sessions = mine?.sessions ?? NO_SESSIONS;
+    const vehicles = mine?.vehicles ?? NO_VEHICLES;
+    const me = userId ?? "";
+    const parked = parkedSpots(sessions, vehicles, me);
     return {
       mode: config.mode,
       account,
       ready: Boolean(mine),
       loadError,
+      me,
       sessions,
-      current: sessions.find((s) => !s.endedAt) ?? null,
+      parked,
+      current: parked[0] ?? null,
+      vehicles,
+      saveVehicle,
+      deleteVehicle,
+      sharing,
       favourites: mine?.favourites ?? NO_FAVOURITES,
       setFavourite,
       recents: mine?.recents ?? NO_RECENTS,
@@ -386,6 +502,10 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
     };
   }, [
     mine,
+    userId,
+    saveVehicle,
+    deleteVehicle,
+    sharing,
     account,
     loadError,
     sync,

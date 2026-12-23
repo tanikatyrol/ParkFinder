@@ -29,7 +29,7 @@ export function SyncPill() {
   }
   if (sync?.status === "syncing" && pendingCount > 0) {
     return (
-      <span className={`${pill} bg-blue-light text-primary`}>
+      <span className={`${pill} bg-blue-light text-link`}>
         <RefreshCw aria-hidden className="size-3.5 animate-spin" />
         Saving
       </span>

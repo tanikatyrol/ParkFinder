@@ -9,11 +9,13 @@ import { LIMITS } from "@/lib/config";
 import { formatDateTime, sessionTitle, toLocalInputValue } from "@/lib/format";
 import { suggestPlaces } from "@/lib/geo";
 import type { LocalSession, ParkingDetails } from "@/lib/types";
+import { canRemovePhoto, usualVehicle, vehicleChoices, vehicleKey } from "@/lib/vehicles";
 import { useParking } from "../providers/ParkingProvider";
 import { Button } from "../ui/Button";
 import { Card, CardTitle } from "../ui/Card";
 import { ChipSelect, chipClass, inputClass } from "../ui/ChipSelect";
 import { useToast } from "../ui/Toast";
+import { VehicleChips } from "../vehicles/VehicleChips";
 import { LocationCapture } from "./LocationCapture";
 import { PhotoPicker } from "./Photos";
 import { ReminderPicker, resolveReminder, type ReminderChoice } from "./ReminderPicker";
@@ -37,19 +39,34 @@ function keepEnterFromSaving(event: React.KeyboardEvent<HTMLFormElement>) {
   }
 }
 
+/** What saving does to the spot that's current now. `vehicle` is named when there are several. */
+function currentSpotText(spot: string, backDated: boolean, vehicle: string | null) {
+  if (vehicle) {
+    return backDated
+      ? `That's before ${vehicle} was parked at “${spot}”, so this goes into your history. “${spot}” stays its current spot.`
+      : `This becomes the current spot for ${vehicle}. “${spot}” stays in your history.`;
+  }
+  return backDated
+    ? `That's before you parked at “${spot}”, so this goes into your history. “${spot}” stays your current spot.`
+    : `This becomes your current spot. “${spot}” stays in your history.`;
+}
+
 export function ParkingForm({
   initial,
-  currentSpot,
+  currentSpots,
   defaultPlace = "",
+  defaultVehicle,
   submitLabel,
   onSubmit,
 }: {
   /** The record being edited; omit to create a new one. */
   initial?: LocalSession;
-  /** When creating: the spot that is current now, if any. */
-  currentSpot?: LocalSession | null;
+  /** When creating: the spots that are current now, one per parked vehicle. */
+  currentSpots?: LocalSession[];
   /** When creating: a place name to start with. */
   defaultPlace?: string;
+  /** When creating: the vehicle to start with, if it still exists. */
+  defaultVehicle?: string | null;
   submitLabel: string;
   onSubmit: (
     details: ParkingDetails,
@@ -57,7 +74,7 @@ export function ParkingForm({
     result: { gpsMissed: boolean },
   ) => Promise<void>;
 }) {
-  const { sessions } = useParking();
+  const { sessions, vehicles, me } = useParking();
   const toast = useToast();
   const now = useNow();
   const ids = { place: useId(), bay: useId(), notes: useId(), time: useId() };
@@ -79,6 +96,19 @@ export function ParkingForm({
   const [reminder, setReminder] = useState<ReminderChoice>(
     keepIso ? { kind: "keep", iso: keepIso } : { kind: "none" },
   );
+  const choices = vehicleChoices(vehicles, me);
+  // A record someone else saved on a shared car stays theirs: its vehicle and reminder aren't yours to change.
+  const own = !initial || initial.userId === me;
+  const [startVehicle] = useState(() => {
+    if (initial) return vehicleKey(initial, vehicles, me);
+    // null here means "none asked for", not the implied "My car" (whose id is also null).
+    const asked = defaultVehicle ? choices.find((c) => c.id === defaultVehicle) : undefined;
+    return asked ? asked.id : usualVehicle(sessions, vehicles, me);
+  });
+  const [picked, setPicked] = useState<string | null>(startVehicle);
+  // The list can change while the form is open (a car stops being shared, or gets its first record).
+  const vehicle = choices.find((c) => c.id === picked) ?? choices[0];
+  const currentSpot = currentSpots?.find((s) => vehicleKey(s, vehicles, me) === vehicle.id);
   const [removed, setRemoved] = useState<string[]>([]);
   const [step, setStep] = useState<keyof typeof stepLabels | null>(null);
 
@@ -90,7 +120,7 @@ export function ParkingForm({
   ).filter((s) => s.name !== place);
   // A time before the current spot's means this record goes straight to history.
   const backDated = Boolean(currentSpot && parkedAt && new Date(parkedAt) < new Date(currentSpot.parkedAt));
-  const canRemind = !initial?.endedAt && !backDated;
+  const canRemind = own && !initial?.endedAt && !backDated;
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -102,7 +132,7 @@ export function ParkingForm({
       if (time && initial?.endedAt && time > new Date(initial.endedAt)) {
         throw new Error(`That's after you left this spot (${formatDateTime(initial.endedAt)}).`);
       }
-      const remindAt = canRemind ? resolveReminder(reminder) : null;
+      const remindAt = canRemind ? resolveReminder(reminder) : own ? null : (initial?.remindAt ?? null);
 
       setStep(photos.processing ? "photos" : "saving");
       const added = await photos.whenReady();
@@ -128,6 +158,7 @@ export function ParkingForm({
         locationAccuracy: position?.accuracy ?? null,
         parkedAt: time?.toISOString() ?? initial?.parkedAt ?? new Date().toISOString(),
         remindAt,
+        ...(initial && (!own || picked === startVehicle) ? {} : { vehicleId: vehicle.id }),
       };
       setStep("saving");
       await onSubmit(details, { add: added, remove: removed }, { gpsMissed: waitingForGps && !position });
@@ -143,12 +174,20 @@ export function ParkingForm({
 
   return (
     <form onSubmit={submit} onKeyDown={keepEnterFromSaving} noValidate className="space-y-4 pt-2">
+      {own && choices.length > 1 && (
+        <Card>
+          <VehicleChips
+            label="Which vehicle?"
+            choices={choices}
+            value={vehicle.id}
+            onChange={(id) => setPicked(id ?? null)}
+          />
+        </Card>
+      )}
       {currentSpot && (
         <p role="status" className="flex gap-2.5 rounded-2xl bg-blue-light px-4 py-3 text-sm ring-1 ring-blue/25">
-          <Info aria-hidden className="mt-0.5 size-4.5 shrink-0 text-primary" />
-          {backDated
-            ? `That's before you parked at “${sessionTitle(currentSpot)}”, so this goes into your history. “${sessionTitle(currentSpot)}” stays your current spot.`
-            : `This becomes your current spot. “${sessionTitle(currentSpot)}” stays in your history.`}
+          <Info aria-hidden className="mt-0.5 size-4.5 shrink-0 text-link" />
+          {currentSpotText(sessionTitle(currentSpot), backDated, choices.length > 1 ? vehicle.name : null)}
         </p>
       )}
       <div inert={step !== null} className="space-y-4">
@@ -163,6 +202,7 @@ export function ParkingForm({
           onAdd={(files) => void photos.add(files)}
           onRemoveDraft={photos.remove}
           onRemoveExisting={(id) => setRemoved((list) => [...list, id])}
+          canRemove={(photo) => Boolean(initial && canRemovePhoto(initial, photo, vehicles, me))}
         />
       </Card>
 
@@ -181,7 +221,7 @@ export function ParkingForm({
             autoCapitalize="characters"
             autoComplete="off"
             enterKeyHint="done"
-            className={`${inputClass} h-20 text-center text-4xl! font-extrabold tracking-wider text-navy placeholder:text-2xl placeholder:font-semibold placeholder:tracking-normal`}
+            className={`${inputClass} h-20 text-center text-4xl! font-extrabold tracking-wider text-heading placeholder:text-2xl placeholder:font-semibold placeholder:tracking-normal`}
           />
         </div>
         <ChipSelect label="Floor" options={FLOORS} value={floor} onChange={setFloor} placeholder="e.g. P3 or Level 6" maxLength={LIMITS.floor} />

@@ -1,6 +1,6 @@
 import { LoaderCircle } from "lucide-react";
 
-type Variant = "primary" | "secondary" | "soft" | "ghost" | "danger" | "navy";
+type Variant = "primary" | "secondary" | "soft" | "ghost" | "danger";
 type Size = "sm" | "md" | "lg";
 
 // Blue for the main action, a blue tint for supporting ones, white for the rest, red for deleting.
@@ -8,12 +8,11 @@ const variants: Record<Variant, string> = {
   primary:
     "bg-primary text-white shadow-[0_10px_20px_-10px_var(--color-blue)] not-disabled:hover:bg-primary-hover not-disabled:active:bg-primary-hover",
   secondary:
-    "bg-card text-text ring-1 ring-border not-disabled:hover:ring-blue/50 not-disabled:hover:text-primary not-disabled:active:bg-blue-light",
-  soft: "bg-blue-light text-primary not-disabled:hover:bg-blue/15 not-disabled:hover:text-primary-hover not-disabled:active:bg-blue/20 not-disabled:active:text-primary-hover",
+    "bg-card text-text ring-1 ring-border not-disabled:hover:ring-blue/50 not-disabled:hover:text-link not-disabled:active:bg-blue-light",
+  soft: "bg-blue-light text-link not-disabled:hover:bg-blue/15 not-disabled:hover:text-link-hover not-disabled:active:bg-blue/20 not-disabled:active:text-link-hover",
   ghost:
-    "text-text-secondary not-disabled:hover:bg-blue-light not-disabled:hover:text-primary not-disabled:active:bg-blue-light",
+    "text-text-secondary not-disabled:hover:bg-blue-light not-disabled:hover:text-link not-disabled:active:bg-blue-light",
   danger: "bg-error/10 text-error-ink not-disabled:hover:bg-error/15 not-disabled:active:bg-error/20",
-  navy: "bg-navy text-white not-disabled:hover:bg-text not-disabled:active:bg-text",
 };
 
 const sizes: Record<Size, string> = {
@@ -53,4 +52,4 @@ export function Button({ variant, size, loading, className, children, disabled, 
 
 /** A round white button holding only an icon; give it an aria-label. */
 export const iconButtonClass =
-  "grid size-11 shrink-0 place-items-center rounded-full bg-card text-text shadow-card ring-1 ring-border transition hover:text-primary hover:ring-blue/50 active:scale-95";
+  "grid size-11 shrink-0 place-items-center rounded-full bg-card text-text shadow-card ring-1 ring-border transition hover:text-link hover:ring-blue/50 active:scale-95";

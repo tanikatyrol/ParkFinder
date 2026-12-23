@@ -2,6 +2,7 @@
 
 import {
   Bell,
+  Car,
   CircleHelp,
   Ellipsis,
   EllipsisVertical,
@@ -9,11 +10,13 @@ import {
   LocateFixed,
   LogOut,
   Map as MapIcon,
+  Moon,
   RefreshCw,
   Smartphone,
   Trash2,
   Users,
 } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useNow } from "@/hooks/useNow";
@@ -21,14 +24,16 @@ import { useInstall } from "@/lib/install";
 import { formatWhen } from "@/lib/format";
 import { replayIntro } from "@/lib/intro";
 import { notificationState, notify, requestNotifications, type NotificationState } from "@/lib/reminders";
+import { setThemeChoice, useThemeChoice } from "@/lib/theme";
 import { Parky } from "../brand/Parky";
 import { PageHeader, Screen } from "../layout/Screen";
 import { useParking } from "../providers/ParkingProvider";
-import { Button } from "../ui/Button";
+import { Button, buttonClass } from "../ui/Button";
 import { cardClass } from "../ui/Card";
 import { ConfirmSheet } from "../ui/Sheet";
 import { Spinner } from "../ui/States";
 import { useToast } from "../ui/Toast";
+import { useVehicles } from "../vehicles/useVehicles";
 
 type Confirm = "sign-out" | "clear" | "delete-account" | null;
 
@@ -36,7 +41,7 @@ type Confirm = "sign-out" | "clear" | "delete-account" | null;
 function Row({ icon: Icon, title, children }: { icon: typeof Bell; title: string; children: React.ReactNode }) {
   return (
     <div className="flex gap-3.5 py-4 first:pt-0 last:pb-0">
-      <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full bg-blue-light text-primary">
+      <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full bg-blue-light text-link">
         <Icon className="size-5" />
       </span>
       <div className="min-w-0 flex-1">
@@ -161,7 +166,12 @@ export function SettingsView() {
           </section>
         )}
 
+        <Group title="Your vehicles">
+          <VehiclesRow />
+        </Group>
+
         <Group title="App">
+          <AppearanceRow />
           <NotificationRow />
           <InstallRow />
           <Row icon={CircleHelp} title="How ParkFinder works">
@@ -189,7 +199,8 @@ export function SettingsView() {
           {signedIn && (
             <Row icon={Users} title="Your account">
               <p className="text-sm text-text-secondary">
-                Records and photos are backed up online with Supabase. Other users can&apos;t see them.
+                Records and photos are backed up online with Supabase. Only you, and people you share a car with, can
+                see them.
               </p>
             </Row>
           )}
@@ -227,7 +238,7 @@ export function SettingsView() {
       <ConfirmSheet
         open={confirm === "delete-account"}
         title="Delete your account?"
-        message="Your account, parking records and photos will be deleted for good, along with the car parks saved on this phone. This can't be undone."
+        message="Your account, parking records and photos will be deleted for good, along with the car parks saved on this phone. Cars you share stop being shared. This can't be undone."
         confirmLabel="Delete account"
         busy={busy}
         onClose={() => setConfirm(null)}
@@ -248,6 +259,51 @@ export function SettingsView() {
         onConfirm={() => void run(clearRecords, "All records deleted")}
       />
     </Screen>
+  );
+}
+
+function VehiclesRow() {
+  const { choices, several } = useVehicles();
+  const { sharing } = useParking();
+  return (
+    <Row icon={Car} title="Vehicles">
+      <p className="text-sm wrap-break-word text-text-secondary">
+        {several
+          ? choices.map((c) => c.name).join(", ")
+          : `Add a second car or a motorbike${sharing ? ", or share your car with family" : ""}.`}
+      </p>
+      <Link href="/vehicles" className={buttonClass("soft", "sm", "mt-3")}>
+        Manage vehicles
+      </Link>
+    </Row>
+  );
+}
+
+const THEMES = [
+  { id: "system", label: "Auto" },
+  { id: "light", label: "Light" },
+  { id: "dark", label: "Dark" },
+] as const;
+
+function AppearanceRow() {
+  const choice = useThemeChoice();
+  return (
+    <Row icon={Moon} title="Appearance">
+      <p className="text-sm text-text-secondary">Auto follows your phone&apos;s setting.</p>
+      <div role="group" aria-label="Appearance" className="mt-3 grid grid-cols-3 gap-1 rounded-2xl bg-background p-1">
+        {THEMES.map(({ id, label }) => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={choice === id}
+            onClick={() => setThemeChoice(id)}
+            className={`min-h-11 rounded-xl text-sm font-bold transition ${choice === id ? "bg-selected text-white shadow-card" : "text-text-secondary hover:text-text"}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+    </Row>
   );
 }
 

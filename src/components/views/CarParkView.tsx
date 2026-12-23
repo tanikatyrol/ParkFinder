@@ -89,7 +89,7 @@ function Fact({ icon: Icon, label, value }: { icon: typeof Clock; label: string;
   return (
     <div className={`${cardClass} p-3.5`}>
       <dt className="flex items-center gap-1.5 text-xs font-semibold text-text-secondary">
-        <Icon aria-hidden className="size-4 text-primary" />
+        <Icon aria-hidden className="size-4 text-link" />
         {label}
       </dt>
       <dd className={`mt-1.5 leading-snug wrap-break-word ${value ? "font-bold" : "text-sm text-text-secondary"}`}>
@@ -276,7 +276,7 @@ export function CarParkView() {
               href={`https://www.openstreetmap.org/note/new#map=19/${latitude}/${longitude}&layers=N`}
               target="_blank"
               rel="noreferrer"
-              className="font-semibold text-primary underline hover:text-primary-hover"
+              className="font-semibold text-link underline hover:text-link-hover"
             >
               Report it to OpenStreetMap
             </a>

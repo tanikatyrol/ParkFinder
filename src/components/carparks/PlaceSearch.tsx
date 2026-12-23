@@ -87,7 +87,7 @@ export function PlaceSearch({
       <label htmlFor={id} className="sr-only">
         Where are you going?
       </label>
-      <Search aria-hidden className="pointer-events-none absolute top-6.5 left-4 size-5 -translate-y-1/2 text-primary" />
+      <Search aria-hidden className="pointer-events-none absolute top-6.5 left-4 size-5 -translate-y-1/2 text-link" />
       <input
         id={id}
         type="text"
@@ -109,7 +109,7 @@ export function PlaceSearch({
           type="button"
           onClick={() => setQuery("")}
           aria-label="Clear search"
-          className="absolute top-6.5 right-1 grid size-11 -translate-y-1/2 place-items-center rounded-xl text-text-secondary transition-colors hover:text-primary"
+          className="absolute top-6.5 right-1 grid size-11 -translate-y-1/2 place-items-center rounded-xl text-text-secondary transition-colors hover:text-link"
         >
           <X aria-hidden className="size-5" />
         </button>
@@ -136,7 +136,7 @@ export function PlaceSearch({
                       onClick={() => pick(place)}
                       className="group flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left transition-colors hover:bg-blue-light focus-visible:bg-blue-light focus-visible:-outline-offset-2"
                     >
-                      <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-background text-primary group-hover:bg-card">
+                      <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-background text-link group-hover:bg-card">
                         <Icon aria-hidden className="size-4.5" />
                       </span>
                       <span className="min-w-0">

@@ -10,7 +10,7 @@ import { CardSkeleton, EmptyState, ErrorState } from "../ui/States";
 
 export function SessionView() {
   const id = useSearchParams().get("id");
-  const { ready, sessions, current, sync, loadError, retry } = useParking();
+  const { ready, sessions, parked, sync, loadError, retry } = useParking();
   const session = sessions.find((s) => s.id === id);
   // A link opened on a new phone may arrive before the first download finishes.
   const stillSyncing = !session && sync?.status === "syncing";
@@ -30,7 +30,7 @@ export function SessionView() {
           <CardSkeleton className="h-56" />
         </div>
       ) : session ? (
-        <SessionDetail key={session.id} session={session} isCurrent={current?.id === session.id} />
+        <SessionDetail key={session.id} session={session} isCurrent={parked.some((s) => s.id === session.id)} />
       ) : (
         <EmptyState
           mood="confused"

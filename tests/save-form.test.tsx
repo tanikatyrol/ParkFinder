@@ -5,10 +5,11 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ParkingForm } from "@/components/parking/ParkingForm";
 import { SaveView } from "@/components/views/SaveView";
-import type { LocalSession, ParkingDetails } from "@/lib/types";
+import type { LocalSession, LocalVehicle, ParkingDetails } from "@/lib/types";
 
 const app = vi.hoisted(() => ({
   current: null as LocalSession | null,
+  vehicles: [] as LocalVehicle[],
   saveParking: vi.fn(),
   replace: vi.fn(),
   compress: vi.fn(),
@@ -20,7 +21,11 @@ vi.mock("@/components/providers/ParkingProvider", () => ({
     loadError: null,
     sessions: app.current ? [app.current] : [],
     current: app.current,
+    parked: app.current ? [app.current] : [],
+    vehicles: app.vehicles,
+    me: "demo",
     saveParking: app.saveParking,
+    loadPhoto: async () => null,
     retry: () => {},
   }),
 }));
@@ -86,6 +91,7 @@ const gallery = () => screen.getByTestId<HTMLInputElement>("gallery-input");
 
 beforeEach(() => {
   app.current = null;
+  app.vehicles = [];
   app.compress.mockImplementation(async (file: Blob) => file);
   URL.createObjectURL = () => "blob:test";
   URL.revokeObjectURL = () => {};
@@ -215,5 +221,80 @@ describe("a parking time before the current spot", () => {
     fireEvent.change(bay(), { target: { value: "128" } });
     fireEvent.click(saveButton());
     await waitFor(() => expect(app.replace).toHaveBeenCalledWith("/session?id=older"));
+  });
+});
+
+describe("more than one vehicle", () => {
+  const vehicle = (id: string, name: string, ownerId = "demo"): LocalVehicle => ({
+    id,
+    ownerId,
+    name,
+    plate: "",
+    ownerLabel: ownerId === "demo" ? null : "mum@example.com",
+    members: [],
+    createdAt: id === "demo" ? "2026-01-01T00:00:00.000Z" : "2026-02-01T00:00:00.000Z",
+    updatedAt: "2026-02-01T00:00:00.000Z",
+    state: "synced",
+    rev: 1,
+  });
+  const spot: LocalSession = {
+    id: "spot",
+    userId: "mum",
+    vehicleId: "family",
+    parkingLocation: "Suria KLCC",
+    floor: "B2",
+    parkingZone: "",
+    parkingBay: "7",
+    notes: "",
+    latitude: null,
+    longitude: null,
+    locationAccuracy: null,
+    parkedAt: new Date(Date.now() - 3_600_000).toISOString(),
+    remindAt: new Date(Date.now() + 3_600_000).toISOString(),
+    endedAt: null,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    photos: [{ id: "p", storagePath: "mum/spot/p.jpg", createdAt: new Date().toISOString(), state: "synced" }],
+    state: "synced",
+    rev: 1,
+  };
+
+  it("saves the spot for the vehicle you choose", async () => {
+    app.vehicles = [vehicle("demo", "My car"), vehicle("bike", "Motorbike")];
+    const onSubmit = renderForm();
+    expect(screen.getByRole("button", { name: "My car" }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "Motorbike" }));
+    fireEvent.change(bay(), { target: { value: "3" } });
+    fireEvent.click(saveButton());
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    expect(onSubmit.mock.calls[0][0]).toMatchObject({ vehicleId: "bike", parkingBay: "3" });
+  });
+
+  it("starts a newcomer on the car shared with them, not on an empty one of their own", async () => {
+    app.vehicles = [vehicle("family", "Family car", "mum")];
+    const onSubmit = renderForm();
+    expect(screen.getByRole("button", { name: "Family car" }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.change(bay(), { target: { value: "3" } });
+    fireEvent.click(saveButton());
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    expect(onSubmit.mock.calls[0][0]).toMatchObject({ vehicleId: "family" });
+  });
+
+  it("leaves a family member's vehicle, reminder and photos alone when you edit their record", async () => {
+    app.vehicles = [vehicle("family", "Family car", "mum")];
+    const onSubmit = vi.fn<Submit>().mockResolvedValue(undefined);
+    render(<ParkingForm initial={spot} submitLabel="Save changes" onSubmit={onSubmit} />);
+    expect(screen.queryByText("Which vehicle?")).toBeNull();
+    expect(screen.queryByText("Remind me to return")).toBeNull();
+    expect(screen.getByRole("list", { name: "Photos" }).children).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: "Remove photo" })).toBeNull();
+
+    fireEvent.change(bay(), { target: { value: "9" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    expect(onSubmit.mock.calls[0][0]).toMatchObject({ parkingBay: "9", remindAt: spot.remindAt });
+    expect(onSubmit.mock.calls[0][0]).not.toHaveProperty("vehicleId");
   });
 });

@@ -100,7 +100,11 @@ describe("deleting an account", () => {
         return { error: removeError };
       },
     };
+    // A photo a family member added to one of your records, in their folder.
+    const familys = { data: [{ photo_url: "u2/s1/family.jpg" }], error: null, status: 200 };
+    const query = { select: () => query, eq: () => query, not: async () => familys };
     const client = {
+      from: () => query,
       storage: { from: () => bucket },
       rpc: async (name: string) => {
         calls.push(name);
@@ -113,7 +117,7 @@ describe("deleting an account", () => {
   it("removes every photo file before the account", async () => {
     const { calls, remote } = fake();
     await remote.deleteAccount();
-    expect(calls).toEqual(["remove 100 from u1/s1/0.jpg", "remove 50 from u1/s1/100.jpg", "delete_my_account"]);
+    expect(calls).toEqual(["remove 100 from u2/s1/family.jpg", "remove 51 from u1/s1/99.jpg", "delete_my_account"]);
   });
 
   it("keeps the account if the photos can't be removed", async () => {

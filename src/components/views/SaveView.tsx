@@ -13,14 +13,16 @@ import { ErrorState, Spinner } from "../ui/States";
 import { useToast } from "../ui/Toast";
 
 export function SaveView() {
-  const { ready, current, sessions, saveParking, loadError, retry } = useParking();
+  const { ready, parked, sessions, saveParking, loadError, retry } = useParking();
   const router = useRouter();
   const toast = useToast();
   const celebrate = useCelebrate();
-  const place = useSearchParams().get("place") ?? "";
+  const query = useSearchParams();
+  const place = query.get("place") ?? "";
+  const vehicle = query.get("vehicle");
   // Remember what was current when the screen opened (saving changes it).
-  const [previous, setPrevious] = useState<LocalSession | null | undefined>(undefined);
-  if (ready && previous === undefined) setPrevious(current);
+  const [previous, setPrevious] = useState<LocalSession[]>();
+  if (ready && !previous) setPrevious(parked);
   const [firstSave, setFirstSave] = useState<boolean>();
   if (ready && firstSave === undefined) setFirstSave(sessions.length === 0);
 
@@ -42,8 +44,9 @@ export function SaveView() {
           </div>
         )}
         <ParkingForm
-          currentSpot={previous}
+          currentSpots={previous}
           defaultPlace={place}
+          defaultVehicle={vehicle}
           submitLabel="Save Parking"
           onSubmit={async (details, photos, { gpsMissed }) => {
             const saved = await saveParking(details, photos.add);
@@ -56,7 +59,7 @@ export function SaveView() {
             }
             if (gpsMissed) toast("Parking saved, without a GPS location", "info");
             else celebrate({ title: "Parking saved!", message: "I'll remember where your car is." });
-            router.replace("/find");
+            router.replace(`/find?id=${saved.id}`);
           }}
         />
         </>

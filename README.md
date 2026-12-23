@@ -11,6 +11,9 @@ Find a car park, and remember where you left the car. Built for Malaysia (data a
 - **Save My Parking:** photos, floor, zone, bay, notes, GPS and an optional reminder.
 - **Find My Car:** your photos and bay number, how long you have been parked, how far away you are, and walking directions.
 - **History:** earlier parking spots, which you can view, edit, delete or park at again.
+- **More than one vehicle:** a second car or a motorbike, each with its own current spot. Add them under **Settings → Manage vehicles**.
+- **Shared family car:** invite family with a link, so everyone can see where the car is (needs accounts).
+- **Light and dark mode:** follows your phone, or choose under **Settings → Appearance**.
 - **Works with no signal.** Basement car parks are fine. Open the app once while online first.
 - **Installs on your phone** like a normal app.
 - **Accounts and cloud backup**, once you connect Supabase (below).
@@ -54,8 +57,11 @@ Sign up at [supabase.com](https://supabase.com) and choose **New project**. For 
 2. Open [`supabase/migrations/20261222000000_parkfinder.sql`](supabase/migrations/20261222000000_parkfinder.sql), copy **all** of it, and paste it in.
 3. Press **Run**. You should see "Success". It is safe to run again.
 4. Do the same with [`supabase/migrations/20261222060000_delete_account.sql`](supabase/migrations/20261222060000_delete_account.sql).
+5. Then with [`supabase/migrations/20261223000000_vehicles.sql`](supabase/migrations/20261223000000_vehicles.sql), for more than one vehicle and sharing.
 
-This creates the two tables, a private photo folder, and the rules that stop people seeing each other's records. It also limits each account to 10,000 records and 1,000 photos, and lets people delete their own account.
+This creates the tables, a private photo folder, and the rules that stop people seeing each other's records unless they share a car. It also limits each account to 10,000 records, 1,000 photos and 20 vehicles, and lets people delete their own account.
+
+**Already set up?** Run any script you haven't run yet, before the new version of the app goes live. Your records stay as they are.
 
 ### Step 3: Copy two values
 
@@ -122,6 +128,21 @@ The button appears the next time someone opens the sign-in screen; no redeploy i
 
 Records saved on a phone before you connected accounts move into the first account that signs in on that phone, then upload like any others. Saved car parks and their notes are not backed up: they stay on the phone.
 
+## Sharing a car with family
+
+1. Open **Settings → Manage vehicles** and tap your car (or add one).
+2. Tap **Make an invite link**, and send it to them. It works for 7 days.
+3. They open it, sign in or create their own account, and tap **Join**.
+
+Sharing is per vehicle: your other vehicles and their records stay private.
+
+- Family see the car's parking records, with their photos and notes, including earlier ones. Everyone sharing it can see each other's email address.
+- They can save new spots, edit a record and mark the car as found. Only the person who saved a record, or the car's owner, can delete it.
+- A reminder rings only for the person who saved that spot.
+- You can remove someone at any time. That also turns off your invite links.
+
+Other phones catch up within a minute while the app is open, or as soon as it's reopened. There are no push notifications.
+
 ## Car park data
 
 `scripts/parking-data/build.py` turns an OpenStreetMap extract into the files in `public/data`. The **Parking data** workflow in GitHub runs it every Monday at 03:17 Malaysia time and commits any change. GitHub only runs schedules from the `main` branch, so it starts once this code is merged; each data commit to `main` then publishes the app again. The data is © OpenStreetMap contributors under the [Open Database Licence](https://opendatacommons.org/licenses/odbl/).
@@ -137,6 +158,7 @@ Vercel builds every push to GitHub automatically. A change merged into `main` go
 | No sign-in screen after adding the variables | Check the two names are exact, then **Redeploy** (step 4). |
 | "Supabase settings need attention" | One of the two values is missing or wrong. |
 | "Database tables not found", "Photo storage not found" or "Account deletion isn't set up" | Run the SQL scripts (step 2). |
+| "This invite link has expired or been turned off" | Ask the car's owner for a new link. |
 | "The server can't email this address yet" | See step 6. |
 | No **Continue with Google** button | Google isn't turned on and saved in Supabase (step 7). |
 | Google shows "redirect_uri_mismatch" | The redirect URI in Google must be exactly Supabase's Callback URL (step 7). |
@@ -154,7 +176,7 @@ Vercel builds every push to GitHub automatically. A change merged into `main` go
 
 - Without accounts, your records never leave your browser. Maps are loaded from OpenStreetMap, which sees the area being shown.
 - Searching for car parks runs on your phone, using data files the app downloads for that area. Tapping a directions button sends the destination to that maps app.
-- With accounts on, each person can only reach their own records and photos. The database enforces this (Row Level Security), not just the app. As the owner of the Supabase project, you can see everything stored in it.
+- With accounts on, each person can only reach their own records and photos, plus those of a car someone shared with them. The database enforces this (Row Level Security), not just the app. As the owner of the Supabase project, you can see everything stored in it.
 - People can delete their account, with all its records and photos, under **Settings → Delete account**.
 - When someone signs in with Google, Supabase keeps the name, email and profile picture link that Google sends. The app only shows the email.
 - Photos are resized before saving, which also removes the location data hidden inside them.

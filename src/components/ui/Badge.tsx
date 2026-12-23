@@ -1,6 +1,6 @@
 const tones = {
   neutral: "bg-background text-text",
-  blue: "bg-blue-light text-primary-hover",
+  blue: "bg-blue-light text-link-hover",
   success: "bg-success/12 text-success-ink",
   warning: "bg-warning/15 text-warning-ink",
   error: "bg-error/12 text-error-ink",

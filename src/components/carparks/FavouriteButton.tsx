@@ -24,7 +24,7 @@ export function FavouriteButton({ carPark, className = "" }: { carPark: CarPark;
           toast((error as Error).message, "error");
         }
       }}
-      className={`grid size-11 shrink-0 place-items-center rounded-full transition hover:bg-blue-light hover:text-primary active:scale-90 ${saved ? "text-primary" : "text-secondary"} ${className}`}
+      className={`grid size-11 shrink-0 place-items-center rounded-full transition hover:bg-blue-light hover:text-link active:scale-90 ${saved ? "text-link" : "text-secondary"} ${className}`}
     >
       {/* Remounts when saved, so the star pops. */}
       <Star key={String(saved)} aria-hidden className={`size-5.5 ${saved ? "animate-pop" : ""}`} fill={saved ? "currentColor" : "none"} />

@@ -6,10 +6,10 @@ import { usePathname } from "next/navigation";
 import { Logo, LogoMark } from "../brand/Logo";
 
 const ITEMS = [
-  { href: "/", label: "Home", icon: House, also: ["/find"] },
+  { href: "/", label: "Home", icon: House, also: ["/find", "/join"] },
   { href: "/parking", label: "Car parks", icon: MapIcon, also: ["/carpark"] },
   { href: "/history", label: "History", icon: History, also: ["/session"] },
-  { href: "/settings", label: "Settings", icon: Settings, also: [] as string[] },
+  { href: "/settings", label: "Settings", icon: Settings, also: ["/vehicles", "/vehicle"] },
 ];
 
 /** Screens that are part of the main app; forms and sign-in screens have no navigation. */

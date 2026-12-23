@@ -56,6 +56,7 @@ export function PhotoPicker({
   onAdd,
   onRemoveDraft,
   onRemoveExisting,
+  canRemove = () => true,
 }: {
   existing?: ParkingPhoto[];
   sessionId?: string;
@@ -65,6 +66,8 @@ export function PhotoPicker({
   onAdd: (files: File[]) => void;
   onRemoveDraft: (key: string) => void;
   onRemoveExisting?: (photoId: string) => void;
+  /** Family members can't remove each other's photos. */
+  canRemove?: (photo: ParkingPhoto) => boolean;
 }) {
   const camera = useRef<HTMLInputElement>(null);
   const gallery = useRef<HTMLInputElement>(null);
@@ -110,7 +113,7 @@ export function PhotoPicker({
           type="button"
           disabled={full}
           onClick={() => camera.current?.click()}
-          className={`${pickClass} border-blue/50 bg-blue-light text-primary-hover not-disabled:hover:border-blue`}
+          className={`${pickClass} border-blue/50 bg-blue-light text-link-hover not-disabled:hover:border-blue`}
         >
           <Camera aria-hidden className="size-7" />
           Take photo
@@ -119,7 +122,7 @@ export function PhotoPicker({
           type="button"
           disabled={full}
           onClick={() => gallery.current?.click()}
-          className={`${pickClass} border-field/60 bg-card not-disabled:hover:border-blue/60 not-disabled:hover:text-primary`}
+          className={`${pickClass} border-field/60 bg-card not-disabled:hover:border-blue/60 not-disabled:hover:text-link`}
         >
           <Images aria-hidden className="size-7" />
           From gallery
@@ -132,7 +135,7 @@ export function PhotoPicker({
             existing.map((photo, index) => (
               <li key={photo.id} className={tile}>
                 <StoredPhoto sessionId={sessionId} photo={photo} alt={`Parking photo ${index + 1}`} className="size-full" />
-                {onRemoveExisting && <RemoveButton onClick={() => onRemoveExisting(photo.id)} />}
+                {onRemoveExisting && canRemove(photo) && <RemoveButton onClick={() => onRemoveExisting(photo.id)} />}
               </li>
             ))}
           {drafts.map((draft, index) => (

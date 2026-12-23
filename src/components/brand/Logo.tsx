@@ -17,8 +17,8 @@ export function Logo({ onDark = false }: { onDark?: boolean }) {
   return (
     <span className="flex items-center gap-2.5">
       <LogoMark className="size-9" />
-      <span className={`text-xl font-extrabold tracking-tight ${onDark ? "text-white" : "text-navy"}`}>
-        Park<span className={onDark ? "text-white" : "text-primary"}>Finder</span>
+      <span className={`text-xl font-extrabold tracking-tight ${onDark ? "text-white" : "text-heading"}`}>
+        Park<span className={onDark ? "text-white" : "text-link"}>Finder</span>
       </span>
     </span>
   );

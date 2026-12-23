@@ -31,10 +31,15 @@ export function shortDuration(ms: number): string {
   return `${minutes}m`;
 }
 
-export function parkedAgoSentence(parkedAt: string, now: number): string {
+/**
+ * "You parked your car 5 minutes ago." It doesn't claim you parked a shared
+ * car that someone else saved, or call it a car when you have several vehicles.
+ */
+export function parkedAgoSentence(parkedAt: string, now: number, { own = true, several = false } = {}): string {
   const elapsed = now - new Date(parkedAt).getTime();
-  if (elapsed < MINUTE) return "You parked your car just now.";
-  return `You parked your car ${spokenDuration(elapsed)} ago.`;
+  const ago = elapsed < MINUTE ? "just now" : `${spokenDuration(elapsed)} ago`;
+  if (!own) return `Parked ${ago}.`;
+  return several ? `You parked ${ago}.` : `You parked your car ${ago}.`;
 }
 
 export function formatDate(iso: string, now = Date.now()): string {

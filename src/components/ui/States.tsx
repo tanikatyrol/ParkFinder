@@ -37,7 +37,7 @@ export function Spinner({ label = "Loading…" }: { label?: string }) {
 
 /** A small spinning icon, for inside a line of text or a tile. */
 export function SmallSpinner({ className = "size-5", label }: { className?: string; label?: string }) {
-  return <LoaderCircle aria-hidden={label ? undefined : true} aria-label={label} className={`animate-spin text-primary ${className}`} />;
+  return <LoaderCircle aria-hidden={label ? undefined : true} aria-label={label} className={`animate-spin text-link ${className}`} />;
 }
 
 export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {

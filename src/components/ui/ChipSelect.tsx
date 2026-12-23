@@ -5,8 +5,8 @@ import { useId, useState } from "react";
 export const chipClass = (selected: boolean) =>
   `min-h-11 min-w-11 rounded-xl px-4 text-[0.95rem] font-semibold transition duration-150 active:scale-95 ${
     selected
-      ? "bg-navy text-white shadow-raised"
-      : "bg-card text-text ring-1 ring-border hover:text-primary hover:ring-blue/50"
+      ? "bg-selected text-white shadow-raised"
+      : "bg-card text-text ring-1 ring-border hover:text-link hover:ring-blue/50"
   }`;
 
 export const inputClass =

@@ -17,6 +17,13 @@ describe("elapsed time", () => {
     expect(spokenDuration(27 * 60 * MIN)).toBe("1 day and 3 hours");
     expect(spokenDuration(9 * 24 * 60 * MIN)).toBe("9 days");
   });
+
+  it("doesn't say you parked what someone else saved, or call every vehicle a car", () => {
+    const parked = "2026-12-22T00:00:00.000Z";
+    const later = Date.parse(parked) + 5 * MIN;
+    expect(parkedAgoSentence(parked, later, { own: false, several: true })).toBe("Parked 5 minutes ago.");
+    expect(parkedAgoSentence(parked, later, { several: true })).toBe("You parked 5 minutes ago.");
+  });
 });
 
 describe("floor labels", () => {

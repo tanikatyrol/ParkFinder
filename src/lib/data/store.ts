@@ -3,10 +3,26 @@
  * and finding your car works with no signal. In cloud mode, `sync.ts` copies
  * changes to and from Supabase.
  */
-import { deleteDB, openDB, type DBSchema, type IDBPDatabase } from "idb";
+import { deleteDB, openDB, type DBSchema, type IDBPDatabase, type IDBPObjectStore } from "idb";
 import type { CarPark, Favourite, Place } from "../carparks/types";
-import type { LocalPhoto, LocalSession, ParkingDetails, ParkingSession, SyncState } from "../types";
+import type {
+  LocalPhoto,
+  LocalSession,
+  LocalVehicle,
+  ParkingDetails,
+  ParkingSession,
+  SyncState,
+  Vehicle,
+} from "../types";
+import { DEFAULT_VEHICLE_NAME, primaryVehicle, vehicleKey } from "../vehicles";
 import { createId } from "./ids";
+
+type ChangedField = NonNullable<LocalSession["changed"]>[number];
+
+export interface VehicleDetails {
+  name: string;
+  plate: string;
+}
 
 interface StoredBlob {
   id: string;
@@ -32,6 +48,10 @@ export interface StoreOptions {
 export const databaseName = (userId: string) => `parkfinder:${userId}`;
 
 const RECENT_SEARCHES = 6;
+/** Kept as one list beside the other settings, so phones need no database upgrade. */
+const VEHICLES = "vehicles";
+
+const live = (vehicles: LocalVehicle[]) => vehicles.filter((v) => v.state !== "deleted");
 
 /**
  * Signing out: removes this account's records and photos from the phone. Saved
@@ -123,8 +143,11 @@ export class ParkingStore {
   }
 
   async pendingCount(): Promise<number> {
-    const all = await this.dump();
-    return all.filter((s) => s.state !== "synced" || s.photos.some((p) => p.state !== "synced")).length;
+    const [all, vehicles] = [await this.dump(), await this.dumpVehicles()];
+    return (
+      all.filter((s) => s.state !== "synced" || s.photos.some((p) => p.state !== "synced")).length +
+      vehicles.filter((v) => v.state !== "synced").length
+    );
   }
 
   /* ---------- writing ---------- */
@@ -153,23 +176,42 @@ export class ParkingStore {
     };
 
     const db = await this.db;
-    const tx = db.transaction(["sessions", "photos"], "readwrite");
+    const tx = db.transaction(["sessions", "photos", "meta"], "readwrite");
     const sessions = tx.objectStore("sessions");
-    // Only one car spot can be "current": the most recently parked one.
-    for (const other of await sessions.getAll()) {
-      if (other.state === "deleted" || other.endedAt) continue;
-      if (other.parkedAt <= session.parkedAt) {
-        await sessions.put(this.touch({ ...other, endedAt: session.parkedAt, remindAt: null }));
-      } else {
-        session.endedAt = other.parkedAt;
-        session.remindAt = null;
-      }
-    }
-    await sessions.put(session);
+    const vehicles = live(((await tx.objectStore("meta").get(VEHICLES))?.value as LocalVehicle[] | undefined) ?? []);
+    const chosen = vehicles.find((v) => v.id === details.vehicleId);
+    session.vehicleId = (chosen ?? primaryVehicle(vehicles, this.userId))?.id ?? null;
+    const saved = await this.keepOneOpen(sessions, vehicles, session);
+    await sessions.put(saved);
     for (const blob of blobs) await tx.objectStore("photos").put(blob);
     await tx.done;
     this.emit();
-    return session;
+    return saved;
+  }
+
+  /**
+   * Each vehicle has one "current" spot: the most recently parked one. Closes
+   * the others for this record's vehicle, or returns it closed if it is older.
+   */
+  private async keepOneOpen(
+    sessions: IDBPObjectStore<Schema, ArrayLike<"sessions" | "photos" | "meta">, "sessions", "readwrite">,
+    vehicles: LocalVehicle[],
+    session: LocalSession,
+  ): Promise<LocalSession> {
+    const key = vehicleKey(session, vehicles, this.userId);
+    let result = session;
+    for (const other of await sessions.getAll()) {
+      if (other.id === session.id || other.state === "deleted" || other.endedAt) continue;
+      if (vehicleKey(other, vehicles, this.userId) !== key) continue;
+      if (other.parkedAt <= session.parkedAt) {
+        await sessions.put(this.touch({ ...other, endedAt: session.parkedAt, remindAt: null }, ["endedAt", "remindAt"]));
+      } else {
+        const closed = { ...result, endedAt: other.parkedAt, remindAt: null };
+        // A record that is already on the server needs these changes uploaded too.
+        result = session.changed ? this.touch(closed, ["endedAt", "remindAt"]) : closed;
+      }
+    }
+    return result;
   }
 
   async update(
@@ -188,7 +230,7 @@ export class ParkingStore {
     const removed = new Set(photoChanges.remove ?? []);
 
     const db = await this.db;
-    const tx = db.transaction(["sessions", "photos"], "readwrite");
+    const tx = db.transaction(["sessions", "photos", "meta"], "readwrite");
     const current = await tx.objectStore("sessions").get(id);
     if (!current || current.state === "deleted") {
       await tx.done;
@@ -199,7 +241,17 @@ export class ParkingStore {
       // Without syncing there is nothing to delete remotely, so drop them now.
       .filter((p) => this.options.syncing || p.state !== "deleted")
       .concat(added);
-    const next = this.touch({ ...current, ...changes, photos }, Object.keys(changes).length > 0);
+    // Only what really differs: saving a form mustn't overwrite what someone else has edited since.
+    const changed = (Object.keys(changes) as ChangedField[]).filter(
+      (field) => (changes[field] ?? null) !== (current[field] ?? null),
+    );
+    let next = this.touch({ ...current, ...changes, photos }, changed);
+    if (changed.includes("vehicleId") && !next.endedAt) {
+      // Moved to a vehicle that may already be parked somewhere.
+      const row = await tx.objectStore("meta").get(VEHICLES);
+      const vehicles = live((row?.value as LocalVehicle[] | undefined) ?? []);
+      next = await this.keepOneOpen(tx.objectStore("sessions"), vehicles, next);
+    }
     await tx.objectStore("sessions").put(next);
     for (const photoId of removed) await tx.objectStore("photos").delete(photoId);
     for (const blob of blobs) await tx.objectStore("photos").put(blob);
@@ -225,6 +277,192 @@ export class ParkingStore {
     }
     await tx.done;
     this.emit();
+  }
+
+  /* ---------- vehicles ---------- */
+
+  /** Vehicles to show, oldest first (deleted ones hidden). */
+  async vehicles(): Promise<LocalVehicle[]> {
+    return live(await this.dumpVehicles()).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  }
+
+  /** Every vehicle, including tombstones — used by sync. */
+  async dumpVehicles(): Promise<LocalVehicle[]> {
+    const row = await (await this.db).get("meta", VEHICLES);
+    return (row?.value as LocalVehicle[] | undefined) ?? [];
+  }
+
+  /** Adds a vehicle. The car you already had gets a record of its own first, keeping its history. */
+  async addVehicle({ name, plate }: VehicleDetails): Promise<LocalVehicle> {
+    return this.editVehicles((vehicles, sessions) => {
+      const list = [...vehicles];
+      if (!primaryVehicle(live(list), this.userId)) {
+        list.push(this.newVehicle(this.firstVehicleId(list), { name: DEFAULT_VEHICLE_NAME, plate: "" }));
+      }
+      const added = this.newVehicle(createId(), { name, plate });
+      list.push(added);
+      return { vehicles: list, save: this.strays(list, sessions), result: added };
+    });
+  }
+
+  /** Renames a vehicle of yours. `null` is the implied "My car", which gets a record now. */
+  async updateVehicle(id: string | null, details: VehicleDetails): Promise<LocalVehicle> {
+    return this.editVehicles((vehicles, sessions) => {
+      const target = id ?? primaryVehicle(live(vehicles), this.userId)?.id;
+      if (!target) {
+        const first = this.newVehicle(this.firstVehicleId(vehicles), details);
+        const list = [...vehicles, first];
+        return { vehicles: list, save: this.strays(list, sessions), result: first };
+      }
+      const current = live(vehicles).find((v) => v.id === target && v.ownerId === this.userId);
+      if (!current) throw new Error("That vehicle no longer exists.");
+      const next: LocalVehicle = {
+        ...current,
+        ...details,
+        updatedAt: this.now().toISOString(),
+        rev: current.rev + 1,
+        state: this.localState,
+      };
+      return { vehicles: vehicles.map((v) => (v === current ? next : v)), result: next };
+    });
+  }
+
+  /**
+   * Deletes a vehicle of yours. Your records stay in your history, with any open
+   * spot closed. Records other people saved for it go back to being theirs.
+   */
+  async removeVehicle(id: string): Promise<void> {
+    await this.editVehicles((vehicles, sessions) => {
+      const target = vehicles.find((v) => v.id === id && v.ownerId === this.userId);
+      if (!target) return { vehicles, result: undefined };
+      const list = this.options.syncing
+        ? vehicles.map((v) => (v === target ? { ...v, state: "deleted" as const, rev: v.rev + 1 } : v))
+        : vehicles.filter((v) => v !== target);
+      const vehicleId = primaryVehicle(live(list), this.userId)?.id ?? null;
+      const now = this.now().toISOString();
+      const save: LocalSession[] = [];
+      const drop: string[] = [];
+      for (const session of sessions) {
+        if (session.state === "deleted" || session.vehicleId !== id) continue;
+        if (session.userId !== this.userId) drop.push(session.id);
+        else {
+          const moved = { ...session, vehicleId, endedAt: session.endedAt ?? now, remindAt: null };
+          save.push(this.touch(moved, ["vehicleId", "endedAt", "remindAt"]));
+        }
+      }
+      return { vehicles: list, save, drop, result: undefined };
+    });
+  }
+
+  /** You've left a shared vehicle: it and its records go from this phone. */
+  async dropVehicle(id: string): Promise<void> {
+    await this.editVehicles((vehicles, sessions) => ({
+      vehicles: vehicles.filter((v) => v.id !== id),
+      drop: sessions.filter((s) => s.vehicleId === id).map((s) => s.id),
+      result: undefined,
+    }));
+  }
+
+  /** Applies the server's list of vehicles. Changes still waiting to upload win. */
+  async mergeVehicles(remote: Vehicle[]): Promise<void> {
+    await this.editVehicles((vehicles, sessions) => {
+      const local = new Map(vehicles.map((v) => [v.id, v]));
+      const list: LocalVehicle[] = remote.map((server) => {
+        const mine = local.get(server.id);
+        local.delete(server.id);
+        if (mine?.state === "deleted") return mine;
+        // Who it's shared with is only ever changed on the server.
+        if (mine?.state === "pending") return { ...mine, members: server.members, ownerLabel: server.ownerLabel };
+        return { ...server, state: "synced", rev: mine?.rev ?? 1 };
+      });
+
+      // Deleted elsewhere, or no longer shared with you.
+      const lost = new Map<string, LocalVehicle>();
+      for (const orphan of local.values()) {
+        if (orphan.state === "pending") list.push(orphan);
+        else lost.set(orphan.id, orphan);
+      }
+
+      const vehicleId = primaryVehicle(live(list), this.userId)?.id ?? null;
+      const save: LocalSession[] = [];
+      const drop: string[] = [];
+      for (const session of sessions) {
+        const gone = session.vehicleId ? lost.get(session.vehicleId) : undefined;
+        const unsent = session.state === "pending" || session.photos.some((p) => p.state !== "synced");
+        if (!gone || !unsent || session.state === "deleted") continue;
+        // Never uploaded, or on your own vehicle: keep it. Otherwise it can't be sent any more.
+        const keep = session.userId === this.userId && (!session.uploaded || gone.ownerId === this.userId);
+        if (keep) save.push(this.touch({ ...session, vehicleId }, ["vehicleId"]));
+        else drop.push(session.id);
+      }
+      const settled = sessions.filter((s) => !save.some((other) => other.id === s.id) && !drop.includes(s.id));
+      return { vehicles: list, save: [...save, ...this.strays(list, settled)], drop, result: undefined };
+    });
+  }
+
+  /** The first vehicle takes your account's id, unless one with that id is still being deleted. */
+  private firstVehicleId(vehicles: LocalVehicle[]) {
+    return vehicles.some((v) => v.id === this.userId) ? createId() : this.userId;
+  }
+
+  private newVehicle(id: string, details: VehicleDetails): LocalVehicle {
+    const timestamp = this.now().toISOString();
+    return {
+      ...details,
+      id,
+      ownerId: this.userId,
+      ownerLabel: null,
+      members: [],
+      createdAt: timestamp,
+      updatedAt: timestamp,
+      state: this.localState,
+      rev: 1,
+    };
+  }
+
+  /** Your records that aren't on a vehicle yet, moved onto your first one. */
+  private strays(vehicles: LocalVehicle[], sessions: LocalSession[]): LocalSession[] {
+    const vehicleId = primaryVehicle(live(vehicles), this.userId)?.id;
+    if (!vehicleId) return [];
+    return sessions
+      .filter((s) => !s.vehicleId && s.userId === this.userId && s.state !== "deleted")
+      .map((s) => this.touch({ ...s, vehicleId }, ["vehicleId"]));
+  }
+
+  /** Changes vehicles and parking records together, in one go. */
+  private async editVehicles<T>(
+    change: (
+      vehicles: LocalVehicle[],
+      sessions: LocalSession[],
+    ) => { vehicles: LocalVehicle[]; save?: LocalSession[]; drop?: string[]; result: T },
+  ): Promise<T> {
+    const tx = (await this.db).transaction(["meta", "sessions", "photos"], "readwrite");
+    const meta = tx.objectStore("meta");
+    const sessions = tx.objectStore("sessions");
+    const photos = tx.objectStore("photos");
+    const row = await meta.get(VEHICLES);
+    const next = change((row?.value as LocalVehicle[] | undefined) ?? [], await sessions.getAll());
+    await meta.put({ key: VEHICLES, value: next.vehicles });
+    for (const session of next.save ?? []) await sessions.put(session);
+    for (const id of next.drop ?? []) {
+      for (const key of await photos.index("bySession").getAllKeys(id)) await photos.delete(key);
+      await sessions.delete(id);
+    }
+    await tx.done;
+    this.emit();
+    return next.result;
+  }
+
+  /** Marks a vehicle as saved on the server, unless it changed while uploading. */
+  async markVehicleSynced(id: string, rev: number) {
+    await this.editVehicles((vehicles) => ({
+      vehicles: vehicles.map((v) => (v.id === id && v.rev === rev && v.state === "pending" ? { ...v, state: "synced" } : v)),
+      result: undefined,
+    }));
+  }
+
+  async forgetVehicle(id: string) {
+    await this.editVehicles((vehicles) => ({ vehicles: vehicles.filter((v) => v.id !== id), result: undefined }));
   }
 
   /* ---------- saved car parks (kept on this device) ---------- */
@@ -285,6 +523,13 @@ export class ParkingStore {
   async adopt(source: ParkingStore): Promise<number> {
     const db = await this.db;
     let adopted = 0;
+    // The first vehicle's id is the account's, so it changes with the account.
+    const newId = (id: string) => (id === source.userId ? this.userId : id);
+    const have = await this.dumpVehicles();
+    const vehicles = (await source.vehicles())
+      .filter((v) => !have.some((h) => h.id === newId(v.id)))
+      .map((v) => ({ ...v, id: newId(v.id), ownerId: this.userId, state: this.localState, rev: v.rev + 1 }));
+    if (vehicles.length) await db.put("meta", { key: VEHICLES, value: [...have, ...vehicles] });
     for (const session of await source.list()) {
       if (await db.get("sessions", session.id)) continue;
       const blobs: StoredBlob[] = [];
@@ -297,6 +542,8 @@ export class ParkingStore {
       await tx.objectStore("sessions").put({
         ...session,
         userId: this.options.userId,
+        vehicleId: session.vehicleId ? newId(session.vehicleId) : null,
+        uploaded: false,
         photos: session.photos
           .filter((p) => blobs.some((b) => b.id === p.id))
           .map((p) => ({ ...p, storagePath: null, state: this.localState })),
@@ -314,8 +561,13 @@ export class ParkingStore {
   }
 
   async forgetRecords(): Promise<void> {
-    const tx = (await this.db).transaction(["sessions", "photos"], "readwrite");
-    await Promise.all([tx.objectStore("sessions").clear(), tx.objectStore("photos").clear(), tx.done]);
+    const tx = (await this.db).transaction(["sessions", "photos", "meta"], "readwrite");
+    await Promise.all([
+      tx.objectStore("sessions").clear(),
+      tx.objectStore("photos").clear(),
+      tx.objectStore("meta").delete(VEHICLES),
+      tx.done,
+    ]);
     this.emit();
   }
 
@@ -331,12 +583,14 @@ export class ParkingStore {
     this.emit();
   }
 
-  private touch(session: LocalSession, fieldsChanged = true): LocalSession {
+  private touch(session: LocalSession, changed: ChangedField[] = []): LocalSession {
+    const fieldsChanged = changed.length > 0 && this.options.syncing;
     return {
       ...session,
       updatedAt: this.now().toISOString(),
       rev: session.rev + 1,
-      state: fieldsChanged && this.options.syncing ? "pending" : session.state,
+      state: fieldsChanged ? "pending" : session.state,
+      changed: fieldsChanged ? [...new Set([...(session.changed ?? []), ...changed])] : session.changed,
       syncError: undefined,
     };
   }
@@ -359,7 +613,9 @@ export class ParkingStore {
   /** Marks a session as saved on the server, unless it changed while uploading. */
   async markSessionSynced(id: string, rev: number) {
     await this.patch(id, (s) =>
-      s.rev === rev && s.state === "pending" ? { ...s, state: "synced", syncError: undefined } : s,
+      s.rev === rev && s.state === "pending"
+        ? { ...s, state: "synced", uploaded: true, changed: undefined, syncError: undefined }
+        : { ...s, uploaded: true },
     );
   }
 
@@ -420,9 +676,9 @@ export class ParkingStore {
       const mergedPhotos = [...serverPhotos, ...unsynced].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 
       if (mine && mine.state === "pending") {
-        await sessions.put({ ...mine, photos: mergedPhotos });
+        await sessions.put({ ...mine, photos: mergedPhotos, uploaded: true });
       } else {
-        await sessions.put({ ...server, photos: mergedPhotos, state: "synced", rev: mine?.rev ?? 1 });
+        await sessions.put({ ...server, photos: mergedPhotos, state: "synced", uploaded: true, rev: mine?.rev ?? 1 });
       }
     }
 

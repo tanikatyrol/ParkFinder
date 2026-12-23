@@ -24,7 +24,7 @@ export function RecentSearches({
           type="button"
           onClick={onClear}
           aria-label="Clear recent searches"
-          className="-my-2 -mr-2 min-h-11 rounded-lg px-2 text-sm font-semibold text-text-secondary transition-colors hover:text-primary"
+          className="-my-2 -mr-2 min-h-11 rounded-lg px-2 text-sm font-semibold text-text-secondary transition-colors hover:text-link"
         >
           Clear
         </button>
@@ -37,9 +37,9 @@ export function RecentSearches({
               <button
                 type="button"
                 onClick={() => onPick(place)}
-                className="flex min-h-11 items-center gap-2 rounded-full bg-card px-4 text-sm font-semibold shadow-card ring-1 ring-border transition hover:text-primary hover:ring-blue/50 active:scale-95"
+                className="flex min-h-11 items-center gap-2 rounded-full bg-card px-4 text-sm font-semibold shadow-card ring-1 ring-border transition hover:text-link hover:ring-blue/50 active:scale-95"
               >
-                <Icon aria-hidden className="size-4 text-primary" />
+                <Icon aria-hidden className="size-4 text-link" />
                 {place.name}
               </button>
             </li>

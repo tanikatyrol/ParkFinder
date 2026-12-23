@@ -23,6 +23,7 @@ import { formatDateTime, formatWhen, parkedAgoSentence, sessionTitle, spokenDura
 import { distanceMeters } from "@/lib/geo";
 import { shareParking } from "@/lib/share";
 import type { LocalSession } from "@/lib/types";
+import { canDelete } from "@/lib/vehicles";
 import { Parky } from "../brand/Parky";
 import { useParking } from "../providers/ParkingProvider";
 import { Button, buttonClass, iconButtonClass } from "../ui/Button";
@@ -30,6 +31,7 @@ import { Card, cardClass, CardTitle } from "../ui/Card";
 import { useCelebrate } from "../ui/Celebration";
 import { ConfirmSheet } from "../ui/Sheet";
 import { useToast } from "../ui/Toast";
+import { useVehicles } from "../vehicles/useVehicles";
 import { Directions } from "./Directions";
 import { ParkingMap } from "./ParkingMap";
 import { PhotoGallery } from "./PhotoGallery";
@@ -57,14 +59,14 @@ export function ShareButton({ session }: { session: LocalSession }) {
 }
 
 /** "How far is my car?" in a straight line; honest about GPS wobble. */
-function DistanceLine({ car, me }: { car: { latitude: number; longitude: number }; me: ReturnType<typeof useWhereAmI> }) {
-  const { position, locating, error, locate } = me;
+function DistanceLine({ car, here }: { car: { latitude: number; longitude: number }; here: ReturnType<typeof useWhereAmI> }) {
+  const { position, locating, error, locate } = here;
   if (position) {
     const metres = distanceMeters(position, car);
     const close = metres <= Math.max(30, position.accuracy);
     return (
       <p role="status" className="flex animate-rise items-center gap-2.5 rounded-2xl bg-blue-light px-4 py-3 font-semibold">
-        <LocateFixed aria-hidden className="size-4.5 shrink-0 text-primary" />
+        <LocateFixed aria-hidden className="size-4.5 shrink-0 text-link" />
         {close ? "You're about where you parked." : `About ${formatDistance(metres)} from you in a straight line.`}
       </p>
     );
@@ -85,7 +87,12 @@ function DistanceLine({ car, me }: { car: { latitude: number; longitude: number 
 }
 
 export function SessionDetail({ session, isCurrent }: { session: LocalSession; isCurrent: boolean }) {
-  const { deleteParking, endParking, resumeParking } = useParking();
+  const { deleteParking, endParking, resumeParking, vehicles, me } = useParking();
+  const { several, choiceFor, savedBy } = useVehicles();
+  const vehicle = several ? choiceFor(session) : null;
+  const by = savedBy(session);
+  const own = session.userId === me;
+  const deletable = canDelete(session, vehicles, me);
   const router = useRouter();
   const toast = useToast();
   const celebrate = useCelebrate();
@@ -93,7 +100,7 @@ export function SessionDetail({ session, isCurrent }: { session: LocalSession; i
   const [confirmDelete, setConfirmDelete] = useState(false);
   const { latitude, longitude } = session;
   const hasGps = latitude !== null && longitude !== null;
-  const me = useWhereAmI(isCurrent && hasGps);
+  const here = useWhereAmI(isCurrent && hasGps);
   const stayed = session.endedAt ? Date.parse(session.endedAt) - Date.parse(session.parkedAt) : null;
   const editHref = `/edit?id=${session.id}`;
 
@@ -141,9 +148,14 @@ export function SessionDetail({ session, isCurrent }: { session: LocalSession; i
           <h2 className="text-2xl leading-tight font-extrabold tracking-tight wrap-break-word">{sessionTitle(session)}</h2>
           <p className="mt-1 text-navy-muted" data-testid="parked-ago">
             {isCurrent
-              ? parkedAgoSentence(session.parkedAt, now)
+              ? parkedAgoSentence(session.parkedAt, now, { own, several })
               : `Parked ${formatWhen(session.parkedAt, now)}`}
           </p>
+          {(vehicle || by) && (
+            <p className="mt-1 text-sm font-semibold wrap-break-word">
+              {[vehicle?.name, vehicle?.plate, by && `saved by ${by}`].filter(Boolean).join(" · ")}
+            </p>
+          )}
         </div>
         <Parky mood={isCurrent ? "guide" : "sleepy"} className="-mr-1 h-24 w-26 shrink-0 max-[22rem]:hidden" />
       </div>
@@ -157,7 +169,7 @@ export function SessionDetail({ session, isCurrent }: { session: LocalSession; i
     <div className="flex flex-col gap-4 pt-2 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6">
       <div className="contents lg:flex lg:flex-col lg:gap-4">
         {isCurrent ? (
-          <ViewTransition name="spot-card" share="morph" default="none">
+          <ViewTransition name={`spot-${session.id}`} share="morph" default="none">
             {hero}
           </ViewTransition>
         ) : (
@@ -191,9 +203,9 @@ export function SessionDetail({ session, isCurrent }: { session: LocalSession; i
           <CardTitle icon={MapPin}>Location</CardTitle>
           {hasGps ? (
             <>
-              <ParkingMap latitude={latitude} longitude={longitude} accuracy={session.locationAccuracy} you={me.position} />
+              <ParkingMap latitude={latitude} longitude={longitude} accuracy={session.locationAccuracy} you={here.position} />
               <div className="mt-3 space-y-3">
-                {isCurrent && <DistanceLine car={{ latitude, longitude }} me={me} />}
+                {isCurrent && <DistanceLine car={{ latitude, longitude }} here={here} />}
                 <Directions latitude={latitude} longitude={longitude} mode={isCurrent ? "walking" : "driving"} />
               </div>
             </>
@@ -226,7 +238,7 @@ export function SessionDetail({ session, isCurrent }: { session: LocalSession; i
           )}
         </Card>
 
-        {isCurrent && <ReminderCard session={session} />}
+        {isCurrent && <ReminderCard session={session} owner={own ? null : (by ?? "someone")} />}
 
         {isCurrent && (
           <div className="float-action">
@@ -239,20 +251,25 @@ export function SessionDetail({ session, isCurrent }: { session: LocalSession; i
 
         <div className="space-y-2.5">
           {!isCurrent && session.parkingLocation && (
-            <Link href={`/save?place=${encodeURIComponent(session.parkingLocation)}`} className={buttonClass("soft", "md", "w-full")}>
+            <Link
+              href={`/save?place=${encodeURIComponent(session.parkingLocation)}${vehicle?.id ? `&vehicle=${vehicle.id}` : ""}`}
+              className={buttonClass("soft", "md", "w-full")}
+            >
               <Repeat aria-hidden className="size-5" />
               Park here again
             </Link>
           )}
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className={`grid gap-2.5 ${deletable ? "grid-cols-2" : ""}`}>
             <Link href={editHref} className={buttonClass("secondary", "md")}>
               <Pencil aria-hidden className="size-5" />
               Edit
             </Link>
-            <Button variant="danger" onClick={() => setConfirmDelete(true)}>
-              <Trash2 aria-hidden className="size-5" />
-              Delete
-            </Button>
+            {deletable && (
+              <Button variant="danger" onClick={() => setConfirmDelete(true)}>
+                <Trash2 aria-hidden className="size-5" />
+                Delete
+              </Button>
+            )}
           </div>
         </div>
       </div>

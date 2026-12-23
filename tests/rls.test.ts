@@ -9,8 +9,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
 const stubs = read("./supabase-stubs.sql");
-const migrations = ["20261222000000_parkfinder.sql", "20261222060000_delete_account.sql"].map((file) =>
-  read(`../supabase/migrations/${file}`),
+const migrations = ["20261222000000_parkfinder.sql", "20261222060000_delete_account.sql", "20261223000000_vehicles.sql"].map(
+  (file) => read(`../supabase/migrations/${file}`),
 );
 
 const ALICE = "11111111-1111-4111-8111-111111111111";
@@ -76,7 +76,7 @@ describe.each([
     ).rejects.toThrow(/row-level security/);
     await expect(
       as(ALICE, "update parking_sessions set user_id = $1 where id = $2", [BOB, aliceSession]),
-    ).rejects.toThrow(/row-level security/);
+    ).rejects.toThrow(/another account/);
   });
 
   it("supports the app's upsert and bumps updated_at", async () => {

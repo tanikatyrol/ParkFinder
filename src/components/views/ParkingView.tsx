@@ -39,7 +39,7 @@ function Segmented({ view, onChange }: { view: "list" | "map"; onChange: (view: 
     <div role="group" aria-label="Show results as" className="relative grid shrink-0 grid-cols-2 rounded-2xl bg-card p-1 shadow-card ring-1 ring-border">
       <span
         aria-hidden
-        className={`absolute top-1 bottom-1 left-1 w-[calc(50%-0.25rem)] rounded-xl bg-navy transition-transform duration-300 ease-out-soft ${view === "map" ? "translate-x-full" : ""}`}
+        className={`absolute top-1 bottom-1 left-1 w-[calc(50%-0.25rem)] rounded-xl bg-selected transition-transform duration-300 ease-out-soft ${view === "map" ? "translate-x-full" : ""}`}
       />
       {(
         [
@@ -52,7 +52,7 @@ function Segmented({ view, onChange }: { view: "list" | "map"; onChange: (view: 
           type="button"
           aria-pressed={view === id}
           onClick={() => onChange(id)}
-          className={`relative flex min-h-10 items-center justify-center gap-1.5 rounded-xl px-3 text-sm font-semibold transition-colors ${view === id ? "text-white" : "text-text-secondary hover:text-primary"}`}
+          className={`relative flex min-h-10 items-center justify-center gap-1.5 rounded-xl px-3 text-sm font-semibold transition-colors ${view === id ? "text-white" : "text-text-secondary hover:text-link"}`}
         >
           <Icon aria-hidden className="size-4" />
           {label}
@@ -248,7 +248,7 @@ export function ParkingView() {
           ) : saved.length ? (
             <section>
               <h2 className="mb-3 flex items-center gap-2 px-1 font-bold tracking-tight">
-                <Star aria-hidden className="size-5 text-primary" fill="currentColor" />
+                <Star aria-hidden className="size-5 text-link" fill="currentColor" />
                 Saved car parks
               </h2>
               <div className="lg:max-w-xl">{items(saved)}</div>
@@ -297,7 +297,7 @@ export function ParkingView() {
                   setShown(PAGE);
                   setSelected(null);
                 }}
-                className={`flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition active:scale-95 ${filter === id ? "bg-navy text-white shadow-raised" : "bg-card text-text ring-1 ring-border hover:text-primary hover:ring-blue/50"}`}
+                className={`flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition active:scale-95 ${filter === id ? "bg-selected text-white shadow-raised" : "bg-card text-text ring-1 ring-border hover:text-link hover:ring-blue/50"}`}
               >
                 {Icon && <Icon aria-hidden className="size-4" />}
                 {label}
@@ -373,7 +373,7 @@ export function ParkingView() {
 
       <p className="mt-6 px-1 text-xs text-text-secondary">
         Car park details are from{" "}
-        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" className="underline hover:text-primary">
+        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" className="underline hover:text-link">
           OpenStreetMap contributors
         </a>
         {dataDate && `, updated ${formatDay(dataDate)}`}. Distances are straight lines. Prices and opening hours are often

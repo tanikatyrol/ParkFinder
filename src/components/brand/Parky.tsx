@@ -9,10 +9,11 @@ import { useId } from "react";
  */
 export type Mood = "welcome" | "search" | "guide" | "happy" | "sleepy" | "loading" | "confused" | "excited";
 
-const NAVY = "var(--color-navy)";
-const DEEP = "color-mix(in srgb, var(--color-blue) 74%, var(--color-navy))";
+// Parky is a drawing, so his navy and pale blue stay the same in the dark.
+const NAVY = "#142d4e";
+const DEEP = `color-mix(in srgb, var(--color-blue) 74%, ${NAVY})`;
 const SKY = "color-mix(in srgb, var(--color-blue) 64%, var(--color-white))";
-const PALE = "var(--color-blue-light)";
+const PALE = "#eaf2ff";
 const WHITE = "var(--color-white)";
 const PINK = "color-mix(in srgb, var(--color-error) 55%, var(--color-white))";
 
@@ -229,7 +230,7 @@ function Around({ mood }: { mood: Mood }) {
             [200, 116, SKY, 0.45],
             [0, 122, SKY, 1.2],
             [62, 4, SKY, 1.4],
-            [140, 22, "var(--color-navy)", 1.1],
+            [140, 22, NAVY, 1.1],
           ].map(([x, y, colour, wait]) => (
             <rect key={`${x}-${y}`} x={x as number} y={y as number} width={7} height={11} rx={2} className="pk-confetti" style={{ ...delay(wait as number), fill: colour as string }} />
           ))}

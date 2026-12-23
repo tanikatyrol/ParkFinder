@@ -9,6 +9,8 @@ import type { LocalSession } from "@/lib/types";
 import { PageHeader, Screen } from "../layout/Screen";
 import { HistoryItem } from "../parking/HistoryItem";
 import { useParking } from "../providers/ParkingProvider";
+import { useVehicles } from "../vehicles/useVehicles";
+import { VehicleChips } from "../vehicles/VehicleChips";
 import { Button, buttonClass } from "../ui/Button";
 import { cardClass } from "../ui/Card";
 import { inputClass } from "../ui/ChipSelect";
@@ -17,8 +19,9 @@ import { CardSkeleton, EmptyState, ErrorState } from "../ui/States";
 /** Enough to scroll through; more would mean loading hundreds of photos at once. */
 const PAGE = 30;
 
-function matches(session: LocalSession, query: string) {
-  const text = `${sessionTitle(session)} ${spotSummary(session)} ${session.floor} ${session.parkingBay} ${session.notes}`;
+/** `also`: the vehicle and who saved it, which can be searched for too. */
+function matches(session: LocalSession, query: string, also: string) {
+  const text = `${sessionTitle(session)} ${spotSummary(session)} ${session.floor} ${session.parkingBay} ${session.notes} ${also}`;
   return query
     .toLowerCase()
     .split(/\s+/)
@@ -39,21 +42,21 @@ function Stats({ sessions, now }: { sessions: LocalSession[]; now: number }) {
     <dl className="mb-4 grid grid-cols-3 gap-3">
       <div className={tile}>
         <dt className="text-xs font-semibold text-text-secondary">All time</dt>
-        <dd className="text-2xl font-extrabold text-navy">{sessions.length}</dd>
+        <dd className="text-2xl font-extrabold text-heading">{sessions.length}</dd>
       </div>
       <div className={tile}>
         <dt className="text-xs font-semibold text-text-secondary">This month</dt>
-        <dd className="text-2xl font-extrabold text-navy">{thisMonth}</dd>
+        <dd className="text-2xl font-extrabold text-heading">{thisMonth}</dd>
       </div>
       <div className={tile}>
         <dt className="text-xs font-semibold text-text-secondary">Top spot</dt>
         {visits > 1 ? (
           <dd className="pt-1">
-            <span className="block truncate text-sm font-bold text-navy">{favourite}</span>
+            <span className="block truncate text-sm font-bold text-heading">{favourite}</span>
             <span className="block text-xs text-text-secondary">{visits} visits</span>
           </dd>
         ) : (
-          <dd className="text-2xl font-extrabold text-navy">–</dd>
+          <dd className="text-2xl font-extrabold text-heading">–</dd>
         )}
       </div>
     </dl>
@@ -61,14 +64,20 @@ function Stats({ sessions, now }: { sessions: LocalSession[]; now: number }) {
 }
 
 export function HistoryView() {
-  const { ready, current, sessions, loadError, retry } = useParking();
+  const { ready, parked, sessions, loadError, retry } = useParking();
+  const { choices, several, choiceFor, savedBy } = useVehicles();
+  const [vehicle, setVehicle] = useState<string | null | undefined>(undefined);
   const now = useNow();
   const searchId = useId();
   const [query, setQuery] = useState("");
   const [limit, setLimit] = useState(PAGE);
   // Typing stays quick while a long list catches up.
   const wanted = useDeferredValue(query.trim());
-  const found = wanted ? sessions.filter((s) => matches(s, wanted)) : sessions;
+  // A vehicle that's gone (deleted, or no longer shared) shows everything again.
+  const only = several && choices.some((c) => c.id === vehicle) ? vehicle : undefined;
+  const chosen = only === undefined ? sessions : sessions.filter((s) => choiceFor(s).id === only);
+  const also = (s: LocalSession) => `${choiceFor(s).name} ${choiceFor(s).plate} ${savedBy(s) ?? ""}`;
+  const found = wanted ? chosen.filter((s) => matches(s, wanted, also(s))) : chosen;
 
   const months: { label: string; items: LocalSession[] }[] = [];
   for (const session of found.slice(0, limit)) {
@@ -110,13 +119,28 @@ export function HistoryView() {
         </EmptyState>
       ) : (
         <>
-          {sessions.length > 2 && <Stats sessions={sessions} now={now} />}
+          {several && (
+            <div className="mb-4">
+              <VehicleChips
+                label="Show"
+                hideLabel
+                all="All"
+                choices={choices}
+                value={only}
+                onChange={(next) => {
+                  setVehicle(next);
+                  setLimit(PAGE);
+                }}
+              />
+            </div>
+          )}
+          {sessions.length > 2 && <Stats sessions={chosen} now={now} />}
           {sessions.length > 1 && (
             <div className="relative mb-4">
               <label htmlFor={searchId} className="sr-only">
                 Search history
               </label>
-              <Search aria-hidden className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-primary" />
+              <Search aria-hidden className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-link" />
               <input
                 id={searchId}
                 type="search"
@@ -136,16 +160,19 @@ export function HistoryView() {
               <ul className="space-y-3">
                 {month.items.map((session, i) => (
                   <li key={session.id} className="stagger" style={{ "--i": i } as React.CSSProperties}>
-                    <HistoryItem session={session} current={session.id === current?.id} now={now} />
+                    <HistoryItem session={session} current={parked.includes(session)} now={now} />
                   </li>
                 ))}
               </ul>
             </section>
           ))}
-          {found.length === 0 && (
+          {found.length === 0 && wanted && (
             <EmptyState mood="search" title="No matches">
               Nothing matches “{wanted}”. Try a place, floor or bay.
             </EmptyState>
+          )}
+          {found.length === 0 && !wanted && (
+            <EmptyState mood="sleepy" title="Nothing saved for this vehicle yet" />
           )}
           {found.length > limit && (
             <Button variant="secondary" className="w-full" onClick={() => setLimit((n) => n + PAGE)}>

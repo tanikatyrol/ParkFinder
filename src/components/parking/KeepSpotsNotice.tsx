@@ -21,7 +21,7 @@ export function KeepSpotsNotice({ className = "" }: { className?: string }) {
   return (
     <section aria-labelledby={titleId} className={`rounded-card border border-blue/30 bg-blue-light p-4 ${className}`}>
       <h2 id={titleId} className="flex items-center gap-2.5 font-bold">
-        <ShieldAlert aria-hidden className="size-5 shrink-0 text-primary" />
+        <ShieldAlert aria-hidden className="size-5 shrink-0 text-link" />
         Keep your saved spots safe
       </h2>
       <p className="mt-2 text-sm text-text-secondary">

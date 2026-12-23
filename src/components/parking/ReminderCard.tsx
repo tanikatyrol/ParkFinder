@@ -26,7 +26,8 @@ function calendarEvent(session: ParkingSession, remindAt: string): CalendarEvent
   };
 }
 
-export function ReminderCard({ session }: { session: ParkingSession }) {
+/** `owner` names whoever saved the spot, when it wasn't you: the alert rings on their phone. */
+export function ReminderCard({ session, owner }: { session: ParkingSession; owner: string | null }) {
   const { updateParking } = useParking();
   const toast = useToast();
   const now = useNow();
@@ -47,6 +48,21 @@ export function ReminderCard({ session }: { session: ParkingSession }) {
   }
 
   const remaining = remindAt ? Date.parse(remindAt) - now : 0;
+
+  if (owner !== null) {
+    if (!remindAt) return null;
+    return (
+      <Card>
+        <CardTitle icon={BellRing}>Reminder</CardTitle>
+        <p className="text-2xl font-extrabold tracking-tight">{formatDateTime(remindAt, now)}</p>
+        <p className="mb-4 text-text-secondary">Set by {owner}, who saved this spot.</p>
+        <Button variant="soft" size="sm" className="w-full" onClick={() => downloadIcs(calendarEvent(session, remindAt))}>
+          <CalendarPlus aria-hidden className="size-4.5" />
+          Add to my calendar
+        </Button>
+      </Card>
+    );
+  }
 
   return (
     <Card>

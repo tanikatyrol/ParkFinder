@@ -1,7 +1,9 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import "@/lib/install";
+import { useApplyTheme } from "@/lib/theme";
 import { MainNav } from "../layout/MainNav";
 import { ReminderWatcher } from "../parking/ReminderWatcher";
 import { CelebrationProvider } from "../ui/Celebration";
@@ -29,6 +31,11 @@ function ServiceWorker() {
   return null;
 }
 
+function ThemeSync() {
+  useApplyTheme(usePathname());
+  return null;
+}
+
 export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <MotionProvider>
@@ -44,6 +51,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
         </CelebrationProvider>
       </ToastProvider>
       <ServiceWorker />
+      <ThemeSync />
     </MotionProvider>
   );
 }

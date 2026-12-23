@@ -4,6 +4,7 @@ import "leaflet/dist/leaflet.css";
 import "./globals.css";
 import { Providers } from "@/components/providers/Providers";
 import { openGraph } from "@/lib/social";
+import { THEME_COLORS, themeScript } from "@/lib/theme-head";
 
 export const metadata: Metadata = {
   title: {
@@ -23,8 +24,9 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   // The page background (--color-background), so the browser bar blends in.
-  themeColor: "#f5f7fa",
-  colorScheme: "light",
+  // lib/theme.ts keeps it right when light or dark is chosen in the app.
+  themeColor: THEME_COLORS.light,
+  colorScheme: "light dark",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -32,7 +34,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
+    // The theme script adds data-theme to <html> before React starts.
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
       <body className="font-sans">
         <Providers>{children}</Providers>
       </body>

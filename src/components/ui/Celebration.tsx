@@ -14,7 +14,7 @@ const CelebrationContext = createContext<(celebration: Celebration) => void>(() 
 export const useCelebrate = () => useContext(CelebrationContext);
 
 const DURATION = 2_600;
-const COLOURS = ["var(--color-blue)", "var(--color-navy)", "var(--color-success)", "var(--color-warning)", "var(--color-blue)"];
+const COLOURS = ["var(--color-blue)", "var(--color-heading)", "var(--color-success)", "var(--color-warning)", "var(--color-blue)"];
 
 /** Confetti thrown outwards from the card, the same every time (no randomness while rendering). */
 const PIECES = Array.from({ length: 28 }, (_, i) => {
@@ -47,7 +47,7 @@ export function CelebrationProvider({ children }: { children: React.ReactNode })
       {children}
       {/* Never in the way: taps go straight through. */}
       <div aria-live="polite" className="pointer-events-none fixed inset-0 z-60 grid place-items-center p-6">
-        {shown && <div key={`scrim-${shown.key}`} aria-hidden className="celebrate-scrim absolute inset-0 bg-navy/35" />}
+        {shown && <div key={`scrim-${shown.key}`} aria-hidden className="celebrate-scrim absolute inset-0 bg-scrim/35" />}
         {shown && (
           <div key={shown.key} className="celebrate relative">
             <div aria-hidden className="absolute inset-0">

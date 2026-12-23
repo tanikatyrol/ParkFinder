@@ -4,6 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { config } from "@/lib/config";
 import { finishIntro, useIntro } from "@/lib/intro";
+import { inviteCode, keepInvite } from "@/lib/invite";
 import { AuthScreen } from "../auth/AuthScreen";
 import { Parky } from "../brand/Parky";
 import { Intro } from "../intro/Intro";
@@ -46,6 +47,19 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (recovering && pathname !== "/reset-password") router.replace("/reset-password");
   }, [recovering, pathname, router]);
+
+  // An invite link: keep it through the introduction, signing up and confirming an email.
+  useEffect(() => {
+    if (pathname !== "/join") return;
+    const read = () => {
+      const code = inviteCode(window.location.hash);
+      if (code) keepInvite(code);
+    };
+    read();
+    // A second link opened on top of this page only changes the part after "#".
+    window.addEventListener("hashchange", read);
+    return () => window.removeEventListener("hashchange", read);
+  }, [pathname]);
 
   if (mode === "misconfigured") return <SetupProblem />;
   if (intro === null) return <Splash />;
