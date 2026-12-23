@@ -13,7 +13,7 @@ export function SyncPill() {
 
   if (!online) {
     return (
-      <span className={`${pill} bg-warning/15 text-warning`}>
+      <span className={`${pill} animate-pop bg-warning/15 text-warning-ink`}>
         <CloudOff aria-hidden className="size-3.5" />
         Offline
       </span>
@@ -21,7 +21,7 @@ export function SyncPill() {
   }
   if (sync?.status === "error") {
     return (
-      <Link href="/settings" className={`${pill} bg-error/15 text-error`}>
+      <Link href="/settings" className={`${pill} animate-pop bg-error/12 text-error-ink`}>
         <TriangleAlert aria-hidden className="size-3.5" />
         Sync problem
       </Link>
@@ -29,7 +29,7 @@ export function SyncPill() {
   }
   if (sync?.status === "syncing" && pendingCount > 0) {
     return (
-      <span className={`${pill} bg-primary/10 text-primary`}>
+      <span className={`${pill} bg-blue-light text-primary`}>
         <RefreshCw aria-hidden className="size-3.5 animate-spin" />
         Saving
       </span>

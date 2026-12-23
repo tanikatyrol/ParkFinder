@@ -1,27 +1,30 @@
 import { LoaderCircle } from "lucide-react";
 
-type Variant = "primary" | "secondary" | "soft" | "ghost" | "danger";
+type Variant = "primary" | "secondary" | "soft" | "ghost" | "danger" | "navy";
 type Size = "sm" | "md" | "lg";
 
-// Yellow for the main action, a yellow tint for supporting ones, charcoal for the rest, red for deleting.
+// Blue for the main action, a blue tint for supporting ones, white for the rest, red for deleting.
 const variants: Record<Variant, string> = {
-  primary: "bg-primary text-on-primary not-disabled:hover:bg-primary-hover not-disabled:active:bg-primary-hover",
-  secondary: "bg-elevated text-text ring-1 ring-border not-disabled:hover:ring-primary/60 not-disabled:active:bg-card",
-  soft: "bg-primary/10 text-primary ring-1 ring-primary/30 not-disabled:hover:bg-primary/20 not-disabled:active:bg-primary/25",
+  primary:
+    "bg-primary text-white shadow-[0_10px_20px_-10px_var(--color-blue)] not-disabled:hover:bg-primary-hover not-disabled:active:bg-primary-hover",
+  secondary:
+    "bg-card text-text ring-1 ring-border not-disabled:hover:ring-blue/50 not-disabled:hover:text-primary not-disabled:active:bg-blue-light",
+  soft: "bg-blue-light text-primary not-disabled:hover:bg-blue/15 not-disabled:hover:text-primary-hover not-disabled:active:bg-blue/20 not-disabled:active:text-primary-hover",
   ghost:
-    "text-text-secondary not-disabled:hover:bg-elevated not-disabled:hover:text-primary not-disabled:active:bg-elevated",
-  danger: "bg-error/10 text-error ring-1 ring-error/40 not-disabled:hover:bg-error/20 not-disabled:active:bg-error/25",
+    "text-text-secondary not-disabled:hover:bg-blue-light not-disabled:hover:text-primary not-disabled:active:bg-blue-light",
+  danger: "bg-error/10 text-error-ink not-disabled:hover:bg-error/15 not-disabled:active:bg-error/20",
+  navy: "bg-navy text-white not-disabled:hover:bg-text not-disabled:active:bg-text",
 };
 
 const sizes: Record<Size, string> = {
   sm: "min-h-11 rounded-xl px-3.5 text-sm",
   md: "min-h-12 rounded-2xl px-5 text-[0.95rem]",
-  lg: "min-h-15 rounded-2xl px-6 text-lg",
+  lg: "min-h-14 rounded-2xl px-6 text-lg",
 };
 
 // Disabled buttons turn grey; loading ones keep their colour and show a spinner.
 const states =
-  "transition duration-150 not-disabled:active:scale-[0.98] aria-busy:opacity-75 disabled:not-aria-busy:bg-elevated disabled:not-aria-busy:text-text-muted disabled:not-aria-busy:ring-1 disabled:not-aria-busy:ring-border-subtle";
+  "transition duration-150 ease-out not-disabled:active:scale-[0.97] aria-busy:opacity-80 disabled:not-aria-busy:bg-border disabled:not-aria-busy:text-text-secondary disabled:not-aria-busy:shadow-none disabled:not-aria-busy:ring-0";
 
 export function buttonClass(variant: Variant = "primary", size: Size = "md", extra = "") {
   return `inline-flex select-none items-center justify-center gap-2 font-semibold ${states} ${variants[variant]} ${sizes[size]} ${extra}`;
@@ -47,3 +50,7 @@ export function Button({ variant, size, loading, className, children, disabled, 
     </button>
   );
 }
+
+/** A round white button holding only an icon; give it an aria-label. */
+export const iconButtonClass =
+  "grid size-11 shrink-0 place-items-center rounded-full bg-card text-text shadow-card ring-1 ring-border transition hover:text-primary hover:ring-blue/50 active:scale-95";

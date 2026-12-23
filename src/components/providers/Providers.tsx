@@ -2,7 +2,10 @@
 
 import { useEffect } from "react";
 import "@/lib/install";
+import { MainNav } from "../layout/MainNav";
 import { ReminderWatcher } from "../parking/ReminderWatcher";
+import { CelebrationProvider } from "../ui/Celebration";
+import { MotionProvider } from "../ui/Motion";
 import { ToastProvider } from "../ui/Toast";
 import { AuthGate } from "./AuthGate";
 import { ParkingProvider } from "./ParkingProvider";
@@ -13,8 +16,8 @@ async function enableOffline() {
   if (!workers.controller) {
     await new Promise((resolve) => workers.addEventListener("controllerchange", resolve, { once: true }));
   }
-  // The map code loads on demand; fetch it now (through the service worker) for offline use.
-  await import("leaflet");
+  // Code that loads on demand (the map, animations): fetch it now, through the service worker, for offline use.
+  await Promise.all([import("leaflet"), import("../ui/motion-features")]);
 }
 
 /** Offline support and install; only in production so development stays fresh. */
@@ -28,12 +31,19 @@ function ServiceWorker() {
 
 export function Providers({ children }: { children: React.ReactNode }) {
   return (
-    <ToastProvider>
-      <ParkingProvider>
-        <AuthGate>{children}</AuthGate>
-        <ReminderWatcher />
-      </ParkingProvider>
+    <MotionProvider>
+      <ToastProvider>
+        <CelebrationProvider>
+          <ParkingProvider>
+            <AuthGate>
+              {children}
+              <MainNav />
+            </AuthGate>
+            <ReminderWatcher />
+          </ParkingProvider>
+        </CelebrationProvider>
+      </ToastProvider>
       <ServiceWorker />
-    </ToastProvider>
+    </MotionProvider>
   );
 }

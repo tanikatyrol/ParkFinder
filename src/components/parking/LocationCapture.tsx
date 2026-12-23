@@ -1,13 +1,16 @@
 "use client";
 
-import { CircleCheck, LoaderCircle, LocateFixed, MapPinOff } from "lucide-react";
+import { CircleCheck, LocateFixed, MapPinOff } from "lucide-react";
 import type { LocationState } from "@/hooks/useLocationCapture";
 import { geoErrorMessage } from "@/lib/geo";
 import { Button } from "../ui/Button";
+import { SmallSpinner } from "../ui/States";
 import { ParkingMap } from "./ParkingMap";
 
 /** Beyond this the fix says which building you're at, not where in it. */
 const ROUGH_METRES = 100;
+
+const warning = "rounded-2xl bg-warning/12 px-4 py-3 text-sm ring-1 ring-warning/40";
 
 /** The GPS part of the parking form, with a manual fallback when it fails. */
 export function LocationCapture({ location }: { location: LocationState }) {
@@ -19,9 +22,9 @@ export function LocationCapture({ location }: { location: LocationState }) {
       <div>
         <div role="status" className="mb-3 flex items-center gap-3">
           {locating ? (
-            <LoaderCircle aria-hidden className="size-6 shrink-0 animate-spin text-primary" />
+            <SmallSpinner className="size-6 shrink-0" />
           ) : (
-            <CircleCheck aria-hidden className="size-6 shrink-0 text-success" />
+            <CircleCheck aria-hidden className="size-6 shrink-0 animate-pop text-success" />
           )}
           <p className="font-semibold">
             {locating ? "Location found, improving…" : "GPS location ready"}
@@ -31,9 +34,7 @@ export function LocationCapture({ location }: { location: LocationState }) {
           </p>
         </div>
         {!locating && accuracy !== null && accuracy > ROUGH_METRES && (
-          <p className="mb-3 rounded-2xl bg-warning/10 px-4 py-3 text-sm ring-1 ring-warning/30">
-            This is only a rough position. Add the floor and bay or a photo so you can find your car.
-          </p>
+          <p className={`${warning} mb-3`}>This is only a rough position. Add the floor and bay or a photo so you can find your car.</p>
         )}
         <ParkingMap {...position} className="h-40" />
         <div className="mt-2 grid grid-cols-2 gap-2">
@@ -46,7 +47,7 @@ export function LocationCapture({ location }: { location: LocationState }) {
           </Button>
         </div>
         {error && !locating && (
-          <p role="alert" className="mt-2 rounded-2xl bg-warning/10 px-4 py-3 text-sm ring-1 ring-warning/30">
+          <p role="alert" className={`${warning} mt-2`}>
             Couldn&apos;t get a new position, so the earlier one is unchanged.
           </p>
         )}
@@ -56,9 +57,12 @@ export function LocationCapture({ location }: { location: LocationState }) {
 
   if (locating) {
     return (
-      <div role="status" className="flex items-center gap-3 rounded-2xl bg-primary/10 px-4 py-3">
-        <LoaderCircle aria-hidden className="size-5 shrink-0 animate-spin text-primary" />
-        <span className="flex-1 text-sm font-medium text-primary">Finding your location…</span>
+      <div role="status" className="flex items-center gap-3 rounded-2xl bg-blue-light py-2 pr-2 pl-4">
+        <span aria-hidden className="relative grid size-6 shrink-0 place-items-center">
+          <span className="absolute inset-0 animate-ping rounded-full bg-blue/30" />
+          <span className="size-3 rounded-full border-2 border-white bg-blue" />
+        </span>
+        <span className="flex-1 text-sm font-semibold text-primary-hover">Finding your location…</span>
         <Button variant="ghost" size="sm" onClick={stop}>
           Skip
         </Button>
@@ -69,8 +73,8 @@ export function LocationCapture({ location }: { location: LocationState }) {
   return (
     <div>
       {error && (
-        <p role="alert" className="mb-3 flex gap-2.5 rounded-2xl bg-warning/10 px-4 py-3 text-sm ring-1 ring-warning/30">
-          <MapPinOff aria-hidden className="mt-0.5 size-4.5 shrink-0 text-warning" />
+        <p role="alert" className={`${warning} mb-3 flex gap-2.5`}>
+          <MapPinOff aria-hidden className="mt-0.5 size-4.5 shrink-0 text-warning-ink" />
           {geoErrorMessage[error]}
         </p>
       )}

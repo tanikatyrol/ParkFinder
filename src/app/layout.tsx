@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   description:
     "Save your parking spot with photos, floor, zone, bay and GPS — then find your car in seconds.",
   applicationName: "ParkFinder",
-  appleWebApp: { capable: true, title: "ParkFinder", statusBarStyle: "black" },
+  appleWebApp: { capable: true, title: "ParkFinder", statusBarStyle: "default" },
   formatDetection: { telephone: false },
   // Builds the full addresses link previews need (image, canonical link).
   metadataBase: new URL("https://parkfinder-pi.vercel.app"),
@@ -22,8 +22,9 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0b0b0b",
-  colorScheme: "dark",
+  // The page background (--color-background), so the browser bar blends in.
+  themeColor: "#f5f7fa",
+  colorScheme: "light",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",

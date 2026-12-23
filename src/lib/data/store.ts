@@ -4,7 +4,7 @@
  * changes to and from Supabase.
  */
 import { deleteDB, openDB, type DBSchema, type IDBPDatabase } from "idb";
-import type { CarPark, Favourite } from "../carparks/types";
+import type { CarPark, Favourite, Place } from "../carparks/types";
 import type { LocalPhoto, LocalSession, ParkingDetails, ParkingSession, SyncState } from "../types";
 import { createId } from "./ids";
 
@@ -30,6 +30,8 @@ export interface StoreOptions {
 }
 
 export const databaseName = (userId: string) => `parkfinder:${userId}`;
+
+const RECENT_SEARCHES = 6;
 
 /**
  * Signing out: removes this account's records and photos from the phone. Saved
@@ -248,6 +250,29 @@ export class ParkingStore {
     }
     await tx.store.put({ key: "favourites", value });
     await tx.done;
+    this.emit();
+  }
+
+  /* ---------- recent searches (kept on this device) ---------- */
+
+  async recentSearches(): Promise<Place[]> {
+    const row = await (await this.db).get("meta", "recent-searches");
+    return (row?.value as Place[] | undefined) ?? [];
+  }
+
+  /** Newest first, without repeats. */
+  async addRecentSearch(place: Place): Promise<void> {
+    const tx = (await this.db).transaction("meta", "readwrite");
+    const row = await tx.store.get("recent-searches");
+    const list = (row?.value as Place[] | undefined) ?? [];
+    const others = list.filter((p) => p.name !== place.name || p.latitude !== place.latitude);
+    await tx.store.put({ key: "recent-searches", value: [place, ...others].slice(0, RECENT_SEARCHES) });
+    await tx.done;
+    this.emit();
+  }
+
+  async clearRecentSearches(): Promise<void> {
+    await (await this.db).delete("meta", "recent-searches");
     this.emit();
   }
 

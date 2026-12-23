@@ -1,11 +1,12 @@
 "use client";
 
-import { Camera, ImageOff, Images, LoaderCircle, X } from "lucide-react";
+import { Camera, ImageOff, Images, X } from "lucide-react";
 import { useCallback, useRef } from "react";
 import { usePhotoBlob } from "@/hooks/usePhotoBlob";
 import type { DraftPhoto } from "@/hooks/usePhotoDrafts";
 import { MAX_PHOTOS_PER_SESSION } from "@/lib/config";
 import type { ParkingPhoto } from "@/lib/types";
+import { SmallSpinner } from "../ui/States";
 
 /** Shows an on-device image; the temporary URL is released with the element. */
 export function BlobImage({ blob, alt, className }: { blob: Blob; alt: string; className?: string }) {
@@ -36,9 +37,9 @@ export function StoredPhoto({
   const { blob, loading } = usePhotoBlob(sessionId, photo);
   if (blob) return <BlobImage blob={blob} alt={alt} className={`object-cover ${className}`} />;
   return (
-    <div className={`grid place-items-center bg-elevated text-text-muted ${className}`}>
+    <div className={`grid place-items-center bg-blue-light text-secondary ${className}`}>
       {loading ? (
-        <LoaderCircle aria-label="Loading photo" className="size-6 animate-spin" />
+        <SmallSpinner className="size-6" label="Loading photo" />
       ) : (
         <ImageOff role="img" aria-label="Photo not available offline" className="size-6" />
       )}
@@ -77,8 +78,8 @@ export function PhotoPicker({
   }
 
   const pickClass =
-    "flex min-h-16 items-center justify-center gap-2 rounded-2xl bg-elevated font-semibold ring-1 transition not-disabled:active:scale-[0.98] disabled:text-text-muted disabled:ring-border-subtle [&_svg]:text-primary disabled:[&_svg]:text-text-muted";
-  const tile = "relative aspect-square overflow-hidden rounded-2xl bg-elevated";
+    "flex min-h-24 flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed font-semibold transition not-disabled:active:scale-[0.98] disabled:border-border disabled:text-text-secondary";
+  const tile = "relative aspect-square animate-pop overflow-hidden rounded-2xl bg-blue-light";
 
   return (
     <div>
@@ -109,18 +110,18 @@ export function PhotoPicker({
           type="button"
           disabled={full}
           onClick={() => camera.current?.click()}
-          className={`${pickClass} ring-primary/60 not-disabled:hover:ring-primary`}
+          className={`${pickClass} border-blue/50 bg-blue-light text-primary-hover not-disabled:hover:border-blue`}
         >
-          <Camera aria-hidden className="size-6" />
+          <Camera aria-hidden className="size-7" />
           Take photo
         </button>
         <button
           type="button"
           disabled={full}
           onClick={() => gallery.current?.click()}
-          className={`${pickClass} ring-border not-disabled:hover:ring-primary/60`}
+          className={`${pickClass} border-field/60 bg-card not-disabled:hover:border-blue/60 not-disabled:hover:text-primary`}
         >
-          <Images aria-hidden className="size-6" />
+          <Images aria-hidden className="size-7" />
           From gallery
         </button>
       </div>
@@ -141,8 +142,8 @@ export function PhotoPicker({
             </li>
           ))}
           {processing > 0 && (
-            <li className={`${tile} grid place-items-center`}>
-              <LoaderCircle aria-label="Processing photo" className="size-6 animate-spin text-primary" />
+            <li className={`${tile} shimmer grid place-items-center`}>
+              <SmallSpinner className="size-6" label="Processing photo" />
             </li>
           )}
         </ul>
@@ -153,13 +154,8 @@ export function PhotoPicker({
 
 function RemoveButton({ onClick }: { onClick: () => void }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-label="Remove photo"
-      className="absolute top-0 right-0 grid size-11 place-items-center"
-    >
-      <span className="grid size-8 place-items-center rounded-full bg-black/75 text-white backdrop-blur">
+    <button type="button" onClick={onClick} aria-label="Remove photo" className="absolute top-0 right-0 grid size-11 place-items-center">
+      <span className="grid size-8 place-items-center rounded-full bg-navy/80 text-white backdrop-blur">
         <X aria-hidden className="size-4.5" />
       </span>
     </button>

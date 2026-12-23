@@ -4,14 +4,16 @@ import { Eye, EyeOff, MailCheck } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { authErrorMessage, linkError } from "@/lib/auth-errors";
 import { getSupabase, homeAddress } from "@/lib/supabase/client";
-import { LogoMark } from "../brand/Logo";
+import { Logo } from "../brand/Logo";
+import { Parky } from "../brand/Parky";
 import { Button } from "../ui/Button";
+import { cardClass } from "../ui/Card";
+import { inputClass } from "../ui/ChipSelect";
 import { GOOGLE_ATTEMPT, GoogleButton, useGoogleEnabled } from "./GoogleSignIn";
 
 type Mode = "sign-in" | "sign-up" | "forgot";
 
-export const fieldClass =
-  "min-h-13 w-full rounded-2xl bg-surface px-4 ring-1 ring-border";
+export const fieldClass = `${inputClass} min-h-13`;
 
 export function PasswordField({
   value,
@@ -125,14 +127,16 @@ export function AuthScreen() {
   const titles = { "sign-in": "Sign in", "sign-up": "Create account", forgot: "Reset password" };
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-md animate-rise flex-col justify-center px-5 py-10">
-      <div className="mb-7 text-center">
-        <LogoMark className="mx-auto mb-4 size-20" />
-        <h1 className="text-3xl font-bold tracking-tight">ParkFinder</h1>
+    <main className="mx-auto flex min-h-dvh w-full max-w-md animate-rise flex-col justify-center px-4 py-8">
+      <div className="mb-5 flex flex-col items-center text-center">
+        <Parky mood={error ? "confused" : sent ? "happy" : "welcome"} className="mb-1 h-32 w-36" />
+        <h1>
+          <Logo />
+        </h1>
         <p className="mt-1.5 text-text-secondary">Never forget where you parked.</p>
       </div>
 
-      <div className="rounded-4xl border border-border-subtle bg-card p-6">
+      <div className={`${cardClass} p-5`}>
         {google && mode !== "forgot" && (
           <>
             <GoogleButton
@@ -148,7 +152,7 @@ export function AuthScreen() {
         )}
 
         {mode !== "forgot" ? (
-          <div role="tablist" aria-label="Sign in or create account" className="mb-5 grid grid-cols-2 gap-1 rounded-2xl bg-surface p-1">
+          <div role="tablist" aria-label="Sign in or create account" className="mb-5 grid grid-cols-2 gap-1 rounded-2xl bg-background p-1">
             {(["sign-in", "sign-up"] as const).map((tab) => (
               <button
                 key={tab}
@@ -156,7 +160,7 @@ export function AuthScreen() {
                 role="tab"
                 aria-selected={mode === tab}
                 onClick={() => switchMode(tab)}
-                className={`min-h-11 rounded-xl text-sm font-bold transition ${mode === tab ? "bg-elevated text-primary ring-1 ring-border" : "text-text-secondary hover:text-text"}`}
+                className={`min-h-11 rounded-xl text-sm font-bold transition ${mode === tab ? "bg-card text-primary shadow-card" : "text-text-secondary hover:text-text"}`}
               >
                 {titles[tab]}
               </button>
@@ -170,13 +174,13 @@ export function AuthScreen() {
         )}
 
         {sent && (
-          <p role="status" className="mb-4 flex gap-2.5 rounded-2xl bg-success/10 px-4 py-3 text-sm ring-1 ring-success/30">
-            <MailCheck aria-hidden className="mt-0.5 size-5 shrink-0 text-success" />
+          <p role="status" className="mb-4 flex animate-rise gap-2.5 rounded-2xl bg-success/10 px-4 py-3 text-sm ring-1 ring-success/30">
+            <MailCheck aria-hidden className="mt-0.5 size-5 shrink-0 text-success-ink" />
             <span className="min-w-0 wrap-break-word">{sent}</span>
           </p>
         )}
         {error && (
-          <p role="alert" className="mb-4 rounded-2xl bg-error/10 px-4 py-3 text-sm text-error ring-1 ring-error/30">
+          <p role="alert" className="mb-4 animate-rise rounded-2xl bg-error/10 px-4 py-3 text-sm text-error-ink ring-1 ring-error/30">
             {error}
           </p>
         )}
@@ -210,18 +214,18 @@ export function AuthScreen() {
           </Button>
         </form>
 
-        <div className="mt-4 text-center">
+        <div className="mt-3 text-center">
           <button
             type="button"
             onClick={() => switchMode(mode === "forgot" ? "sign-in" : "forgot")}
-            className="rounded-lg p-2 text-sm font-semibold text-primary hover:text-primary-light"
+            className="min-h-11 rounded-lg px-3 text-sm font-semibold text-primary hover:text-primary-hover"
           >
             {mode === "forgot" ? "Back to sign in" : "Forgot password?"}
           </button>
         </div>
       </div>
 
-      <p className="mt-6 text-center text-sm text-text-secondary">Your parking records are private to your account.</p>
+      <p className="mt-5 text-center text-sm text-text-secondary">Your parking records are private to your account.</p>
     </main>
   );
 }

@@ -1,71 +1,57 @@
 import { floorCode } from "@/lib/format";
+import { Badge } from "../ui/Badge";
 
 /** Bigger text for short values, smaller for long ones like "Lower Ground". */
-const sizeFor = (value: string) =>
-  value.length <= 3 ? "text-6xl" : value.length <= 5 ? "text-5xl" : "text-3xl";
+const sizeFor = (value: string) => (value.length <= 3 ? "text-6xl" : value.length <= 5 ? "text-5xl" : "text-3xl");
 
-function Tile({ label, value, tone }: { label: string; value: string; tone: "plain" | "primary" }) {
-  const primary = tone === "primary";
+function Tile({ label, value, tone }: { label: string; value: string; tone: "white" | "blue" }) {
   return (
     <div
-      className={`flex min-h-32 min-w-0 flex-col items-center justify-center rounded-3xl border px-2 py-4 text-center ${primary ? "border-primary bg-primary text-on-primary" : "border-border bg-elevated"}`}
+      className={`flex min-h-32 min-w-0 flex-col items-center justify-center rounded-2xl px-2 py-4 text-center ${tone === "blue" ? "bg-primary text-white" : "bg-white text-navy"}`}
     >
-      <span className={`text-xs font-bold tracking-[0.18em] uppercase ${primary ? "" : "text-text-secondary"}`}>{label}</span>
-      <span className={`mt-1 max-w-full font-extrabold leading-none tracking-tight wrap-break-word ${sizeFor(value)}`}>
-        {value}
-      </span>
+      <span className={`text-xs font-bold tracking-[0.18em] uppercase ${tone === "blue" ? "" : "text-text-secondary"}`}>{label}</span>
+      <span className={`mt-1 max-w-full leading-none font-extrabold tracking-tight wrap-break-word ${sizeFor(value)}`}>{value}</span>
     </div>
   );
 }
 
-/** Floor and bay, as large as possible; zone underneath. */
+/** Floor and bay, as large as possible; zone underneath. Drawn for a navy background. */
 export function SpotTiles({ floor, zone, bay }: { floor: string; zone: string; bay: string }) {
   return (
     <div>
       <div role="group" aria-label="Floor and bay" className="grid grid-cols-2 gap-3">
-        <Tile label="Floor" value={floorCode(floor)} tone="plain" />
-        <Tile label="Bay" value={bay || "–"} tone="primary" />
+        <Tile label="Floor" value={floorCode(floor)} tone="white" />
+        <Tile label="Bay" value={bay || "–"} tone="blue" />
       </div>
       {zone && (
-        <div className="mt-3 flex items-center justify-between rounded-2xl border border-border-subtle bg-card px-5 py-3">
-          <span className="text-xs font-bold tracking-[0.18em] text-text-secondary uppercase">Zone / section</span>
-          <span className="text-3xl font-extrabold">{zone}</span>
+        <div className="mt-3 flex items-center justify-between gap-3 rounded-2xl bg-white/10 px-5 py-3">
+          <span className="text-xs font-bold tracking-[0.18em] text-navy-muted uppercase">Zone / section</span>
+          <span className="min-w-0 text-3xl font-extrabold wrap-break-word">{zone}</span>
         </div>
       )}
     </div>
   );
 }
 
-/** Floor/bay badges for lists and previews; `large` for the current spot. */
-export function SpotBadges({
-  floor,
-  zone,
-  bay,
-  large,
-}: {
-  floor: string;
-  zone: string;
-  bay: string;
-  large?: boolean;
-}) {
+/** Floor/bay badges for lists and previews. */
+export function SpotBadges({ floor, zone, bay }: { floor: string; zone: string; bay: string }) {
   if (!floor && !zone && !bay) {
     return <span className="text-sm text-text-secondary">No floor or bay noted</span>;
   }
-  const size = large ? "px-2.5 py-1 text-xl leading-tight" : "px-2 py-0.5 text-sm";
   return (
     <span className="flex flex-wrap items-center gap-1.5">
       {floor && (
-        <span className={`rounded-lg bg-text font-extrabold text-background ${size}`}>
+        <Badge tone="navy" className="text-[0.8rem]! font-extrabold!">
           <span className="sr-only">Floor </span>
           {floorCode(floor)}
-        </span>
+        </Badge>
       )}
       {bay && (
-        <span className={`rounded-lg font-extrabold ${large ? "bg-primary text-on-primary" : "bg-primary/15 text-primary"} ${size}`}>
+        <Badge tone="blue" className="text-[0.8rem]! font-extrabold!">
           Bay {bay}
-        </span>
+        </Badge>
       )}
-      {zone && <span className={`rounded-lg bg-elevated font-semibold text-text-secondary ${large ? "px-2 py-1 text-sm" : size}`}>Zone {zone}</span>}
+      {zone && <Badge>Zone {zone}</Badge>}
     </span>
   );
 }

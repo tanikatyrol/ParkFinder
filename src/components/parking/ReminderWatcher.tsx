@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { sessionTitle, spotSummary } from "@/lib/format";
 import { markReminded, notify, wasReminded } from "@/lib/reminders";
 import type { LocalSession } from "@/lib/types";
+import { Parky } from "../brand/Parky";
 import { useParking } from "../providers/ParkingProvider";
 import { Button } from "../ui/Button";
 import { Sheet } from "../ui/Sheet";
@@ -41,7 +42,8 @@ export function ReminderWatcher() {
     <Sheet open={due !== null} onClose={() => setDue(null)} title="Time to head back">
       {due && (
         <>
-          <p className="mb-5 text-lg text-text-secondary">
+          <Parky mood="guide" className="mx-auto mb-3 h-32 w-36" />
+          <p className="mb-5 text-center text-lg text-text-secondary">
             Your reminder for <b className="text-text">{sessionTitle(due)}</b>
             {spotSummary(due) && ` — ${spotSummary(due)}`}.
           </p>

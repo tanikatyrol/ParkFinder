@@ -4,7 +4,7 @@ import { useId } from "react";
 import { useNow } from "@/hooks/useNow";
 import { formatDateTime, formatTime, toLocalInputValue } from "@/lib/format";
 import { REMINDER_PRESETS, requestNotifications } from "@/lib/reminders";
-import { chipClass } from "../ui/ChipSelect";
+import { chipClass, inputClass } from "../ui/ChipSelect";
 
 export type ReminderChoice =
   | { kind: "none" }
@@ -87,7 +87,7 @@ export function ReminderPicker({
             type="datetime-local"
             value={value.value}
             onChange={(event) => onChange({ kind: "at", value: event.target.value })}
-            className="mt-2 min-h-12 w-full rounded-xl bg-surface px-4 font-semibold ring-1 ring-border"
+            className={`${inputClass} mt-2 min-h-12 font-semibold`}
           />
         </>
       )}

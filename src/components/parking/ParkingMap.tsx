@@ -5,13 +5,13 @@ import { WifiOff } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useOnline } from "@/hooks/useOnline";
 
-const PIN_HTML = `<svg width="44" height="54" viewBox="0 0 44 54" aria-hidden="true">
-<path class="map-car-body" d="M22 53C22 53 3 35 3 21A19 19 0 0 1 41 21C41 35 22 53 22 53Z" stroke-width="3"/>
-<g class="map-car-icon" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" transform="translate(10 9)">
+const CAR_PIN = `<svg class="pin-drop-in" width="46" height="56" viewBox="0 0 44 54" aria-hidden="true">
+<path d="M22 53C22 53 3 35 3 21A19 19 0 0 1 41 21C41 35 22 53 22 53Z" style="fill:var(--color-blue);stroke:var(--color-white)" stroke-width="3"/>
+<g fill="none" style="stroke:var(--color-white)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" transform="translate(10 9)">
 <path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/>
 <circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></g></svg>`;
 
-const P_PIN_HTML = `<span class="p-pin p-pin-on" aria-hidden="true">P</span>`;
+const P_PIN = `<span class="p-pin p-pin-on" aria-hidden="true">P</span>`;
 
 export function ParkingMap({
   latitude,
@@ -72,19 +72,29 @@ export function ParkingMap({
         })
         .on("tileerror", () => !pictured && setFailed(true))
         .addTo(map);
-      const me = L.circleMarker([0, 0], { radius: 8, weight: 3, fillOpacity: 1, className: "map-point" })
-        .bindTooltip("You");
+      const me = L.marker([0, 0], {
+        keyboard: false,
+        icon: L.divIcon({ className: "car-pin", html: '<span class="me-dot"></span>', iconSize: [44, 44], iconAnchor: [22, 22] }),
+      }).bindTooltip("You", { direction: "top", offset: [0, -10] });
+      // A straight dashed line between you and your car. Not a route.
+      const line = L.polyline([], { weight: 4, interactive: false, className: "map-link" });
       const circle = L.circle([0, 0], { radius: 0, weight: 1, fillOpacity: 0.1, className: "map-accuracy" });
       const marker = L.marker([0, 0], {
         title: title.current,
         icon: isCarPark.current
-          ? L.divIcon({ className: "car-pin", html: P_PIN_HTML, iconSize: [44, 44], iconAnchor: [22, 22] })
-          : L.divIcon({ className: "car-pin", html: PIN_HTML, iconSize: [44, 54], iconAnchor: [22, 53] }),
+          ? L.divIcon({ className: "car-pin", html: P_PIN, iconSize: [44, 44], iconAnchor: [22, 22] })
+          : L.divIcon({ className: "car-pin", html: CAR_PIN, iconSize: [46, 56], iconAnchor: [23, 55] }),
       });
       move.current = () => {
         const { latitude, longitude, accuracy, you } = point.current;
         if (you) {
           me.setLatLng([you.latitude, you.longitude]).addTo(map!);
+          line
+            .setLatLngs([
+              [you.latitude, you.longitude],
+              [latitude, longitude],
+            ])
+            .addTo(map!);
           // Extra room at the top, where the "map couldn't load" note sits.
           map?.fitBounds([[latitude, longitude], [you.latitude, you.longitude]], {
             paddingTopLeft: [36, 72],
@@ -94,6 +104,7 @@ export function ParkingMap({
           });
         } else {
           me.remove();
+          line.remove();
           map?.setView([latitude, longitude], map.getZoom(), { animate: false });
         }
         marker.setLatLng([latitude, longitude]).addTo(map!);
@@ -120,11 +131,11 @@ export function ParkingMap({
   }, [latitude, longitude, accuracy, youLat, youLon]);
 
   return (
-    <div className={`relative isolate overflow-hidden rounded-2xl border border-border-subtle ${className}`}>
+    <div className={`relative isolate overflow-hidden rounded-2xl border border-border ${className}`}>
       <div ref={container} className="size-full" role="region" aria-label={label} />
       {(!online || failed) && (
-        <div className="absolute inset-x-2 top-2 z-1000 flex items-center gap-2 rounded-xl border border-border bg-elevated/95 px-3 py-2 text-xs font-medium text-text-secondary">
-          <WifiOff aria-hidden className="size-4 shrink-0 text-warning" />
+        <div className="absolute inset-x-2 top-2 z-1000 flex items-center gap-2 rounded-xl border border-border bg-card/95 px-3 py-2 text-xs font-medium text-text-secondary">
+          <WifiOff aria-hidden className="size-4 shrink-0 text-warning-ink" />
           {online ? "The map couldn't load. Directions still work." : offlineNote}
         </div>
       )}

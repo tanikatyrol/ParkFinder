@@ -12,7 +12,7 @@ import type { LocalSession, ParkingDetails } from "@/lib/types";
 import { useParking } from "../providers/ParkingProvider";
 import { Button } from "../ui/Button";
 import { Card, CardTitle } from "../ui/Card";
-import { ChipSelect, chipClass } from "../ui/ChipSelect";
+import { ChipSelect, chipClass, inputClass } from "../ui/ChipSelect";
 import { useToast } from "../ui/Toast";
 import { LocationCapture } from "./LocationCapture";
 import { PhotoPicker } from "./Photos";
@@ -22,9 +22,6 @@ export const FLOORS = [
   "B4", "B3", "B2", "B1", "LG", "Ground Floor", "Level 1", "Level 2", "Level 3", "Level 4", "Level 5", "Roof",
 ] as const;
 export const ZONES = ["A", "B", "C", "D", "E", "F"] as const;
-
-const inputClass =
-  "w-full rounded-xl bg-surface px-4 ring-1 ring-border";
 
 /** How long Save waits for a first GPS fix before saving without one. */
 const GPS_WAIT_MS = 5_000;
@@ -147,7 +144,7 @@ export function ParkingForm({
   return (
     <form onSubmit={submit} onKeyDown={keepEnterFromSaving} noValidate className="space-y-4 pt-2">
       {currentSpot && (
-        <p role="status" className="flex gap-2.5 rounded-2xl bg-primary/10 px-4 py-3 text-sm ring-1 ring-primary/30">
+        <p role="status" className="flex gap-2.5 rounded-2xl bg-blue-light px-4 py-3 text-sm ring-1 ring-blue/25">
           <Info aria-hidden className="mt-0.5 size-4.5 shrink-0 text-primary" />
           {backDated
             ? `That's before you parked at “${sessionTitle(currentSpot)}”, so this goes into your history. “${sessionTitle(currentSpot)}” stays your current spot.`
@@ -157,7 +154,7 @@ export function ParkingForm({
       <div inert={step !== null} className="space-y-4">
       <Card>
         <CardTitle icon={Camera}>Photos</CardTitle>
-        <p className="-mt-2 mb-3 text-sm text-text-secondary">The floor sign or a landmark works well.</p>
+        <p className="-mt-1 mb-3 text-sm text-text-secondary">The floor sign or a landmark works well.</p>
         <PhotoPicker
           sessionId={initial?.id}
           existing={existing}
@@ -184,7 +181,7 @@ export function ParkingForm({
             autoCapitalize="characters"
             autoComplete="off"
             enterKeyHint="done"
-            className={`${inputClass} h-16 text-3xl font-extrabold tracking-wide placeholder:text-xl placeholder:font-medium`}
+            className={`${inputClass} h-20 text-center text-4xl! font-extrabold tracking-wider text-navy placeholder:text-2xl placeholder:font-semibold placeholder:tracking-normal`}
           />
         </div>
         <ChipSelect label="Floor" options={FLOORS} value={floor} onChange={setFloor} placeholder="e.g. P3 or Level 6" maxLength={LIMITS.floor} />
@@ -211,7 +208,7 @@ export function ParkingForm({
           <div className="mt-2 flex flex-wrap gap-2" aria-label="Places you've parked before">
             {suggestions.map((s) => (
               <button key={s.name} type="button" onClick={() => setPlace(s.name)} className={`${chipClass(false)} text-sm`}>
-                {s.nearby && <MapPin aria-hidden className="mr-1 inline size-3.5 text-primary" />}
+                {s.nearby && <MapPin aria-hidden className="mr-1 inline size-3.5" />}
                 {s.name}
               </button>
             ))}
@@ -272,7 +269,7 @@ export function ParkingForm({
       </Card>
       </div>
 
-      <div className="sticky bottom-0 -mx-4 bg-linear-to-t from-background via-background/95 to-transparent px-4 pt-6 pb-[max(1rem,env(safe-area-inset-bottom))] [@media(max-height:32rem)]:static">
+      <div className="sticky bottom-0 z-10 -mx-4 bg-linear-to-t from-background via-background/95 to-transparent px-4 pt-6 pb-[max(1rem,env(safe-area-inset-bottom))] [@media(max-height:32rem)]:static">
         <Button type="submit" variant="primary" size="lg" className="w-full" loading={step !== null}>
           {!step && <Check aria-hidden className="size-6" />}
           {step ? stepLabels[step] : submitLabel}

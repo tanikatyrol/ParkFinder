@@ -3,6 +3,7 @@
  * it and a car park page can say how far away it is.
  */
 import type { Hit, LatLon } from "./data";
+import type { CarPark, Place } from "./types";
 
 export type Origin = LatLon & ({ kind: "me" } | { kind: "place"; name: string });
 export type Filter = "all" | "saved" | "free" | "covered";
@@ -19,4 +20,15 @@ export const searchMemory: {
   view: "list" | "map";
   /** How many results were on screen. */
   shown: number;
-} = { visited: false, origin: null, results: {}, filter: "all", view: "list", shown: 20 };
+  /** What Home asked the car park screen to do when it opens. */
+  intent: "search" | "near" | "saved" | null;
+  /** The car park just tapped, so its page can show it straight away. */
+  opened: CarPark | null;
+} = { visited: false, origin: null, results: {}, filter: "all", view: "list", shown: 20, intent: null, opened: null };
+
+/** Makes the car park screen show a searched place when it opens. */
+export function searchFor(place: Place) {
+  searchMemory.origin = { kind: "place", name: place.name, latitude: place.latitude, longitude: place.longitude };
+  searchMemory.shown = 20;
+  if (searchMemory.filter === "saved") searchMemory.filter = "all";
+}

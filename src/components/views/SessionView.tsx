@@ -1,6 +1,5 @@
 "use client";
 
-import { SearchX } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Screen, TopBar } from "../layout/Screen";
@@ -34,7 +33,7 @@ export function SessionView() {
         <SessionDetail key={session.id} session={session} isCurrent={current?.id === session.id} />
       ) : (
         <EmptyState
-          icon={SearchX}
+          mood="confused"
           title="Record not found"
           action={
             <Link href="/history" className={buttonClass("primary", "md", "w-full")}>

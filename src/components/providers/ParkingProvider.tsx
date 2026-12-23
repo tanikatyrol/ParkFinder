@@ -14,7 +14,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import type { CarPark, Favourite } from "@/lib/carparks/types";
+import type { CarPark, Favourite, Place } from "@/lib/carparks/types";
 import { config, type AppMode } from "@/lib/config";
 import { LOCAL_USER, moveLocalRecords, removeOldSamples } from "@/lib/data/local";
 import { deleteFromDevice, ParkingStore, removeFromDevice } from "@/lib/data/store";
@@ -34,6 +34,7 @@ interface Data {
   userId: string;
   sessions: LocalSession[];
   favourites: Favourite[];
+  recents: Place[];
   pending: number;
 }
 
@@ -49,6 +50,10 @@ export interface ParkingContextValue {
   /** Saved car parks, newest first. */
   favourites: Favourite[];
   setFavourite: (carPark: CarPark, saved: boolean, note?: string) => Promise<void>;
+  /** Places recently searched for, newest first. Kept on this device only. */
+  recents: Place[];
+  addRecent: (place: Place) => Promise<void>;
+  clearRecents: () => Promise<void>;
   sync: SyncState | null;
   pendingCount: number;
   /** True after following a password-reset email link. */
@@ -91,6 +96,7 @@ interface Services {
 
 const NO_SESSIONS: LocalSession[] = [];
 const NO_FAVOURITES: Favourite[] = [];
+const NO_RECENTS: Place[] = [];
 const noSubscription = () => () => {};
 const savedLogin = () => (config.mode === "cloud" ? storedLogin() : null);
 
@@ -154,12 +160,13 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
     let active = true;
 
     const refresh = async () => {
-      const [sessions, favourites, pending] = await Promise.all([
+      const [sessions, favourites, recents, pending] = await Promise.all([
         store.list(),
         store.favourites(),
+        store.recentSearches(),
         store.pendingCount(),
       ]);
-      if (active) setData({ userId, sessions, favourites, pending });
+      if (active) setData({ userId, sessions, favourites, recents, pending });
     };
     services.current = { store, engine, refresh };
 
@@ -276,6 +283,21 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
     [need],
   );
 
+  const addRecent = useCallback(
+    async (place: Place) => {
+      const { store, refresh } = need();
+      await store.addRecentSearch(place);
+      await refresh();
+    },
+    [need],
+  );
+
+  const clearRecents = useCallback(async () => {
+    const { store, refresh } = need();
+    await store.clearRecentSearches();
+    await refresh();
+  }, [need]);
+
   const loadPhoto = useCallback<ParkingContextValue["loadPhoto"]>(async (sessionId, photo) => {
     const current = services.current;
     if (!current) return null;
@@ -300,6 +322,8 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
     const unsent = await store.pendingCount();
     // "local" signs out this device even when offline.
     await getSupabase().auth.signOut({ scope: "local" });
+    // Searches aren't worth keeping, and say where someone has been looking.
+    await store.clearRecentSearches().catch(() => {});
     // Don't leave one person's photos behind on a shared phone, unless this is the only copy.
     await store.close();
     if (!unsent) await removeFromDevice(store.userId);
@@ -341,6 +365,9 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
       current: sessions.find((s) => !s.endedAt) ?? null,
       favourites: mine?.favourites ?? NO_FAVOURITES,
       setFavourite,
+      recents: mine?.recents ?? NO_RECENTS,
+      addRecent,
+      clearRecents,
       resumeParking,
       sync,
       pendingCount: mine?.pending ?? 0,
@@ -370,6 +397,8 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
     endParking,
     resumeParking,
     setFavourite,
+    addRecent,
+    clearRecents,
     loadPhoto,
     syncNow,
     clearRecords,

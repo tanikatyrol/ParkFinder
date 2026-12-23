@@ -1,15 +1,17 @@
 "use client";
 
-import { History, Plus, Search } from "lucide-react";
+import { Plus, Search } from "lucide-react";
 import Link from "next/link";
 import { useDeferredValue, useId, useState } from "react";
 import { useNow } from "@/hooks/useNow";
 import { monthHeading, sessionTitle, spotSummary } from "@/lib/format";
 import type { LocalSession } from "@/lib/types";
-import { Screen } from "../layout/Screen";
+import { PageHeader, Screen } from "../layout/Screen";
 import { HistoryItem } from "../parking/HistoryItem";
 import { useParking } from "../providers/ParkingProvider";
 import { Button, buttonClass } from "../ui/Button";
+import { cardClass } from "../ui/Card";
+import { inputClass } from "../ui/ChipSelect";
 import { CardSkeleton, EmptyState, ErrorState } from "../ui/States";
 
 /** Enough to scroll through; more would mean loading hundreds of photos at once. */
@@ -21,6 +23,41 @@ function matches(session: LocalSession, query: string) {
     .toLowerCase()
     .split(/\s+/)
     .every((word) => text.toLowerCase().includes(word));
+}
+
+/** Honest totals from your own records. */
+function Stats({ sessions, now }: { sessions: LocalSession[]; now: number }) {
+  const thisMonth = now ? sessions.filter((s) => monthHeading(s.parkedAt) === monthHeading(new Date(now).toISOString())).length : 0;
+  const places = new Map<string, number>();
+  for (const { parkingLocation } of sessions) {
+    const place = parkingLocation.trim();
+    if (place) places.set(place, (places.get(place) ?? 0) + 1);
+  }
+  const [favourite, visits] = [...places].sort((a, b) => b[1] - a[1])[0] ?? [];
+  const tile = `${cardClass} min-w-0 p-3.5`;
+  return (
+    <dl className="mb-4 grid grid-cols-3 gap-3">
+      <div className={tile}>
+        <dt className="text-xs font-semibold text-text-secondary">All time</dt>
+        <dd className="text-2xl font-extrabold text-navy">{sessions.length}</dd>
+      </div>
+      <div className={tile}>
+        <dt className="text-xs font-semibold text-text-secondary">This month</dt>
+        <dd className="text-2xl font-extrabold text-navy">{thisMonth}</dd>
+      </div>
+      <div className={tile}>
+        <dt className="text-xs font-semibold text-text-secondary">Top spot</dt>
+        {visits > 1 ? (
+          <dd className="pt-1">
+            <span className="block truncate text-sm font-bold text-navy">{favourite}</span>
+            <span className="block text-xs text-text-secondary">{visits} visits</span>
+          </dd>
+        ) : (
+          <dd className="text-2xl font-extrabold text-navy">–</dd>
+        )}
+      </div>
+    </dl>
+  );
 }
 
 export function HistoryView() {
@@ -43,14 +80,10 @@ export function HistoryView() {
   return (
     <Screen
       header={
-        <header className="px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-3">
-          <h1 className="text-3xl font-bold tracking-tight">Parking history</h1>
-          {ready && sessions.length > 0 && (
-            <p className="text-text-secondary">
-              {sessions.length} saved {sessions.length === 1 ? "spot" : "spots"}
-            </p>
-          )}
-        </header>
+        <PageHeader
+          title="Parking history"
+          subtitle={ready && sessions.length > 0 ? `${sessions.length} saved ${sessions.length === 1 ? "spot" : "spots"}` : undefined}
+        />
       }
     >
       {loadError ? (
@@ -63,8 +96,9 @@ export function HistoryView() {
         </div>
       ) : sessions.length === 0 ? (
         <EmptyState
-          icon={History}
+          mood="sleepy"
           title="No parking history yet"
+          className="pt-12"
           action={
             <Link href="/save" className={buttonClass("primary", "lg", "w-full")}>
               <Plus aria-hidden className="size-6" />
@@ -76,6 +110,7 @@ export function HistoryView() {
         </EmptyState>
       ) : (
         <>
+          {sessions.length > 2 && <Stats sessions={sessions} now={now} />}
           {sessions.length > 1 && (
             <div className="relative mb-4">
               <label htmlFor={searchId} className="sr-only">
@@ -91,23 +126,27 @@ export function HistoryView() {
                   setLimit(PAGE);
                 }}
                 placeholder="Search place, floor or bay"
-                className="min-h-12 w-full rounded-2xl bg-card pr-4 pl-12 ring-1 ring-border"
+                className={`${inputClass} min-h-12 rounded-2xl! pl-12 shadow-card`}
               />
             </div>
           )}
           {months.map((month) => (
             <section key={month.label} className="mb-6">
-              <h2 className="mb-2 px-1 text-sm font-bold tracking-wide text-text-secondary uppercase">{month.label}</h2>
+              <h2 className="mb-2 px-1 text-xs font-bold tracking-[0.14em] text-text-secondary uppercase">{month.label}</h2>
               <ul className="space-y-3">
-                {month.items.map((session) => (
-                  <li key={session.id}>
+                {month.items.map((session, i) => (
+                  <li key={session.id} className="stagger" style={{ "--i": i } as React.CSSProperties}>
                     <HistoryItem session={session} current={session.id === current?.id} now={now} />
                   </li>
                 ))}
               </ul>
             </section>
           ))}
-          {found.length === 0 && <p className="py-8 text-center text-text-secondary">Nothing matches “{wanted}”.</p>}
+          {found.length === 0 && (
+            <EmptyState mood="search" title="No matches">
+              Nothing matches “{wanted}”. Try a place, floor or bay.
+            </EmptyState>
+          )}
           {found.length > limit && (
             <Button variant="secondary" className="w-full" onClick={() => setLimit((n) => n + PAGE)}>
               Show older

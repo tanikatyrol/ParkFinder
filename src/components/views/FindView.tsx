@@ -1,6 +1,6 @@
 "use client";
 
-import { Car, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import Link from "next/link";
 import { useNow } from "@/hooks/useNow";
 import { formatDate, sessionTitle } from "@/lib/format";
@@ -28,8 +28,9 @@ export function FindView() {
         <SessionDetail session={current} isCurrent />
       ) : (
         <EmptyState
-          icon={Car}
+          mood="sleepy"
           title="No parked car saved"
+          className="pt-12"
           action={
             <Link href="/save" className={buttonClass("primary", "lg", "w-full")}>
               <Plus aria-hidden className="size-6" />
@@ -40,7 +41,7 @@ export function FindView() {
           When you park, save the floor, bay and a photo — then you&apos;ll find your car here.
           {last && (
             <span className="mt-4 block">
-              <Link href={`/session?id=${last.id}`} className="font-semibold text-primary hover:text-primary-light">
+              <Link href={`/session?id=${last.id}`} className="font-semibold text-primary hover:text-primary-hover">
                 Last saved: {sessionTitle(last)}, {formatDate(last.parkedAt, now || undefined)}
               </Link>
             </span>

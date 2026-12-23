@@ -60,6 +60,11 @@ export function formatDateTime(iso: string, now = Date.now()): string {
   return `${formatDate(iso, now)}, ${formatTime(iso)}`;
 }
 
+/** A date and time for the middle of a sentence: "today, 3:05 pm", "12 Dec, 9:00 am". */
+export function formatWhen(iso: string, now = Date.now()): string {
+  return formatDateTime(iso, now).replace(/^(Today|Yesterday)/, (day) => day.toLowerCase());
+}
+
 export function monthHeading(iso: string): string {
   return new Date(iso).toLocaleDateString(undefined, { month: "long", year: "numeric" });
 }
