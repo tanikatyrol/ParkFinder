@@ -56,10 +56,12 @@ export const homeAddress = () => `${window.location.origin}/`;
  * The user in a saved login. Lets the app show this device's records at once,
  * without waiting for Supabase to refresh an expired token (slow with no signal).
  */
-export function parseStoredUser(raw: string | null): { id: string; email: string | null } | null {
+export function parseStoredUser(raw: string | null) {
   try {
-    const user = raw ? (JSON.parse(raw) as { user?: { id?: string; email?: string } }).user : undefined;
-    return user?.id ? { id: user.id, email: user.email ?? null } : null;
+    const user = raw
+      ? (JSON.parse(raw) as { user?: { id?: string; email?: string; app_metadata?: { role?: string } } }).user
+      : undefined;
+    return user?.id ? { id: user.id, email: user.email ?? null, app_metadata: { role: user.app_metadata?.role } } : null;
   } catch {
     return null;
   }

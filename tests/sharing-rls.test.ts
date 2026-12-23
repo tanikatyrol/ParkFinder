@@ -9,9 +9,12 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
 const stubs = read("./supabase-stubs.sql");
-const migrations = ["20261222000000_parkfinder.sql", "20261222060000_delete_account.sql", "20261223000000_vehicles.sql"].map(
-  (file) => read(`../supabase/migrations/${file}`),
-);
+const migrations = [
+  "20261222000000_parkfinder.sql",
+  "20261222060000_delete_account.sql",
+  "20261223000000_vehicles.sql",
+  "20261223120000_admin.sql",
+].map((file) => read(`../supabase/migrations/${file}`));
 
 const MUM = "11111111-1111-4111-8111-111111111111";
 const DAD = "22222222-2222-4222-8222-222222222222";

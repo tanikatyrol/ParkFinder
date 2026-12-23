@@ -21,11 +21,13 @@ export function PasswordField({
   onChange,
   autoComplete,
   label,
+  optional,
 }: {
   value: string;
   onChange: (value: string) => void;
   autoComplete: "current-password" | "new-password";
   label: string;
+  optional?: boolean;
 }) {
   const id = useId();
   const [visible, setVisible] = useState(false);
@@ -38,7 +40,7 @@ export function PasswordField({
         <input
           id={id}
           type={visible ? "text" : "password"}
-          required
+          required={!optional}
           minLength={6}
           value={value}
           onChange={(event) => onChange(event.target.value)}

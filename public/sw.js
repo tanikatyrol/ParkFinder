@@ -21,6 +21,7 @@ const PAGES = [
   "/vehicle",
   "/join",
   "/reset-password",
+  "/admin",
 ];
 const EXTRAS = ["/manifest.webmanifest", "/icons/icon-192.png", "/icons/badge-96.png"];
 

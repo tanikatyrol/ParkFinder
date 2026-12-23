@@ -81,7 +81,8 @@ type Submit = (details: ParkingDetails, photos: { add: Blob[]; remove: string[] 
 
 function renderForm() {
   const onSubmit = vi.fn<Submit>().mockResolvedValue(undefined);
-  render(<ParkingForm submitLabel="Save Parking" onSubmit={onSubmit} />);
+  // As the Save screen does when its address names no vehicle: null, not left out.
+  render(<ParkingForm defaultVehicle={null} submitLabel="Save Parking" onSubmit={onSubmit} />);
   return onSubmit;
 }
 

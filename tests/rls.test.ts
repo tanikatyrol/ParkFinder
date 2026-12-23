@@ -9,9 +9,12 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
 const stubs = read("./supabase-stubs.sql");
-const migrations = ["20261222000000_parkfinder.sql", "20261222060000_delete_account.sql", "20261223000000_vehicles.sql"].map(
-  (file) => read(`../supabase/migrations/${file}`),
-);
+const migrations = [
+  "20261222000000_parkfinder.sql",
+  "20261222060000_delete_account.sql",
+  "20261223000000_vehicles.sql",
+  "20261223120000_admin.sql",
+].map((file) => read(`../supabase/migrations/${file}`));
 
 const ALICE = "11111111-1111-4111-8111-111111111111";
 const BOB = "22222222-2222-4222-8222-222222222222";
@@ -201,5 +204,15 @@ describe.each([
     expect((await db.query("select id from auth.users")).rows).toEqual([{ id: BOB }]);
     expect((await db.query("select distinct user_id from parking_sessions")).rows).toEqual([{ user_id: BOB }]);
     expect(await count("storage.objects")).toBe(1);
+  });
+
+  it("never lets an admin account delete itself", async () => {
+    const CAROL = "33333333-3333-4333-8333-333333333333";
+    await db.query("insert into auth.users (id, email, raw_app_meta_data) values ($1, 'c@x.my', $2)", [
+      CAROL,
+      { provider: "email", role: "admin" },
+    ]);
+    await expect(as(CAROL, "select public.delete_my_account()")).rejects.toThrow(/Admin accounts can't be deleted/);
+    expect((await db.query("select id from auth.users where id = $1", [CAROL])).rows).toHaveLength(1);
   });
 });
