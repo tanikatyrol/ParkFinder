@@ -3,6 +3,14 @@ export function authErrorMessage(error: { code?: string; message: string; name?:
   if (/service unavailable/i.test(error.message)) {
     return "Accounts are unavailable at the moment. Please try again later.";
   }
+  // The library gives server errors the same type as a lost connection, so look
+  // at these first: a failed email is nothing to do with the user's signal.
+  if (/error sending .*mail/i.test(error.message)) {
+    return "We couldn't send the email. Please try again later.";
+  }
+  if ((error.status ?? 0) >= 500) {
+    return "The server had a problem. Please try again in a moment.";
+  }
   if (error.name === "AuthRetryableFetchError" || /failed to fetch|load failed|networkerror/i.test(error.message)) {
     return "Couldn't reach the server. Check your internet connection and try again.";
   }

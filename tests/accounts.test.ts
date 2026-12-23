@@ -69,6 +69,18 @@ describe("a saved login and an unhappy server", () => {
     expect(authErrorMessage(paused)).toMatch(/Accounts are unavailable/);
     expect(authErrorMessage({ message: "Failed to fetch" })).toMatch(/internet connection/);
   });
+
+  it.each([
+    [500, JSON.stringify({ msg: "Error sending recovery email" }), /couldn't send the email/],
+    [504, "upstream request timeout", /server had a problem/],
+  ])("doesn't blame the connection for a %i", async (status, body, expected) => {
+    // Through the real library, which types both of these like a network failure.
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(body, { status })));
+    const client = createClient("http://localhost:9", "sb_publishable_test", { auth: { persistSession: false } });
+    const { error } = await client.auth.resetPasswordForEmail("someone@example.com");
+    expect(error?.name).toBe("AuthRetryableFetchError");
+    expect(authErrorMessage(error!)).toMatch(expected);
+  });
 });
 
 describe("deleting an account", () => {
