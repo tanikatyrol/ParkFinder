@@ -56,9 +56,9 @@ export function FindView() {
           title="No parked car saved"
           className="pt-12"
           action={
-            <Link href="/save" className={buttonClass("primary", "lg", "w-full")}>
+            <Link href="/" className={buttonClass("primary", "lg", "w-full")}>
               <Plus aria-hidden className="size-6" />
-              Save My Parking
+              Save where I parked
             </Link>
           }
         >

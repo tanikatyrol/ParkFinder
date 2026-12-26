@@ -4,7 +4,8 @@ import { Car } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { sessionTitle, spotSummary } from "@/lib/format";
-import { markReminded, notify, wasReminded } from "@/lib/reminders";
+import { markReminded, notify, REMINDER_TITLE, wasReminded } from "@/lib/reminders";
+import { canScheduleReminders, revealScheduledReminder, scheduleReminder } from "@/lib/scheduled-reminders";
 import type { LocalSession } from "@/lib/types";
 import { Parky } from "../brand/Parky";
 import { useParking } from "../providers/ParkingProvider";
@@ -21,21 +22,34 @@ export function ReminderWatcher() {
     // Family members' reminders ring on their own phones.
     const waiting = parked.filter((s) => s.remindAt && s.userId === me);
     if (!waiting.length) return;
+    const wordingOf = (session: LocalSession) =>
+      [sessionTitle(session), spotSummary(session)].filter(Boolean).join(" · ") || "Tap to see where you parked.";
+    // Where the phone can raise alerts itself, make sure each one is set (also
+    // covers reminders that arrived from another phone through sync).
+    const scheduled = canScheduleReminders();
+    if (scheduled) {
+      for (const session of waiting) {
+        if (!session.remindAt) continue;
+        void scheduleReminder(session.id, session.remindAt, wordingOf(session));
+      }
+    }
     const check = () => {
       for (const session of waiting) {
         const { id, remindAt } = session;
         if (!remindAt || Date.now() < Date.parse(remindAt) || wasReminded(id, remindAt)) continue;
         markReminded(id, remindAt);
         setDue(session);
-        const spot = spotSummary(session);
-        const body = [sessionTitle(session), spot].filter(Boolean).join(" · ");
-        void notify("Time to head back to your car", body, `/find?id=${id}`);
+        if (scheduled) void revealScheduledReminder(`/find?id=${encodeURIComponent(id)}`, wordingOf(session));
+        else void notify(REMINDER_TITLE, wordingOf(session), `/find?id=${id}`);
         navigator.vibrate?.([200, 100, 200]);
       }
     };
-    const timers = waiting.map((s) =>
-      setTimeout(check, Math.min(Math.max(0, Date.parse(s.remindAt!) - Date.now()), 2_000_000_000)),
-    );
+    const timers = waiting.map((s) => {
+      const wait = Math.min(Math.max(0, Date.parse(s.remindAt!) - Date.now()), 2_000_000_000);
+      // A scheduled alert goes up at the time itself, so its title is swapped in straight after.
+      if (!scheduled || wait > 60_000) return setTimeout(check, wait);
+      return setTimeout(() => setTimeout(check, 2_000), wait);
+    });
     // Phones pause timers in the background, so check again when reopened.
     document.addEventListener("visibilitychange", check);
     return () => {

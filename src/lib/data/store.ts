@@ -181,6 +181,7 @@ export class ParkingStore {
     const vehicles = live(((await tx.objectStore("meta").get(VEHICLES))?.value as LocalVehicle[] | undefined) ?? []);
     const chosen = vehicles.find((v) => v.id === details.vehicleId);
     session.vehicleId = (chosen ?? primaryVehicle(vehicles, this.userId))?.id ?? null;
+    this.endedSpots = [];
     const saved = await this.keepOneOpen(sessions, vehicles, session);
     await sessions.put(saved);
     for (const blob of blobs) await tx.objectStore("photos").put(blob);
@@ -193,6 +194,14 @@ export class ParkingStore {
    * Each vehicle has one "current" spot: the most recently parked one. Closes
    * the others for this record's vehicle, or returns it closed if it is older.
    */
+  /** Spots the last save or edit closed, whose reminders therefore no longer apply. */
+  private endedSpots: string[] = [];
+
+  /** The spots closed by the last create or update; reading empties the list. */
+  takeClosedSpots(): string[] {
+    return this.endedSpots.splice(0);
+  }
+
   private async keepOneOpen(
     sessions: IDBPObjectStore<Schema, ArrayLike<"sessions" | "photos" | "meta">, "sessions", "readwrite">,
     vehicles: LocalVehicle[],
@@ -204,6 +213,7 @@ export class ParkingStore {
       if (other.id === session.id || other.state === "deleted" || other.endedAt) continue;
       if (vehicleKey(other, vehicles, this.userId) !== key) continue;
       if (other.parkedAt <= session.parkedAt) {
+        this.endedSpots.push(other.id);
         await sessions.put(this.touch({ ...other, endedAt: session.parkedAt, remindAt: null }, ["endedAt", "remindAt"]));
       } else {
         const closed = { ...result, endedAt: other.parkedAt, remindAt: null };
@@ -245,6 +255,7 @@ export class ParkingStore {
     const changed = (Object.keys(changes) as ChangedField[]).filter(
       (field) => (changes[field] ?? null) !== (current[field] ?? null),
     );
+    this.endedSpots = [];
     let next = this.touch({ ...current, ...changes, photos }, changed);
     if (changed.includes("vehicleId") && !next.endedAt) {
       // Moved to a vehicle that may already be parked somewhere.

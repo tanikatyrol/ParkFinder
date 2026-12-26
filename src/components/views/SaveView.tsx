@@ -7,6 +7,7 @@ import { Parky } from "../brand/Parky";
 import { Screen, TopBar } from "../layout/Screen";
 import { KeepSpotsNotice } from "../parking/KeepSpotsNotice";
 import { ParkingForm } from "../parking/ParkingForm";
+import { QuickSave } from "../parking/QuickSave";
 import { useParking } from "../providers/ParkingProvider";
 import { useCelebrate } from "../ui/Celebration";
 import { ErrorState, Spinner } from "../ui/States";
@@ -27,13 +28,15 @@ export function SaveView() {
   if (ready && firstSave === undefined) setFirstSave(sessions.length === 0);
 
   return (
-    <Screen nav={false} width="form" header={<TopBar title="Save My Parking" />}>
+    <Screen width="form" header={<TopBar title="Save with photos" />}>
       {loadError ? (
         <ErrorState message={loadError} onRetry={retry} />
       ) : !ready ? (
         <Spinner />
       ) : (
         <>
+        {/* No typing needed: the same one tap as on the home screen. */}
+        <QuickSave className="mt-2" />
         {firstSave && <KeepSpotsNotice className="mt-2 mb-2" />}
         {firstSave && (
           <div className="flex items-center gap-2 px-1 pt-1">

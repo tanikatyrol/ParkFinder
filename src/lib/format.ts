@@ -35,9 +35,14 @@ export function shortDuration(ms: number): string {
  * "You parked your car 5 minutes ago." It doesn't claim you parked a shared
  * car that someone else saved, or call it a car when you have several vehicles.
  */
+/** "just now", "5 minutes ago": when something happened, for speaking. */
+export function howLongAgo(iso: string, now: number): string {
+  const elapsed = now - new Date(iso).getTime();
+  return elapsed < MINUTE ? "just now" : `${spokenDuration(elapsed)} ago`;
+}
+
 export function parkedAgoSentence(parkedAt: string, now: number, { own = true, several = false } = {}): string {
-  const elapsed = now - new Date(parkedAt).getTime();
-  const ago = elapsed < MINUTE ? "just now" : `${spokenDuration(elapsed)} ago`;
+  const ago = howLongAgo(parkedAt, now);
   if (!own) return `Parked ${ago}.`;
   return several ? `You parked ${ago}.` : `You parked your car ${ago}.`;
 }
@@ -114,4 +119,46 @@ export function spotSummary(s: { floor: string; parkingZone: string; parkingBay:
 
 export function sessionTitle(s: { parkingLocation: string }): string {
   return s.parkingLocation.trim() || "My parking spot";
+}
+
+/** A floor as it should be read aloud: "B2" → "B 2", "Level 3" stays. */
+export function spokenFloor(floor: string): string {
+  const value = floor.trim();
+  if (!value) return "";
+  const code = /^([a-z])(\d+)$/i.exec(value);
+  if (code) return `${code[1].toUpperCase()} ${code[2]}`;
+  return value.replace(/^(b\d+|l\d+|lg|p\d+)$/i, (v) => v.toUpperCase());
+}
+
+export interface SpeakableSpot {
+  parkingLocation: string;
+  floor: string;
+  parkingZone: string;
+  parkingBay: string;
+  notes: string;
+  latitude: number | null;
+  longitude: number | null;
+  remindAt: string | null;
+  parkedAt: string;
+}
+
+/**
+ * Everything known about a spot as sentences, for reading aloud: "Your car is
+ * at Pavilion KL. Floor B 2. Bay 128. …"
+ */
+export function spokenSpot(session: SpeakableSpot, { now = Date.now(), own = true } = {}): string {
+  const where = session.parkingLocation.trim()
+    ? `Your car is at ${sessionTitle(session)}.`
+    : "Your car's parking spot is saved.";
+  const parts = [where];
+  const floor = spokenFloor(session.floor);
+  if (floor) parts.push(`Floor ${floor}.`);
+  if (session.parkingZone.trim()) parts.push(`Zone ${session.parkingZone.trim()}.`);
+  if (session.parkingBay.trim()) parts.push(`Bay ${session.parkingBay.trim()}.`);
+  if (!floor && !session.parkingZone.trim() && !session.parkingBay.trim()) parts.push("No floor or bay was noted.");
+  parts.push(`${own ? "You" : "It"} parked ${howLongAgo(session.parkedAt, now)}.`);
+  if (session.notes.trim()) parts.push(`Note: ${session.notes.trim().replace(/[.!?]+$/, "")}.`);
+  parts.push(session.latitude !== null && session.longitude !== null ? "A map position was saved." : "No map position was saved.");
+  if (session.remindAt && Date.parse(session.remindAt) > now) parts.push(`Your reminder is at ${formatTime(session.remindAt)}.`);
+  return parts.join(" ");
 }

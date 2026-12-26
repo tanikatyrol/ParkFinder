@@ -1,12 +1,14 @@
 "use client";
 
-import { Camera, Check, Clock, Info, Layers, MapPin, StickyNote } from "lucide-react";
+import { Camera, Check, Clock, Info, Layers, MapPin, Mic, Square, StickyNote } from "lucide-react";
 import { useId, useState } from "react";
 import { useLocationCapture } from "@/hooks/useLocationCapture";
 import { useNow } from "@/hooks/useNow";
 import { usePhotoDrafts } from "@/hooks/usePhotoDrafts";
+import { useVoiceInput } from "@/hooks/useVoiceInput";
 import { LIMITS } from "@/lib/config";
 import { formatDateTime, sessionTitle, toLocalInputValue } from "@/lib/format";
+import { appendDictation, parseDictation } from "@/lib/dictation";
 import { suggestPlaces } from "@/lib/geo";
 import type { LocalSession, ParkingDetails } from "@/lib/types";
 import { canRemovePhoto, usualVehicle, vehicleChoices, vehicleKey } from "@/lib/vehicles";
@@ -84,6 +86,35 @@ export function ParkingForm({
   const [zone, setZone] = useState(initial?.parkingZone ?? "");
   const [bay, setBay] = useState(initial?.parkingBay ?? "");
   const [notes, setNotes] = useState(initial?.notes ?? "");
+  /** What the last dictation filled in, so the screen can say so. */
+  const [heard, setHeard] = useState<string | null>(null);
+  // Dictation, for drivers who'd rather speak than type: "floor B2, bay 128"
+  // fills those in, and anything else said is added to the notes.
+  const voice = useVoiceInput((text) => {
+    const said = parseDictation(text);
+    const filled: string[] = [];
+    if (said.bay) {
+      setBay(said.bay.slice(0, LIMITS.bay));
+      filled.push(`bay ${said.bay}`);
+    }
+    if (said.floor) {
+      setFloor(said.floor.slice(0, LIMITS.floor));
+      filled.push(`floor ${said.floor}`);
+    }
+    if (said.zone) {
+      setZone(said.zone.slice(0, LIMITS.zone));
+      filled.push(`zone ${said.zone}`);
+    }
+    if (said.place) {
+      setPlace(said.place.slice(0, LIMITS.location));
+      filled.push(said.place);
+    }
+    if (said.notes) {
+      setNotes((current) => appendDictation(current, said.notes));
+      filled.push("a note");
+    }
+    setHeard(filled.length ? `Heard: ${filled.join(", ")}` : null);
+  });
   const location = useLocationCapture(
     initial && initial.latitude !== null && initial.longitude !== null
       ? { latitude: initial.latitude, longitude: initial.longitude, accuracy: initial.locationAccuracy }
@@ -270,6 +301,41 @@ export function ParkingForm({
           maxLength={LIMITS.notes}
           className={`${inputClass} resize-y py-3`}
         />
+        {voice.supported && (
+          <div className="mt-3">
+            <Button
+              variant={voice.listening ? "danger" : "soft"}
+              className="w-full"
+              onClick={() => {
+                setHeard(null);
+                if (voice.listening) voice.stop();
+                else voice.start();
+              }}
+            >
+              {voice.listening ? <Square aria-hidden className="size-5" /> : <Mic aria-hidden className="size-5" />}
+              {voice.listening ? "Stop listening" : "Speak instead of typing"}
+            </Button>
+            <p className="mt-2 text-sm text-text-secondary">
+              Try saying “floor B2, bay 128, near the lift lobby”.
+            </p>
+          </div>
+        )}
+        {voice.listening && (
+          <p role="status" className="mt-2 flex items-center gap-2 font-semibold text-error-ink">
+            <span aria-hidden className="size-2 shrink-0 animate-pulse rounded-full bg-error" />
+            Listening… {voice.interim || "speak now"}
+          </p>
+        )}
+        {!voice.listening && heard && (
+          <p role="status" className="mt-2 font-semibold text-success-ink">
+            {heard}
+          </p>
+        )}
+        {voice.error && (
+          <p role="alert" className="mt-2 text-sm font-semibold text-error-ink">
+            {voice.error}
+          </p>
+        )}
       </Card>
 
       <Card className="space-y-4">
@@ -309,7 +375,7 @@ export function ParkingForm({
       </Card>
       </div>
 
-      <div className="sticky bottom-0 z-10 -mx-4 bg-linear-to-t from-background via-background/95 to-transparent px-4 pt-6 pb-[max(1rem,env(safe-area-inset-bottom))] [@media(max-height:32rem)]:static">
+      <div className="sticky bottom-[calc(-1*env(safe-area-inset-bottom))] z-10 -mx-4 bg-linear-to-t from-background via-background/95 to-transparent px-4 pt-6 pb-[max(1rem,env(safe-area-inset-bottom))] [@media(max-height:32rem)]:static">
         <Button type="submit" variant="primary" size="lg" className="w-full" loading={step !== null}>
           {!step && <Check aria-hidden className="size-6" />}
           {step ? stepLabels[step] : submitLabel}

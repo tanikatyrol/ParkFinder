@@ -3,28 +3,16 @@
 import { Bell, BellRing, CalendarPlus } from "lucide-react";
 import { useState } from "react";
 import { useNow } from "@/hooks/useNow";
-import { downloadIcs, googleCalendarUrl, type CalendarEvent } from "@/lib/calendar";
-import { formatDateTime, formatWhen, sessionTitle, shortDuration, spotSummary } from "@/lib/format";
-import { notificationState } from "@/lib/reminders";
+import { downloadIcs, googleCalendarUrl } from "@/lib/calendar";
+import { formatDateTime, formatWhen, shortDuration } from "@/lib/format";
+import { reminderCalendarEvent } from "@/lib/reminder-event";
+import { reminderReach, reminderReachText } from "@/lib/reminder-reach";
 import type { ParkingSession } from "@/lib/types";
 import { useParking } from "../providers/ParkingProvider";
 import { Button, buttonClass } from "../ui/Button";
 import { Card, CardTitle } from "../ui/Card";
 import { useToast } from "../ui/Toast";
 import { ReminderPicker, resolveReminder, type ReminderChoice } from "./ReminderPicker";
-
-function calendarEvent(session: ParkingSession, remindAt: string): CalendarEvent {
-  const spot = spotSummary(session);
-  return {
-    uid: `${session.id}-${Date.parse(remindAt)}`,
-    start: new Date(remindAt),
-    title: "Return to your car 🚗",
-    description: [`Parked at ${sessionTitle(session)}`, spot, session.notes].filter(Boolean).join("\n"),
-    location: session.parkingLocation || undefined,
-    latitude: session.latitude,
-    longitude: session.longitude,
-  };
-}
 
 /** `owner` names whoever saved the spot, when it wasn't you: the alert rings on their phone. */
 export function ReminderCard({ session, owner }: { session: ParkingSession; owner: string | null }) {
@@ -34,6 +22,8 @@ export function ReminderCard({ session, owner }: { session: ParkingSession; owne
   const [editing, setEditing] = useState(false);
   const [choice, setChoice] = useState<ReminderChoice>({ kind: "none" });
   const { remindAt } = session;
+  // Read again after each change: the first one may have just turned alerts on.
+  const [reach, setReach] = useState(() => reminderReach());
 
   async function save(next: ReminderChoice) {
     try {
@@ -41,6 +31,7 @@ export function ReminderCard({ session, owner }: { session: ParkingSession; owne
       await updateParking(session.id, { remindAt: value });
       setEditing(false);
       setChoice({ kind: "none" });
+      setReach(reminderReach());
       toast(value ? `Reminder set for ${formatWhen(value)}` : "Reminder removed");
     } catch (error) {
       toast((error as Error).message, "error");
@@ -56,8 +47,8 @@ export function ReminderCard({ session, owner }: { session: ParkingSession; owne
         <CardTitle icon={BellRing}>Reminder</CardTitle>
         <p className="text-2xl font-extrabold tracking-tight">{formatDateTime(remindAt, now)}</p>
         <p className="mb-4 text-text-secondary">Set by {owner}, who saved this spot.</p>
-        <Button variant="soft" size="sm" className="w-full" onClick={() => downloadIcs(calendarEvent(session, remindAt))}>
-          <CalendarPlus aria-hidden className="size-4.5" />
+        <Button variant="soft" className="w-full" onClick={() => downloadIcs(reminderCalendarEvent(session, remindAt))}>
+          <CalendarPlus aria-hidden className="size-5" />
           Add to my calendar
         </Button>
       </Card>
@@ -74,23 +65,23 @@ export function ReminderCard({ session, owner }: { session: ParkingSession; owne
           <p className="mb-4 text-text-secondary">
             {remaining > 0 ? `In ${shortDuration(remaining + 59_000)}` : "It's time to head back to your car."}
           </p>
-          <div className="grid grid-cols-2 gap-2">
-            <Button variant="soft" size="sm" onClick={() => downloadIcs(calendarEvent(session, remindAt))}>
-              <CalendarPlus aria-hidden className="size-4.5" />
+          <div className="grid grid-cols-2 gap-2.5">
+            <Button variant="soft" onClick={() => downloadIcs(reminderCalendarEvent(session, remindAt))}>
+              <CalendarPlus aria-hidden className="size-5" />
               Add to calendar
             </Button>
             <a
-              href={googleCalendarUrl(calendarEvent(session, remindAt))}
+              href={googleCalendarUrl(reminderCalendarEvent(session, remindAt))}
               target="_blank"
               rel="noreferrer"
-              className={buttonClass("soft", "sm")}
+              className={buttonClass("soft", "md", "px-2!")}
             >
               Google Calendar
             </a>
-            <Button variant="ghost" size="sm" onClick={() => setEditing(true)}>
+            <Button variant="ghost" onClick={() => setEditing(true)}>
               Change
             </Button>
-            <Button variant="ghost" size="sm" onClick={() => void save({ kind: "none" })}>
+            <Button variant="ghost" onClick={() => void save({ kind: "none" })}>
               Remove
             </Button>
           </div>
@@ -113,11 +104,7 @@ export function ReminderCard({ session, owner }: { session: ParkingSession; owne
         </>
       )}
 
-      <p className="mt-3 text-xs text-text-secondary">
-        {notificationState() === "granted"
-          ? "You'll get an alert while ParkFinder is open. Add it to your calendar to be sure."
-          : "ParkFinder reminds you while it's open. For an alert when closed, use Add to calendar."}
-      </p>
+      <p className="mt-3 text-sm text-text-secondary">{reminderReachText(reach)}</p>
     </Card>
   );
 }
