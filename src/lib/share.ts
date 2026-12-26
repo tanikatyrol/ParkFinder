@@ -68,9 +68,6 @@ async function photoFile(
   }
 }
 
-/** Whether a link to WhatsApp exists for this spot at all (always: the details are text). */
-export const canShareOnWhatsApp = (session: ParkingSession) => Boolean(shareText(session));
-
 /**
  * Sends the parking details on WhatsApp. On a phone that can share files, the
  * phone's own share sheet opens with the first photo and the words, so

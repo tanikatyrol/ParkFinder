@@ -23,7 +23,7 @@ import { isNetworkError, SyncEngine, type SyncState } from "@/lib/data/sync";
 import { getSupabase, parseStoredUser, storedLogin } from "@/lib/supabase/client";
 import { inviteLink, keepInvite } from "@/lib/invite";
 import { DEFAULT_VEHICLE_NAME, parkedSpots, vehicleKey } from "@/lib/vehicles";
-import { cancelScheduledReminder } from "@/lib/scheduled-reminders";
+import { alertsToCancel, cancelScheduledReminder } from "@/lib/scheduled-reminders";
 import { useToast } from "../ui/Toast";
 import type { LocalSession, LocalVehicle, ParkingDetails } from "@/lib/types";
 
@@ -259,15 +259,16 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   /** Takes the phone's scheduled alerts off spots that no longer need one (see lib/scheduled-reminders). */
-  const dropAlerts = useCallback((ids: string[]) => {
-    for (const id of ids) void cancelScheduledReminder(id);
+  // Awaited before the list refreshes, so a reminder that is re-set straight away is never cancelled after it's scheduled.
+  const dropAlerts = useCallback(async (ids: string[]) => {
+    await Promise.all(ids.map((id) => cancelScheduledReminder(id)));
   }, []);
 
   const saveParking = useCallback<ParkingContextValue["saveParking"]>(
     async (details, photos) => {
       const { store, engine, refresh } = need();
       const session = await store.create(details, photos);
-      dropAlerts(store.takeClosedSpots());
+      await dropAlerts(store.takeClosedSpots());
       await refresh();
       void engine?.sync();
       return session;
@@ -279,7 +280,7 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
     async (id, changes, photos) => {
       const { store, engine, refresh } = need();
       await store.update(id, changes, photos);
-      dropAlerts([id, ...store.takeClosedSpots()]);
+      await dropAlerts(alertsToCancel(id, changes, store.takeClosedSpots()));
       await refresh();
       void engine?.sync();
     },
@@ -290,7 +291,7 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
     async (id: string) => {
       const { store, engine, refresh } = need();
       await store.remove(id);
-      dropAlerts([id]);
+      await dropAlerts([id]);
       await refresh();
       void engine?.sync();
     },
@@ -307,7 +308,7 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
       // Also close any older open spot of the same vehicle (e.g. one saved on another phone).
       const open = sessions.filter((s) => !s.endedAt && s.id !== id && vehicleKey(s, vehicles, store.userId) === key);
       for (const session of [{ id }, ...open]) await store.update(session.id, { endedAt, remindAt: null });
-      dropAlerts([id, ...open.map((s) => s.id)]);
+      await dropAlerts([id, ...open.map((s) => s.id)]);
       await refresh();
       void engine?.sync();
     },
