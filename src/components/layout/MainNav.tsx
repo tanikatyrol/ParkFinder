@@ -35,7 +35,7 @@ export function MainNav() {
         <Link
           href={href}
           aria-current={pathname === href ? "page" : undefined}
-          className={`relative z-10 flex h-16 flex-col items-center justify-center gap-1 text-[0.7rem] font-semibold transition-colors rail:rounded-2xl lg:h-12 lg:flex-row lg:justify-start lg:gap-3 lg:px-4 lg:text-[0.95rem] ${on ? "text-white" : "text-navy-muted hover:text-white"}`}
+          className={`relative z-10 flex h-16 flex-col items-center justify-center gap-1 text-[0.7rem] leading-tight font-semibold transition-colors large-text:h-[4.5rem] rail:rounded-2xl lg:h-12 lg:flex-row lg:justify-start lg:gap-3 lg:px-4 lg:text-[0.95rem] large-text:lg:h-14 ${on ? "text-white" : "text-navy-muted hover:text-white"}`}
         >
           <Icon aria-hidden className="size-[1.375rem] lg:size-5" strokeWidth={on ? 2.4 : 2} />
           {label}
@@ -46,15 +46,15 @@ export function MainNav() {
 
   const save = (
     <Link
-      href="/save"
-      aria-label="Save my parking"
+      href="/"
+      aria-label="Save where I parked"
       className="flex flex-col items-center justify-center gap-0.5 text-[0.7rem] font-semibold text-white lg:flex-row lg:gap-2 lg:text-[0.95rem]"
     >
       <span className="grid size-10 place-items-center rounded-full bg-blue shadow-[0_8px_18px_-6px_var(--color-blue)] transition active:scale-90 lg:size-6 lg:bg-transparent lg:shadow-none">
         <Plus aria-hidden className="size-6 lg:size-5" strokeWidth={2.6} />
       </span>
       <span className="rail:max-lg:sr-only">
-        Save<span className="hidden lg:inline"> my parking</span>
+        Save<span className="hidden lg:inline"> where I parked</span>
       </span>
     </Link>
   );
@@ -86,7 +86,7 @@ export function MainNav() {
         )}
         <ul className="grid grid-cols-5">
           {ITEMS.slice(0, 2).map(link)}
-          <li className="grid h-16 place-items-center">{save}</li>
+          <li className="grid h-16 place-items-center large-text:h-[4.5rem]">{save}</li>
           {ITEMS.slice(2).map((item, i) => link(item, i + 2))}
         </ul>
       </div>

@@ -103,6 +103,16 @@
     color-scheme: light;
   }
 
+  /* Settings → Text size → Large (lib/text-size.ts): everything sized in rem grows. */
+  html[data-text-size="large"] {
+    font-size: 118.75%;
+    scroll-padding-block: 4.5rem 11rem;
+
+    @variant rail {
+      scroll-padding-bottom: 6.5rem;
+    }
+  }
+
   /* Dark: the same brand on a night-blue page. Mixed shades above follow along. */
   :root[data-theme="dark"] {
     color-scheme: dark;
@@ -259,12 +269,19 @@
   }
 }
 
+/* Follows <html data-text-size>, which lib/text-size.ts sets: where writing is large, the bottom tab bar grows. */
+@custom-variant large-text (&:where([data-text-size="large"], [data-text-size="large"] *));
+
 /* A main button that stays in reach at the bottom; what scrolls behind it fades out. */
 @layer components {
   .float-action {
     position: sticky;
     bottom: calc(4.75rem + env(safe-area-inset-bottom));
     z-index: 10;
+
+    @variant large-text {
+      bottom: calc(5.5rem + env(safe-area-inset-bottom));
+    }
 
     @variant rail {
       bottom: 1rem;

@@ -1,13 +1,14 @@
 "use client";
 
-import { BellRing, Car, ChevronRight, Download, History, LocateFixed, Plus, Search, Star, Users } from "lucide-react";
+import { BellRing, Car, ChevronRight, CircleHelp, Download, History, LocateFixed, MapPin, MessageCircle, Plus, Search, Star, Users } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ViewTransition } from "react";
 import { useNow } from "@/hooks/useNow";
 import { searchFor, searchMemory } from "@/lib/carparks/memory";
 import type { Place } from "@/lib/carparks/types";
-import { floorCode, formatTime, greetingFor, parkedAgoSentence, sessionTitle } from "@/lib/format";
+import { floorCode, formatTime, greetingFor, howLongAgo, sessionTitle } from "@/lib/format";
 import { useInstall } from "@/lib/install";
 import { keepInvite, useKeptInvite } from "@/lib/invite";
 import type { LocalSession } from "@/lib/types";
@@ -18,9 +19,13 @@ import { RecentSearches } from "../carparks/RecentSearches";
 import { Screen } from "../layout/Screen";
 import { HistoryItem, SessionThumb } from "../parking/HistoryItem";
 import { KeepSpotsNotice } from "../parking/KeepSpotsNotice";
+import { QuickSave } from "../parking/QuickSave";
+import { ReadAloudButton } from "../parking/ReadAloudButton";
+import { WhatsAppAction } from "../parking/ShareActions";
 import { useParking } from "../providers/ParkingProvider";
 import { Button, buttonClass } from "../ui/Button";
 import { cardClass } from "../ui/Card";
+import { Sheet } from "../ui/Sheet";
 import { CardSkeleton, ErrorState } from "../ui/States";
 import { useVehicles } from "../vehicles/useVehicles";
 import { SyncPill } from "./SyncPill";
@@ -45,54 +50,69 @@ function InviteCard() {
   );
 }
 
-/** The parked car, and the way back to it. The whole card opens it. */
+/**
+ * The parked car, and the way back to it. Two big buttons, so there's no
+ * doubt what to press: find it, or tell the family where it is.
+ */
 function CurrentCard({ session, now }: { session: LocalSession; now: number }) {
   const { several, nameFor, savedBy } = useVehicles();
   const by = savedBy(session);
-  const label = [nameFor(session) ?? "Parked now", by && `by ${by}`].filter(Boolean).join(" · ");
-  const spot = [
-    ["Floor", floorCode(session.floor)],
-    ["Bay", session.parkingBay || "–"],
-    ["Zone", session.parkingZone || "–"],
+  const car = nameFor(session);
+  const label = [car ?? "Parked now", by && `saved by ${by}`].filter(Boolean).join(" · ");
+  const tiles = [
+    { label: "Floor", value: floorCode(session.floor), spoken: session.floor },
+    { label: "Bay", value: session.parkingBay || "–", spoken: session.parkingBay },
+    ...(session.parkingZone ? [{ label: "Zone", value: session.parkingZone, spoken: session.parkingZone }] : []),
   ];
   return (
     <ViewTransition name={`spot-${session.id}`} share="morph" default="none">
-      <article className="relative animate-rise overflow-hidden rounded-card bg-navy p-4 text-white shadow-overlay">
+      <article className="animate-rise overflow-hidden rounded-card bg-navy p-4 text-white shadow-overlay">
         <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1 px-1">
-            <p className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-white/12 px-3 py-1 text-xs font-bold">
+            <p className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-white/12 px-3 py-1 text-sm font-bold">
               <span aria-hidden className="size-2 shrink-0 animate-pulse rounded-full bg-success" />
               <span className="truncate">{label}</span>
             </p>
-            <h2 className="mt-2 line-clamp-2 text-xl leading-snug font-extrabold wrap-break-word">{sessionTitle(session)}</h2>
-            <p className="mt-0.5 text-sm text-navy-muted">{parkedAgoSentence(session.parkedAt, now, { own: !by, several })}</p>
+            <h2 className="mt-2 text-2xl leading-snug font-extrabold wrap-break-word">{sessionTitle(session)}</h2>
+            <p className="mt-0.5 text-base text-navy-muted">
+              {by ? "Parked " : "You parked "}
+              {howLongAgo(session.parkedAt, now)}
+            </p>
           </div>
           {session.photos.length ? (
             <SessionThumb session={session} className="size-20 ring-2 ring-white/20" />
           ) : (
-            <Parky mood="guide" className="h-22 w-24 shrink-0" />
+            <Parky mood="guide" className="h-22 w-24 shrink-0 max-[22rem]:hidden" />
           )}
         </div>
-        <dl className="mt-3 grid grid-cols-3 gap-2">
-          {spot.map(([label, value]) => (
-            <div key={label} className="min-w-0 rounded-2xl bg-white/10 px-2 py-2.5 text-center">
-              <dt className="text-[0.65rem] font-bold tracking-[0.16em] text-navy-muted uppercase">{label}</dt>
-              <dd className={`leading-tight font-extrabold wrap-break-word ${value.length > 4 ? "text-base leading-7" : "text-2xl"}`}>{value}</dd>
+        <dl className={`mt-3 grid gap-2 ${tiles.length === 3 ? "grid-cols-3" : "grid-cols-2"}`}>
+          {tiles.map((tile) => (
+            <div key={tile.label} className="min-w-0 rounded-2xl bg-white/10 px-2 py-3 text-center">
+              <dt className="text-xs font-bold tracking-[0.14em] text-navy-muted uppercase">{tile.label}</dt>
+              <dd className={`leading-tight font-extrabold wrap-break-word ${tile.value.length > 4 ? "text-xl leading-8" : "text-4xl"}`}>
+                {tile.value}
+              </dd>
             </div>
           ))}
         </dl>
         {session.remindAt && (
-          <p className="mt-3 flex items-center gap-2 px-1 text-sm font-semibold">
-            <BellRing aria-hidden className="size-4" />
+          <p className="mt-3 flex items-center gap-2 px-1 font-semibold">
+            <BellRing aria-hidden className="size-5 shrink-0" />
             Reminder at {formatTime(session.remindAt)}
           </p>
         )}
-        <Link href={`/find?id=${session.id}`} className="group mt-3 block after:absolute after:inset-0">
-          <span className="flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-primary text-lg font-bold transition-colors group-hover:bg-primary-hover">
-            <Car aria-hidden className="size-6" />
-            Find My Car
-          </span>
-        </Link>
+        <div className="mt-3 grid gap-2.5">
+          <Link href={`/find?id=${session.id}`} className="group block">
+            <span className="flex min-h-16 items-center justify-center gap-2.5 rounded-2xl bg-primary text-xl font-extrabold transition-colors group-hover:bg-primary-hover">
+              <Car aria-hidden className="size-7" />
+              {several && car ? `Find ${car}` : "Find my car"}
+            </span>
+          </Link>
+          <div className="grid grid-cols-[1fr_auto] gap-2.5">
+            <WhatsAppAction session={session} tone="onNavy" />
+            <ReadAloudButton session={session} own={!by} tone="onNavy" />
+          </div>
+        </div>
       </article>
     </ViewTransition>
   );
@@ -110,9 +130,9 @@ function SaveCard({ primary }: { primary: boolean }) {
         <Plus aria-hidden className="size-8" strokeWidth={2.4} />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-xl font-bold tracking-tight">Save My Parking</span>
+        <span className="block text-xl font-bold tracking-tight">Save with photos</span>
         <span className={`block text-sm ${primary ? "" : "text-text-secondary"}`}>
-          {primary ? "Takes about 10 seconds" : "Parked somewhere new"}
+          Floor, bay, a photo and a reminder
         </span>
       </span>
       <ChevronRight
@@ -181,6 +201,50 @@ function SectionHeading({ children, action }: { children: React.ReactNode; actio
 const seeAll =
   "-my-2 -mr-2 inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold text-link hover:text-link-hover";
 
+/** Three plain steps, for anyone who isn't sure what to do. */
+function HowItWorks({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const steps = [
+    { icon: MapPin, title: "Park, then tap “I've parked”", text: "That's all. Your car's position is saved. Add the floor, bay or a photo if you like." },
+    { icon: Car, title: "When you come back", text: "Open ParkFinder and tap “Find my car”. It shows the floor, the bay and the way there." },
+    { icon: MessageCircle, title: "Ask the family if you're stuck", text: "Tap “Tell the family” to send where your car is on WhatsApp." },
+  ];
+  return (
+    <Sheet open={open} onClose={onClose} title="How ParkFinder works">
+      <ol className="space-y-4">
+        {steps.map((step, i) => (
+          <li key={step.title} className="flex gap-3.5">
+            <span className="grid size-12 shrink-0 place-items-center rounded-full bg-blue-light text-link">
+              <step.icon aria-hidden className="size-6" />
+            </span>
+            <span className="min-w-0">
+              <span className="block text-lg font-bold">
+                {i + 1}. {step.title}
+              </span>
+              <span className="block text-text-secondary">{step.text}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+      <Button variant="primary" size="lg" className="mt-5 w-full" onClick={onClose}>
+        Got it
+      </Button>
+    </Sheet>
+  );
+}
+
+function HelpButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl text-base font-bold text-link transition hover:bg-blue-light active:scale-[0.98]"
+    >
+      <CircleHelp aria-hidden className="size-5" />
+      How do I use this?
+    </button>
+  );
+}
+
 export function HomeView() {
   const { ready, current, parked, sessions, sharing, favourites, recents, clearRecents, account, loadError, retry } =
     useParking();
@@ -188,6 +252,7 @@ export function HomeView() {
   const now = useNow();
   const router = useRouter();
   const { canPrompt, install } = useInstall();
+  const [help, setHelp] = useState(false);
   const others = parked.slice(1);
   const recent = sessions.filter((s) => !parked.includes(s)).slice(0, 3);
 
@@ -204,10 +269,30 @@ export function HomeView() {
   const headline = !current
     ? "Never forget where you parked."
     : others.length
-      ? "Your vehicles are saved. Find them any time."
+      ? "Your cars are saved. Find them any time."
       : "Your car is saved. Find it any time.";
   const quickActions = (
     <QuickActions saved={favourites.length} onNear={() => openCarParks("near")} onSaved={() => openCarParks("saved")} />
+  );
+  // The greeting sits on its own once a car is parked; before that it shares a card with the headline.
+  const hello = (
+    <div className="px-1">
+      <p className="min-h-6 font-semibold text-text-secondary">{greeting}</p>
+      <h1 className="text-2xl leading-tight font-extrabold tracking-tight">{headline}</h1>
+    </div>
+  );
+  const welcome = (
+    <section className="rounded-card border border-blue/15 bg-linear-to-br from-blue-light via-blue-light to-card p-4">
+      <div className="flex items-end gap-1">
+        <div className="min-w-0 flex-1 self-center px-1">
+          <p className="min-h-6 font-semibold text-text-secondary">{greeting}</p>
+          <h1 className="text-[clamp(1.3rem,6vw,1.65rem)] leading-[1.15] font-extrabold tracking-tight text-heading lg:text-4xl">
+            {headline}
+          </h1>
+        </div>
+        <Parky mood="welcome" className="-mr-3 -mb-3 h-auto w-[26vw] max-w-36 shrink-0 max-[22rem]:hidden lg:w-48 lg:max-w-48" />
+      </div>
+    </section>
   );
 
   return (
@@ -238,32 +323,16 @@ export function HomeView() {
       <div className="pt-1 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:items-start lg:gap-6">
         <div className="space-y-4">
           {invite && sharing && <InviteCard />}
-          {current ? (
-            <div className="px-1">
-              <p className="min-h-6 font-semibold text-text-secondary">{greeting}</p>
-              <h1 className="text-2xl leading-tight font-extrabold tracking-tight">{headline}</h1>
-            </div>
-          ) : (
-            <section className="rounded-card border border-blue/15 bg-linear-to-br from-blue-light via-blue-light to-card p-4">
-              <div className="flex items-end gap-1">
-                <div className="min-w-0 flex-1 self-center px-1">
-                  <p className="min-h-6 font-semibold text-text-secondary">{greeting}</p>
-                  <h1 className="text-[clamp(1.3rem,6vw,1.65rem)] leading-[1.15] font-extrabold tracking-tight text-heading lg:text-4xl">
-                    {headline}
-                  </h1>
-                </div>
-                <Parky mood="welcome" className="-mr-3 -mb-3 h-auto w-[26vw] max-w-36 shrink-0 max-[22rem]:hidden lg:w-48 lg:max-w-48" />
-              </div>
-              <SearchBar className="relative mt-2" onClick={() => openCarParks("search")} />
-            </section>
-          )}
 
-          {!sessions.length && <KeepSpotsNotice />}
-
+          {/* A car is parked: finding it comes first, then saving a new spot. */}
           {!ready ? (
-            !loadError && <CardSkeleton className="h-24" />
+            <>
+              {welcome}
+              {!loadError && <CardSkeleton className="h-24" />}
+            </>
           ) : current ? (
             <>
+              {hello}
               <CurrentCard session={current} now={now} />
               {others.length > 0 && (
                 <ul aria-label="Also parked" className="space-y-3">
@@ -274,18 +343,24 @@ export function HomeView() {
                   ))}
                 </ul>
               )}
-              <SearchBar onClick={() => openCarParks("search")} />
-              {quickActions}
+              <QuickSave />
               <SaveCard primary={false} />
             </>
           ) : (
             <>
-              <SaveCard primary />
+              {welcome}
+              <QuickSave />
+              <SaveCard primary={false} />
+              <SearchBar onClick={() => openCarParks("search")} />
               {quickActions}
             </>
           )}
 
-          {sessions.length > 0 && <KeepSpotsNotice />}
+          {!sessions.length && ready && <KeepSpotsNotice />}
+          <HelpButton onClick={() => setHelp(true)} />
+          <HowItWorks open={help} onClose={() => setHelp(false)} />
+
+      {sessions.length > 0 && <KeepSpotsNotice />}
         </div>
 
         <div className="mt-7 space-y-6 lg:mt-0">

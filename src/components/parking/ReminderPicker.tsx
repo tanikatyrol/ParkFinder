@@ -50,7 +50,7 @@ export function ReminderPicker({
 
   return (
     <fieldset>
-      <legend className="mb-2 text-sm font-semibold text-text-secondary">Remind me to return</legend>
+      <legend className="mb-2 font-semibold text-text-secondary">Remind me to return in</legend>
       <div className="flex flex-wrap gap-2">
         <button type="button" aria-pressed={value.kind === "none"} onClick={() => select({ kind: "none" })} className={chipClass(value.kind === "none")}>
           No reminder
@@ -64,7 +64,7 @@ export function ReminderPicker({
           const selected = value.kind === "in" && value.minutes === preset.minutes;
           return (
             <button key={preset.minutes} type="button" aria-pressed={selected} onClick={() => select({ kind: "in", minutes: preset.minutes })} className={chipClass(selected)}>
-              In {preset.label}
+              {preset.label}
             </button>
           );
         })}
@@ -74,7 +74,7 @@ export function ReminderPicker({
           onClick={() => select({ kind: "at", value: toLocalInputValue(new Date(Date.now() + 3 * 3_600_000).toISOString()) })}
           className={chipClass(value.kind === "at")}
         >
-          Pick time
+          Pick a time
         </button>
       </div>
       {value.kind === "at" && (

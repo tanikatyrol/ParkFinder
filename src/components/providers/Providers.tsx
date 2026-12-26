@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import "@/lib/install";
+import { useApplyTextSize } from "@/lib/text-size";
 import { useApplyTheme } from "@/lib/theme";
 import { MainNav } from "../layout/MainNav";
 import { ReminderWatcher } from "../parking/ReminderWatcher";
@@ -33,6 +34,7 @@ function ServiceWorker() {
 
 function ThemeSync() {
   useApplyTheme(usePathname());
+  useApplyTextSize();
   return null;
 }
 

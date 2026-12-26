@@ -4,6 +4,7 @@ import "leaflet/dist/leaflet.css";
 import "./globals.css";
 import { Providers } from "@/components/providers/Providers";
 import { openGraph } from "@/lib/social";
+import { textSizeScript } from "@/lib/text-size-head";
 import { THEME_COLORS, themeScript } from "@/lib/theme-head";
 
 export const metadata: Metadata = {
@@ -34,10 +35,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    // The theme script adds data-theme to <html> before React starts.
+    // The scripts set data-theme and data-text-size on <html> before React starts.
     <html lang="en" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script dangerouslySetInnerHTML={{ __html: textSizeScript }} />
       </head>
       <body className="font-sans">
         <Providers>{children}</Providers>

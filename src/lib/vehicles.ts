@@ -80,7 +80,8 @@ export function usualVehicle(sessions: LocalSession[], vehicles: LocalVehicle[],
     .reduce<LocalSession | null>((a, b) => (a && a.createdAt > b.createdAt ? a : b), null);
   if (last) return vehicleKey(last, vehicles, me);
   // Someone who has just joined a shared car, with nothing of their own yet.
-  return (choices.find((c) => !c.mine) ?? choices[0]).id;
+  // With no shared car either, that's the implied "My car" (never an empty list).
+  return (choices.find((c) => !c.mine) ?? choices[0])?.id ?? null;
 }
 
 /** Only the person who saved a record, or the owner of its vehicle, may delete it. */

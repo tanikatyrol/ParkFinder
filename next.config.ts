@@ -32,7 +32,8 @@ function contentSecurityPolicy() {
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-  { key: "Permissions-Policy", value: "camera=(self), geolocation=(self), microphone=()" },
+  // The microphone is allowed for ParkFinder itself, for speaking notes instead of typing them.
+  { key: "Permissions-Policy", value: "camera=(self), geolocation=(self), microphone=(self)" },
   { key: "Content-Security-Policy", value: contentSecurityPolicy() },
 ];
 

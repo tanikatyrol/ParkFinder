@@ -30,7 +30,7 @@ export function Screen({
     <div className={nav ? "rail:max-lg:pl-24 lg:pl-60" : undefined}>
       <div className={`mx-auto flex min-h-dvh w-full flex-col ${widths[width]}`}>
         {header}
-        <main className={`flex-1 animate-page px-4 ${nav ? "pb-28 rail:pb-10" : "pb-8"}`}>{children}</main>
+        <main className={`flex-1 animate-page px-4 ${nav ? "pb-28 large-text:pb-32 rail:pb-10" : "pb-8"}`}>{children}</main>
       </div>
     </div>
   );
@@ -49,7 +49,7 @@ export function TopBar({
   action?: React.ReactNode;
 }) {
   return (
-    <header className="sticky top-0 z-20 grid grid-cols-[3rem_1fr_3rem] items-center bg-background/85 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2 backdrop-blur-xl">
+    <header className="sticky top-0 z-20 grid grid-cols-[3rem_minmax(0,1fr)_3rem] items-center bg-background/85 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2 backdrop-blur-xl">
       {onBack ? (
         <button type="button" onClick={onBack} aria-label="Back" className={iconButtonClass}>
           <ChevronLeft aria-hidden className="size-6" />
@@ -59,7 +59,7 @@ export function TopBar({
           <ChevronLeft aria-hidden className="size-6" />
         </Link>
       )}
-      <h1 className="truncate text-center text-[1.05rem] font-bold tracking-tight">{title}</h1>
+      <h1 className="line-clamp-2 min-w-0 text-center text-[1.05rem] leading-tight font-bold tracking-tight">{title}</h1>
       <div className="flex justify-end">{action}</div>
     </header>
   );

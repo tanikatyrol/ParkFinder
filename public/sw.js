@@ -104,6 +104,18 @@ async function staleWhileRevalidate(event, name = CACHE) {
   return hit;
 }
 
+// Reminders the page scheduled itself carry an internal title, which is swapped
+// for "Time to head back to your car"; the tag makes the new one replace the old.
+const RETURN_TITLE = "Time to head back to your car";
+
+async function titled(notification) {
+  if (!notification.title.startsWith("parkfinder:return:")) return;
+  const options = { body: notification.body, icon: "/icons/icon-192.png", badge: "/icons/badge-96.png", data: notification.data || { url: "/find" } };
+  if (notification.tag) options.tag = notification.tag;
+  notification.close();
+  await self.registration.showNotification(RETURN_TITLE, options);
+}
+
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   const url = new URL(request.url);
@@ -123,11 +135,34 @@ self.addEventListener("fetch", (event) => {
   }
 });
 
+// A reminder whose time came while ParkFinder was closed (see lib/scheduled-reminders.ts).
+// The tag is the one the page would use, so the same reminder never shows twice.
+self.addEventListener("push", (event) => {
+  let message = {};
+  try {
+    message = event.data ? event.data.json() : {};
+  } catch {
+    message = { body: event.data ? event.data.text() : "" };
+  }
+  const url = typeof message.url === "string" && message.url.startsWith("/") ? message.url : "/find";
+  const options = {
+    body: typeof message.body === "string" ? message.body : "",
+    icon: "/icons/icon-192.png",
+    badge: "/icons/badge-96.png",
+    data: { url },
+  };
+  if (typeof message.tag === "string" && message.tag) options.tag = message.tag;
+  event.waitUntil(self.registration.showNotification(message.title || "Time to head back to your car", options));
+});
+
 self.addEventListener("notificationclick", (event) => {
-  event.notification.close();
-  const target = new URL(event.notification.data?.url || "/find", self.location.origin).href;
+  const notification = event.notification;
+  notification.close();
+  const target = new URL(notification.data?.url || "/find", self.location.origin).href;
   event.waitUntil(
     (async () => {
+      // A scheduled alert that was tapped before its title was tidied up: show it properly, then open the app.
+      await titled(notification).catch(() => {});
       const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
       for (const client of windows) {
         if ("focus" in client) {

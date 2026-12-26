@@ -19,7 +19,7 @@ export function EditView() {
   const back = !session ? "/history" : isCurrent ? `/find?id=${session.id}` : `/session?id=${session.id}`;
 
   return (
-    <Screen nav={false} width="form" header={<TopBar title="Edit parking" backHref={back} />}>
+    <Screen width="form" header={<TopBar title="Edit parking" backHref={back} />}>
       {loadError ? (
         <ErrorState message={loadError} onRetry={retry} />
       ) : !ready ? (

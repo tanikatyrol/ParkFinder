@@ -14,6 +14,7 @@ import {
   RefreshCw,
   ShieldCheck,
   Smartphone,
+  Type,
   Trash2,
   Users,
 } from "lucide-react";
@@ -25,6 +26,8 @@ import { useInstall } from "@/lib/install";
 import { formatWhen } from "@/lib/format";
 import { replayIntro } from "@/lib/intro";
 import { notificationState, notify, requestNotifications, type NotificationState } from "@/lib/reminders";
+import { canScheduleReminders } from "@/lib/scheduled-reminders";
+import { setTextSize, useTextSize, type TextSize } from "@/lib/text-size";
 import { setThemeChoice, useThemeChoice } from "@/lib/theme";
 import { Parky } from "../brand/Parky";
 import { PageHeader, Screen } from "../layout/Screen";
@@ -186,6 +189,7 @@ export function SettingsView() {
         </Group>
 
         <Group title="App">
+          <TextSizeRow />
           <AppearanceRow />
           <NotificationRow />
           <InstallRow />
@@ -322,6 +326,39 @@ function AppearanceRow() {
   );
 }
 
+const TEXT_SIZES: { id: TextSize; label: string; sample: string }[] = [
+  { id: "normal", label: "Normal", sample: "Aa" },
+  { id: "large", label: "Large", sample: "Aa" },
+];
+
+/** Normal or large writing across the whole app. */
+function TextSizeRow() {
+  const size = useTextSize();
+  return (
+    <Row icon={Type} title="Text size">
+      <p className="text-sm text-text-secondary">Large makes everything in the app bigger and easier to read.</p>
+      <div role="group" aria-label="Text size" className="mt-3 grid grid-cols-2 gap-2">
+        {TEXT_SIZES.map(({ id, label, sample }) => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={size === id}
+            onClick={() => setTextSize(id)}
+            className={`flex min-h-14 items-center justify-center gap-2 rounded-2xl font-bold transition ${
+              size === id ? "bg-selected text-white shadow-card" : "bg-card text-text ring-1 ring-border hover:text-link"
+            }`}
+          >
+            <span aria-hidden className={id === "large" ? "text-2xl" : "text-base"}>
+              {sample}
+            </span>
+            {label}
+          </button>
+        ))}
+      </div>
+    </Row>
+  );
+}
+
 function NotificationRow() {
   const toast = useToast();
   const [state, setState] = useState<NotificationState>(() => notificationState());
@@ -330,7 +367,9 @@ function NotificationRow() {
     <Row icon={Bell} title="Reminder alerts">
       <p className="text-sm text-text-secondary">
         {state === "granted"
-          ? "Alerts are on. They show while ParkFinder is open or in the background."
+          ? canScheduleReminders()
+            ? "Alerts are on. Reminders you set will alert you at the right time, even with ParkFinder closed."
+            : "Alerts are on. They show while ParkFinder is open or in the background. Add reminders to your calendar for an alert when it's closed."
           : state === "denied"
             ? "Alerts are blocked. Allow notifications for this site in your browser settings."
             : state === "unsupported"
@@ -345,7 +384,7 @@ function NotificationRow() {
           onClick={async () => {
             const result = await requestNotifications();
             setState(result);
-            if (result === "granted") await notify("Alerts are on", "We'll remind you when you set a reminder.", "/");
+            if (result === "granted") await notify("Alerts are on", "We'll remind you when you set a reminder.", "/", "parkfinder-alerts-on");
           }}
         >
           Turn on alerts

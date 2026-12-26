@@ -36,17 +36,20 @@ import { Directions } from "./Directions";
 import { ParkingMap } from "./ParkingMap";
 import { PhotoGallery } from "./PhotoGallery";
 import { ReminderCard } from "./ReminderCard";
+import { ReadAloudButton } from "./ReadAloudButton";
+import { useShareExtras, WhatsAppAction } from "./ShareActions";
 import { SpotTiles } from "./SpotTiles";
 
 export function ShareButton({ session }: { session: LocalSession }) {
   const toast = useToast();
+  const extras = useShareExtras(session);
   return (
     <button
       type="button"
       aria-label="Share parking spot"
       onClick={async () => {
         try {
-          if ((await shareParking(session)) === "copied") toast("Parking details copied");
+          if ((await shareParking(session, extras)) === "copied") toast("Parking details copied");
         } catch {
           toast("Couldn't share from this browser.", "error");
         }
@@ -162,6 +165,9 @@ export function SessionDetail({ session, isCurrent }: { session: LocalSession; i
       <div className="mt-3">
         <SpotTiles floor={session.floor} zone={session.parkingZone} bay={session.parkingBay} />
       </div>
+      <div className="mt-3">
+        <ReadAloudButton session={session} own={own} tone="onNavy" />
+      </div>
     </div>
   );
 
@@ -240,13 +246,16 @@ export function SessionDetail({ session, isCurrent }: { session: LocalSession; i
 
         {isCurrent && <ReminderCard session={session} owner={own ? null : (by ?? "someone")} />}
 
-        {isCurrent && (
-          <div className="float-action">
+        {isCurrent ? (
+          <div className="float-action grid gap-2.5">
+            <WhatsAppAction session={session} />
             <Button variant="primary" size="lg" className="w-full" onClick={found}>
               <CircleCheckBig aria-hidden className="size-6" />
               I found my car
             </Button>
           </div>
+        ) : (
+          <WhatsAppAction session={session} />
         )}
 
         <div className="space-y-2.5">

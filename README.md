@@ -8,7 +8,7 @@ Find a car park, and remember where you left the car. Built for Malaysia (data a
 
 - **Find a car park:** near you, or near a mall, station or area. List or map, filtered to free or covered, with directions in Google Maps, Waze or Apple Maps.
 - **Saved car parks:** star the ones you use and add your own price or tip.
-- **Save My Parking:** photos, floor, zone, bay, notes, GPS and an optional reminder.
+- **Save My Parking:** one tap saves where the car is (GPS), or add photos, floor, zone, bay, notes and an optional reminder.
 - **Find My Car:** your photos and bay number, how long you have been parked, how far away you are, and walking directions.
 - **History:** earlier parking spots, which you can view, edit, delete or park at again.
 - **More than one vehicle:** a second car or a motorbike, each with its own current spot. Add them under **Settings → Manage vehicles**.
@@ -194,7 +194,7 @@ Vercel builds every push to GitHub automatically. A change merged into `main` go
 | An email link opens `localhost` or the wrong site | See step 5. |
 | "That email link has expired or was already used" | Request a new one. Some email scanners open links before you do. |
 | No GPS | Allow location for the site. Underground there may be no signal, so add the floor, bay and a photo. |
-| The reminder did not go off | Alerts only show while ParkFinder is open or recently used. Use **Add to calendar** for a sure alarm. |
+| The reminder did not go off | On phones that support scheduled alerts, the alert fires even with ParkFinder closed (keep notifications allowed). Otherwise it only shows while ParkFinder is open or recently used. Use **Add to calendar** for a sure alarm. |
 | Sync stops, or "Accounts are unavailable at the moment" | Free Supabase projects pause when unused. Restore it from the Supabase dashboard. People already signed in can still see what's on their phone. |
 | The link asks you to log in to Vercel | In Vercel: **Settings → Deployment Protection**. |
 
