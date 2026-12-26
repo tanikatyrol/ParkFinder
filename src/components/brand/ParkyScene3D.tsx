@@ -206,7 +206,8 @@ export function ParkyScene3D({ className = "", fallback }: { className?: string;
     const resize = () => {
       const w = el.clientWidth || 1;
       const h = el.clientHeight || 1;
-      renderer.setSize(w, h, false);
+      // Sets the on-screen size too; with `false` the canvas would show at its full pixel size (twice as big on a 2x screen).
+      renderer.setSize(w, h);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
     };
