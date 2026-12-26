@@ -10,6 +10,7 @@ import { searchFor, searchMemory } from "@/lib/carparks/memory";
 import type { Place } from "@/lib/carparks/types";
 import { floorCode, formatTime, greetingFor, howLongAgo, sessionTitle } from "@/lib/format";
 import { useInstall } from "@/lib/install";
+import { useT } from "@/lib/i18n/store";
 import { keepInvite, useKeptInvite } from "@/lib/invite";
 import type { LocalSession } from "@/lib/types";
 import { Logo } from "../brand/Logo";
@@ -32,18 +33,19 @@ import { SyncPill } from "./SyncPill";
 
 /** Someone opened an invite link, then signed in or confirmed their email. */
 function InviteCard() {
+  const t = useT();
   return (
-    <section aria-label="Invitation" className="rounded-card border border-blue/30 bg-blue-light p-4">
+    <section aria-label={t("home.inviteAria")} className="rounded-card border border-blue/30 bg-blue-light p-4">
       <p className="flex items-center gap-2.5 font-bold">
         <Users aria-hidden className="size-5 shrink-0 text-link" />
-        You&apos;re invited to share a car
+        {t("home.inviteTitle")}
       </p>
       <div className="mt-3 flex gap-2">
         <Link href="/join" className={buttonClass("primary", "sm", "flex-1")}>
-          See the invite
+          {t("home.seeInvite")}
         </Link>
         <Button variant="ghost" size="sm" onClick={() => keepInvite(null)}>
-          Not now
+          {t("home.notNow")}
         </Button>
       </div>
     </section>
@@ -55,14 +57,15 @@ function InviteCard() {
  * doubt what to press: find it, or tell the family where it is.
  */
 function CurrentCard({ session, now }: { session: LocalSession; now: number }) {
+  const t = useT();
   const { several, nameFor, savedBy } = useVehicles();
   const by = savedBy(session);
   const car = nameFor(session);
-  const label = [car ?? "Parked now", by && `saved by ${by}`].filter(Boolean).join(" · ");
+  const label = [car ?? t("home.parkedNow"), by && t("home.savedBy", { by })].filter(Boolean).join(" · ");
   const tiles = [
-    { label: "Floor", value: floorCode(session.floor), spoken: session.floor },
-    { label: "Bay", value: session.parkingBay || "–", spoken: session.parkingBay },
-    ...(session.parkingZone ? [{ label: "Zone", value: session.parkingZone, spoken: session.parkingZone }] : []),
+    { label: t("home.floor"), value: floorCode(session.floor), spoken: session.floor },
+    { label: t("home.bay"), value: session.parkingBay || "–", spoken: session.parkingBay },
+    ...(session.parkingZone ? [{ label: t("home.zone"), value: session.parkingZone, spoken: session.parkingZone }] : []),
   ];
   return (
     <ViewTransition name={`spot-${session.id}`} share="morph" default="none">
@@ -75,8 +78,7 @@ function CurrentCard({ session, now }: { session: LocalSession; now: number }) {
             </p>
             <h2 className="mt-2 text-2xl leading-snug font-extrabold wrap-break-word">{sessionTitle(session)}</h2>
             <p className="mt-0.5 text-base text-navy-muted">
-              {by ? "Parked " : "You parked "}
-              {howLongAgo(session.parkedAt, now)}
+              {t(by ? "home.parkedOther" : "home.parkedOwn", { ago: howLongAgo(session.parkedAt, now) })}
             </p>
           </div>
           {session.photos.length ? (
@@ -98,14 +100,14 @@ function CurrentCard({ session, now }: { session: LocalSession; now: number }) {
         {session.remindAt && (
           <p className="mt-3 flex items-center gap-2 px-1 font-semibold">
             <BellRing aria-hidden className="size-5 shrink-0" />
-            Reminder at {formatTime(session.remindAt)}
+            {t("home.reminderAt", { time: formatTime(session.remindAt) })}
           </p>
         )}
         <div className="mt-3 grid gap-2.5">
           <Link href={`/find?id=${session.id}`} className="group block">
             <span className="flex min-h-16 items-center justify-center gap-2.5 rounded-2xl bg-primary text-xl font-extrabold transition-colors group-hover:bg-primary-hover">
               <Car aria-hidden className="size-7" />
-              {several && car ? `Find ${car}` : "Find my car"}
+              {several && car ? t("home.findCar", { car }) : t("home.findMyCar")}
             </span>
           </Link>
           <div className="grid grid-cols-[1fr_auto] gap-2.5">
@@ -119,6 +121,7 @@ function CurrentCard({ session, now }: { session: LocalSession; now: number }) {
 }
 
 function SaveCard({ primary }: { primary: boolean }) {
+  const t = useT();
   return (
     <Link
       href="/save"
@@ -130,9 +133,9 @@ function SaveCard({ primary }: { primary: boolean }) {
         <Plus aria-hidden className="size-8" strokeWidth={2.4} />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-xl font-bold tracking-tight">Save with photos</span>
+        <span className="block text-xl font-bold tracking-tight">{t("home.saveWithPhotos")}</span>
         <span className={`block text-sm ${primary ? "" : "text-text-secondary"}`}>
-          Floor, bay, a photo and a reminder
+          {t("home.saveDetail")}
         </span>
       </span>
       <ChevronRight
@@ -144,6 +147,7 @@ function SaveCard({ primary }: { primary: boolean }) {
 }
 
 function SearchBar({ onClick, className = "" }: { onClick: () => void; className?: string }) {
+  const t = useT();
   return (
     <button
       type="button"
@@ -151,12 +155,13 @@ function SearchBar({ onClick, className = "" }: { onClick: () => void; className
       className={`flex min-h-13 w-full items-center gap-3 rounded-2xl bg-card px-4 text-left font-medium text-text-secondary shadow-raised ring-1 ring-field transition hover:ring-blue active:scale-[0.99] ${className}`}
     >
       <Search aria-hidden className="size-5 text-link" />
-      Where are you going?
+      {t("home.whereGoing")}
     </button>
   );
 }
 
 function QuickActions({ saved, onNear, onSaved }: { saved: number; onNear: () => void; onSaved: () => void }) {
+  const t = useT();
   const tile = `${cardClass} flex min-h-22 flex-col items-center justify-center gap-2 px-2 text-sm font-semibold transition duration-200 hover:border-blue/40 hover:shadow-raised active:scale-95`;
   const icon = "grid size-10 place-items-center rounded-full bg-blue-light text-link";
   return (
@@ -166,7 +171,7 @@ function QuickActions({ saved, onNear, onSaved }: { saved: number; onNear: () =>
           <span className={icon}>
             <LocateFixed aria-hidden className="size-5" />
           </span>
-          Near me
+          {t("home.nearMe")}
         </button>
       </li>
       <li>
@@ -174,7 +179,7 @@ function QuickActions({ saved, onNear, onSaved }: { saved: number; onNear: () =>
           <span className={icon}>
             <Star aria-hidden className="size-5" />
           </span>
-          Saved{saved ? ` (${saved})` : ""}
+          {saved ? t("home.savedCount", { n: saved }) : t("home.saved")}
         </button>
       </li>
       <li>
@@ -182,7 +187,7 @@ function QuickActions({ saved, onNear, onSaved }: { saved: number; onNear: () =>
           <span className={icon}>
             <History aria-hidden className="size-5" />
           </span>
-          History
+          {t("home.history")}
         </Link>
       </li>
     </ul>
@@ -203,13 +208,14 @@ const seeAll =
 
 /** Three plain steps, for anyone who isn't sure what to do. */
 function HowItWorks({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const t = useT();
   const steps = [
-    { icon: MapPin, title: "Park, then tap “I've parked”", text: "That's all. Your car's position is saved. Add the floor, bay or a photo if you like." },
-    { icon: Car, title: "When you come back", text: "Open ParkFinder and tap “Find my car”. It shows the floor, the bay and the way there." },
-    { icon: MessageCircle, title: "Ask the family if you're stuck", text: "Tap “Tell the family” to send where your car is on WhatsApp." },
+    { icon: MapPin, title: t("home.step1Title"), text: t("home.step1Text") },
+    { icon: Car, title: t("home.step2Title"), text: t("home.step2Text") },
+    { icon: MessageCircle, title: t("home.step3Title"), text: t("home.step3Text") },
   ];
   return (
-    <Sheet open={open} onClose={onClose} title="How ParkFinder works">
+    <Sheet open={open} onClose={onClose} title={t("settings.howTitle")}>
       <ol className="space-y-4">
         {steps.map((step, i) => (
           <li key={step.title} className="flex gap-3.5">
@@ -226,13 +232,14 @@ function HowItWorks({ open, onClose }: { open: boolean; onClose: () => void }) {
         ))}
       </ol>
       <Button variant="primary" size="lg" className="mt-5 w-full" onClick={onClose}>
-        Got it
+        {t("home.gotIt")}
       </Button>
     </Sheet>
   );
 }
 
 function HelpButton({ onClick }: { onClick: () => void }) {
+  const t = useT();
   return (
     <button
       type="button"
@@ -240,12 +247,13 @@ function HelpButton({ onClick }: { onClick: () => void }) {
       className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl text-base font-bold text-link transition hover:bg-blue-light active:scale-[0.98]"
     >
       <CircleHelp aria-hidden className="size-5" />
-      How do I use this?
+      {t("home.howDoIUse")}
     </button>
   );
 }
 
 export function HomeView() {
+  const t = useT();
   const { ready, current, parked, sessions, sharing, favourites, recents, clearRecents, account, loadError, retry } =
     useParking();
   const invite = useKeptInvite();
@@ -267,10 +275,10 @@ export function HomeView() {
 
   const greeting = now ? greetingFor(new Date(now).getHours()) : "";
   const headline = !current
-    ? "Never forget where you parked."
+    ? t("common.neverForget")
     : others.length
-      ? "Your cars are saved. Find them any time."
-      : "Your car is saved. Find it any time.";
+      ? t("home.headlineMany")
+      : t("home.headlineOne");
   const quickActions = (
     <QuickActions saved={favourites.length} onNear={() => openCarParks("near")} onSaved={() => openCarParks("saved")} />
   );
@@ -308,7 +316,7 @@ export function HomeView() {
             {account.status === "signed-in" && (
               <Link
                 href="/settings"
-                aria-label="Your account"
+                aria-label={t("home.yourAccount")}
                 className="grid size-11 place-items-center rounded-full bg-navy text-lg font-bold text-white uppercase ring-2 ring-card transition hover:scale-105"
               >
                 {(account.email ?? "P").slice(0, 1)}
@@ -335,7 +343,7 @@ export function HomeView() {
               {hello}
               <CurrentCard session={current} now={now} />
               {others.length > 0 && (
-                <ul aria-label="Also parked" className="space-y-3">
+                <ul aria-label={t("home.alsoParked")} className="space-y-3">
                   {others.map((session) => (
                     <li key={session.id}>
                       <HistoryItem session={session} current now={now} />
@@ -371,11 +379,11 @@ export function HomeView() {
               <SectionHeading
                 action={
                   <button type="button" onClick={() => openCarParks("saved")} className={seeAll}>
-                    See all
+                    {t("home.seeAll")}
                   </button>
                 }
               >
-                Saved car parks
+                {t("home.savedCarParks")}
               </SectionHeading>
               <ul className="space-y-3">
                 {favourites.slice(0, 2).map((f) => (
@@ -392,12 +400,12 @@ export function HomeView() {
               action={
                 recent.length > 0 && (
                   <Link href="/history" className={seeAll}>
-                    See all
+                    {t("home.seeAll")}
                   </Link>
                 )
               }
             >
-              Recent history
+              {t("home.recentHistory")}
             </SectionHeading>
             {!ready ? (
               <CardSkeleton />
@@ -412,7 +420,7 @@ export function HomeView() {
             ) : (
               <p className={`${cardClass} flex items-center gap-3 p-3 pr-4 text-sm text-text-secondary`}>
                 <Parky mood="sleepy" className="h-16 w-18 shrink-0" />
-                Past parking spots will appear here.
+                {t("home.pastSpots")}
               </p>
             )}
           </section>
@@ -422,9 +430,9 @@ export function HomeView() {
               <span className="grid size-10 shrink-0 place-items-center rounded-full bg-blue-light text-link">
                 <Download aria-hidden className="size-5" />
               </span>
-              <p className="flex-1 text-sm font-semibold">Add ParkFinder to your home screen</p>
+              <p className="flex-1 text-sm font-semibold">{t("home.addToHome")}</p>
               <Button variant="soft" size="sm" onClick={() => void install()}>
-                Install
+                {t("home.install")}
               </Button>
             </div>
           )}

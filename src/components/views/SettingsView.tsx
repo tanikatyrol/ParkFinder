@@ -4,9 +4,8 @@ import {
   Bell,
   Car,
   CircleHelp,
-  Ellipsis,
-  EllipsisVertical,
   ImageIcon,
+  Languages,
   LocateFixed,
   LogOut,
   Map as MapIcon,
@@ -24,6 +23,9 @@ import { useState } from "react";
 import { useNow } from "@/hooks/useNow";
 import { useInstall } from "@/lib/install";
 import { formatWhen } from "@/lib/format";
+import { LOCALES, type Locale } from "@/lib/i18n/locales";
+import type { MessageKey } from "@/lib/i18n/messages";
+import { setLocale, tNow, useLocale, useT } from "@/lib/i18n/store";
 import { replayIntro } from "@/lib/intro";
 import { notificationState, notify, requestNotifications, type NotificationState } from "@/lib/reminders";
 import { canScheduleReminders } from "@/lib/scheduled-reminders";
@@ -40,6 +42,8 @@ import { useToast } from "../ui/Toast";
 import { useVehicles } from "../vehicles/useVehicles";
 
 type Confirm = "sign-out" | "clear" | "delete-account" | null;
+
+const bold = (text: string) => <b key={text}>{text}</b>;
 
 /** One setting: icon, what it is, and room for its buttons. */
 function Row({ icon: Icon, title, children }: { icon: typeof Bell; title: string; children: React.ReactNode }) {
@@ -66,6 +70,7 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
 }
 
 export function SettingsView() {
+  const t = useT();
   const { account, ready, sync, pendingCount, syncNow, signOut, deleteAccount, clearRecords, sessions, favourites } =
     useParking();
   const toast = useToast();
@@ -87,7 +92,7 @@ export function SettingsView() {
     }
   }
 
-  const header = <PageHeader title="Settings" />;
+  const header = <PageHeader title={t("settings.title")} />;
 
   if (!ready) {
     return (
@@ -98,18 +103,18 @@ export function SettingsView() {
   }
 
   const signedIn = account.status === "signed-in";
-  const email = signedIn ? (account.email ?? "Signed in") : "";
+  const email = signedIn ? (account.email ?? t("settings.signedIn")) : "";
   const admin = account.status === "signed-in" && account.admin;
   const syncText =
     sync?.status === "syncing"
-      ? "Syncing…"
+      ? t("settings.syncing")
       : sync?.status === "offline"
-        ? "Offline — changes are saved on this phone and upload later."
+        ? t("settings.offline")
         : sync?.status === "error"
-          ? `Sync problem: ${sync.error}`
+          ? t("settings.syncProblem", { error: sync.error ?? "" })
           : sync?.lastSyncedAt
-            ? `Backed up ${formatWhen(sync.lastSyncedAt, now || undefined)}`
-            : "Waiting to sync";
+            ? t("settings.backedUp", { when: formatWhen(sync.lastSyncedAt, now || undefined) })
+            : t("settings.waitingSync");
   const syncDot =
     sync?.status === "error"
       ? "bg-error"
@@ -123,7 +128,7 @@ export function SettingsView() {
     <Screen header={header}>
       <div className="space-y-6">
         {signedIn ? (
-          <section aria-label="Account" className="rounded-card bg-navy p-4 text-white shadow-overlay">
+          <section aria-label={t("settings.accountAria")} className="rounded-card bg-navy p-4 text-white shadow-overlay">
             <div className="flex items-center gap-3.5">
               <span aria-hidden className="grid size-14 shrink-0 place-items-center rounded-full bg-white text-2xl font-extrabold text-navy uppercase">
                 {email.slice(0, 1)}
@@ -134,7 +139,7 @@ export function SettingsView() {
                   <span aria-hidden className={`mt-1.5 size-2 shrink-0 rounded-full ${syncDot}`} />
                   <span>
                     {syncText}
-                    {pendingCount > 0 && ` · ${pendingCount} waiting to upload`}
+                    {pendingCount > 0 && t.plural("settings.pending", pendingCount)}
                   </span>
                 </p>
               </div>
@@ -142,21 +147,20 @@ export function SettingsView() {
             <div className="mt-4 grid grid-cols-2 gap-2">
               <Button variant="primary" loading={sync?.status === "syncing"} onClick={() => void syncNow()}>
                 {sync?.status !== "syncing" && <RefreshCw aria-hidden className="size-4.5" />}
-                Sync now
+                {t("settings.syncNow")}
               </Button>
               <Button variant="secondary" onClick={() => setConfirm("sign-out")}>
                 <LogOut aria-hidden className="size-4.5" />
-                Sign out
+                {t("settings.signOut")}
               </Button>
             </div>
           </section>
         ) : (
-          <section aria-label="Your records" className={`${cardClass} p-4`}>
+          <section aria-label={t("settings.yourRecords")} className={`${cardClass} p-4`}>
             <div className="flex items-center gap-2">
               <Parky mood="happy" className="h-20 w-22 shrink-0" />
               <p className="text-text-secondary">
-                Your parking records and saved car parks are kept on this phone only. Clearing your browser&apos;s data
-                deletes them.
+                {t("settings.localNote")}
               </p>
             </div>
             <Button
@@ -166,61 +170,53 @@ export function SettingsView() {
               disabled={!sessions.length && !favourites.length}
             >
               <Trash2 aria-hidden className="size-4.5" />
-              Delete all records
+              {t("settings.deleteAll")}
             </Button>
           </section>
         )}
 
         {admin && (
-          <Group title="Admin">
-            <Row icon={ShieldCheck} title="Users">
-              <p className="text-sm text-text-secondary">
-                Add, edit and delete accounts. Your own admin account can&apos;t be deleted.
-              </p>
+          <Group title={t("settings.admin")}>
+            <Row icon={ShieldCheck} title={t("settings.users")}>
+              <p className="text-sm text-text-secondary">{t("settings.usersBody")}</p>
               <Link href="/admin" className={buttonClass("soft", "sm", "mt-3")}>
-                Manage users
+                {t("settings.manageUsers")}
               </Link>
             </Row>
           </Group>
         )}
 
-        <Group title="Your vehicles">
+        <Group title={t("settings.yourVehicles")}>
           <VehiclesRow />
         </Group>
 
-        <Group title="App">
+        <Group title={t("settings.app")}>
           <TextSizeRow />
           <AppearanceRow />
+          <LanguageRow />
           <NotificationRow />
           <InstallRow />
-          <Row icon={CircleHelp} title="How ParkFinder works">
-            <p className="text-sm text-text-secondary">See the short introduction again.</p>
+          <Row icon={CircleHelp} title={t("settings.howTitle")}>
+            <p className="text-sm text-text-secondary">{t("settings.howBody")}</p>
             <Button variant="soft" size="sm" className="mt-3" onClick={replayIntro}>
-              Show introduction
+              {t("settings.showIntro")}
             </Button>
           </Row>
         </Group>
 
-        <Group title="Privacy">
-          <Row icon={LocateFixed} title="Your location">
-            <p className="text-sm text-text-secondary">
-              Only read to save a spot, find car parks near you, or show how far you are from your car.
-            </p>
+        <Group title={t("settings.privacy")}>
+          <Row icon={LocateFixed} title={t("settings.locationTitle")}>
+            <p className="text-sm text-text-secondary">{t("settings.locationBody")}</p>
           </Row>
-          <Row icon={MapIcon} title="Search and maps">
-            <p className="text-sm text-text-secondary">
-              Searching happens on your phone. Map pictures come from OpenStreetMap, which sees the area shown.
-            </p>
+          <Row icon={MapIcon} title={t("settings.searchTitle")}>
+            <p className="text-sm text-text-secondary">{t("settings.searchBody")}</p>
           </Row>
-          <Row icon={ImageIcon} title="Photos">
-            <p className="text-sm text-text-secondary">Resized and stripped of hidden camera data before saving.</p>
+          <Row icon={ImageIcon} title={t("settings.photosTitle")}>
+            <p className="text-sm text-text-secondary">{t("settings.photosBody")}</p>
           </Row>
           {signedIn && (
-            <Row icon={Users} title="Your account">
-              <p className="text-sm text-text-secondary">
-                Records and photos are backed up online with Supabase. Only you, and people you share a car with, can
-                see them.
-              </p>
+            <Row icon={Users} title={t("settings.accountTitle")}>
+              <p className="text-sm text-text-secondary">{t("settings.accountBody")}</p>
             </Row>
           )}
         </Group>
@@ -229,87 +225,85 @@ export function SettingsView() {
           {signedIn && !admin && (
             <Button variant="ghost" size="sm" className="text-error-ink!" onClick={() => setConfirm("delete-account")}>
               <Trash2 aria-hidden className="size-4" />
-              Delete account
+              {t("settings.deleteAccount")}
             </Button>
           )}
-          <p className="mt-1 text-xs text-text-secondary">ParkFinder · version {process.env.NEXT_PUBLIC_BUILD_ID}</p>
+          <p className="mt-1 text-xs text-text-secondary">{t("settings.version", { build: process.env.NEXT_PUBLIC_BUILD_ID ?? "" })}</p>
         </div>
       </div>
 
       <ConfirmSheet
         open={confirm === "sign-out"}
-        title="Sign out?"
-        message={
-          pendingCount > 0
-            ? `${pendingCount} change(s) haven't been uploaded yet. If they can't upload now, they stay on this phone until you sign in again.`
-            : "Your records stay safe in your account and are removed from this phone. Saved car parks stay on it, shown only to you."
-        }
-        confirmLabel="Sign out"
+        title={t("settings.signOutTitle")}
+        message={pendingCount > 0 ? t.plural("settings.signOutPending", pendingCount) : t("settings.signOutSafe")}
+        confirmLabel={t("settings.signOut")}
         busy={busy}
         onClose={() => setConfirm(null)}
         onConfirm={() =>
           void run(async () => {
             await signOut();
             router.replace("/"); // so the next sign-in starts at home
-          }, "Signed out")
+          }, t("settings.signedOut"))
         }
       />
       <ConfirmSheet
         open={confirm === "delete-account"}
-        title="Delete your account?"
-        message="Your account, parking records and photos will be deleted for good, along with the car parks saved on this phone. Cars you share stop being shared. This can't be undone."
-        confirmLabel="Delete account"
+        title={t("settings.deleteTitle")}
+        message={t("settings.deleteBody")}
+        confirmLabel={t("settings.deleteAccount")}
         busy={busy}
         onClose={() => setConfirm(null)}
         onConfirm={() =>
           void run(async () => {
             await deleteAccount();
             router.replace("/");
-          }, "Account deleted")
+          }, t("settings.accountDeleted"))
         }
       />
       <ConfirmSheet
         open={confirm === "clear"}
-        title="Delete all records?"
-        message="Every parking record, saved car park and recent search on this device will be removed."
-        confirmLabel="Delete everything"
+        title={t("settings.clearTitle")}
+        message={t("settings.clearBody")}
+        confirmLabel={t("settings.deleteEverything")}
         busy={busy}
         onClose={() => setConfirm(null)}
-        onConfirm={() => void run(clearRecords, "All records deleted")}
+        onConfirm={() => void run(clearRecords, t("settings.allDeleted"))}
       />
     </Screen>
   );
 }
 
 function VehiclesRow() {
+  const t = useT();
   const { choices, several } = useVehicles();
   const { sharing } = useParking();
   return (
-    <Row icon={Car} title="Vehicles">
+    <Row icon={Car} title={t("settings.vehicles")}>
       <p className="text-sm wrap-break-word text-text-secondary">
         {several
           ? choices.map((c) => c.name).join(", ")
-          : `Add a second car or a motorbike${sharing ? ", or share your car with family" : ""}.`}
+          : t(sharing ? "settings.addSecondShare" : "settings.addSecond")}
       </p>
       <Link href="/vehicles" className={buttonClass("soft", "sm", "mt-3")}>
-        Manage vehicles
+        {t("settings.manageVehicles")}
       </Link>
     </Row>
   );
 }
 
-const THEMES = [
-  { id: "system", label: "Auto" },
-  { id: "light", label: "Light" },
-  { id: "dark", label: "Dark" },
-] as const;
+const THEMES: { id: "system" | "light" | "dark"; label: MessageKey }[] = [
+  { id: "system", label: "settings.auto" },
+  { id: "light", label: "settings.light" },
+  { id: "dark", label: "settings.dark" },
+];
 
 function AppearanceRow() {
+  const t = useT();
   const choice = useThemeChoice();
   return (
-    <Row icon={Moon} title="Appearance">
-      <p className="text-sm text-text-secondary">Auto follows your phone&apos;s setting.</p>
-      <div role="group" aria-label="Appearance" className="mt-3 grid grid-cols-3 gap-1 rounded-2xl bg-background p-1">
+    <Row icon={Moon} title={t("settings.appearance")}>
+      <p className="text-sm text-text-secondary">{t("settings.appearanceBody")}</p>
+      <div role="group" aria-label={t("settings.appearanceAria")} className="mt-3 grid grid-cols-3 gap-1 rounded-2xl bg-background p-1">
         {THEMES.map(({ id, label }) => (
           <button
             key={id}
@@ -318,7 +312,7 @@ function AppearanceRow() {
             onClick={() => setThemeChoice(id)}
             className={`min-h-11 rounded-xl text-sm font-bold transition ${choice === id ? "bg-selected text-white shadow-card" : "text-text-secondary hover:text-text"}`}
           >
-            {label}
+            {t(label)}
           </button>
         ))}
       </div>
@@ -326,18 +320,46 @@ function AppearanceRow() {
   );
 }
 
-const TEXT_SIZES: { id: TextSize; label: string; sample: string }[] = [
-  { id: "normal", label: "Normal", sample: "Aa" },
-  { id: "large", label: "Large", sample: "Aa" },
+const TEXT_SIZES: { id: TextSize; label: MessageKey; sample: string }[] = [
+  { id: "normal", label: "settings.normal", sample: "Aa" },
+  { id: "large", label: "settings.large", sample: "Aa" },
 ];
+
+/** Language picker: each language is named in its own script, so it can be found even by someone who cannot read the current one. */
+function LanguageRow() {
+  const t = useT();
+  const locale = useLocale();
+  return (
+    <Row icon={Languages} title={t("settings.language")}>
+      <p className="text-sm text-text-secondary">{t("settings.languageBody")}</p>
+      <div role="group" aria-label={t("settings.languageLabel")} className="mt-3 grid grid-cols-2 gap-2">
+        {LOCALES.map(({ code, native, tag }) => (
+          <button
+            key={code}
+            type="button"
+            lang={tag}
+            aria-pressed={locale === code}
+            onClick={() => setLocale(code as Locale)}
+            className={`min-h-11 rounded-2xl px-3 font-bold transition ${
+              locale === code ? "bg-selected text-white shadow-card" : "bg-card text-text ring-1 ring-border hover:text-link"
+            }`}
+          >
+            {native}
+          </button>
+        ))}
+      </div>
+    </Row>
+  );
+}
 
 /** Normal or large writing across the whole app. */
 function TextSizeRow() {
+  const t = useT();
   const size = useTextSize();
   return (
-    <Row icon={Type} title="Text size">
-      <p className="text-sm text-text-secondary">Large makes everything in the app bigger and easier to read.</p>
-      <div role="group" aria-label="Text size" className="mt-3 grid grid-cols-2 gap-2">
+    <Row icon={Type} title={t("settings.textSize")}>
+      <p className="text-sm text-text-secondary">{t("settings.textSizeBody")}</p>
+      <div role="group" aria-label={t("settings.textSizeAria")} className="mt-3 grid grid-cols-2 gap-2">
         {TEXT_SIZES.map(({ id, label, sample }) => (
           <button
             key={id}
@@ -351,7 +373,7 @@ function TextSizeRow() {
             <span aria-hidden className={id === "large" ? "text-2xl" : "text-base"}>
               {sample}
             </span>
-            {label}
+            {t(label)}
           </button>
         ))}
       </div>
@@ -360,21 +382,22 @@ function TextSizeRow() {
 }
 
 function NotificationRow() {
+  const t = useT();
   const toast = useToast();
   const [state, setState] = useState<NotificationState>(() => notificationState());
 
   return (
-    <Row icon={Bell} title="Reminder alerts">
+    <Row icon={Bell} title={t("settings.reminderAlerts")}>
       <p className="text-sm text-text-secondary">
         {state === "granted"
           ? canScheduleReminders()
-            ? "Alerts are on. Reminders you set will alert you at the right time, even with ParkFinder closed."
-            : "Alerts are on. They show while ParkFinder is open or in the background. Add reminders to your calendar for an alert when it's closed."
+            ? t("settings.alertsOnNative")
+            : t("settings.alertsOnCalendar")
           : state === "denied"
-            ? "Alerts are blocked. Allow notifications for this site in your browser settings."
+            ? t("settings.alertsBlocked")
             : state === "unsupported"
-              ? "This browser can't show alerts. On iPhone, add ParkFinder to your Home Screen first."
-              : "Get an alert when it's time to head back to your car."}
+              ? t("settings.alertsUnsupported")
+              : t("settings.alertsAsk")}
       </p>
       {state === "default" && (
         <Button
@@ -384,10 +407,10 @@ function NotificationRow() {
           onClick={async () => {
             const result = await requestNotifications();
             setState(result);
-            if (result === "granted") await notify("Alerts are on", "We'll remind you when you set a reminder.", "/", "parkfinder-alerts-on");
+            if (result === "granted") await notify(tNow("settings.alertsOnTitle"), tNow("settings.alertsOnBody"), "/", "parkfinder-alerts-on");
           }}
         >
-          Turn on alerts
+          {t("settings.turnOnAlerts")}
         </Button>
       )}
       {state === "granted" && (
@@ -396,11 +419,11 @@ function NotificationRow() {
           size="sm"
           className="mt-3"
           onClick={async () => {
-            await notify("Test alert", "This is how ParkFinder reminds you.", "/");
-            toast("Test alert sent", "info");
+            await notify(tNow("settings.testAlert"), tNow("settings.testBody"), "/");
+            toast(t("settings.testSent"), "info");
           }}
         >
-          Send a test alert
+          {t("settings.sendTest")}
         </Button>
       )}
     </Row>
@@ -408,44 +431,34 @@ function NotificationRow() {
 }
 
 function InstallRow() {
+  const t = useT();
   const { platform, canPrompt, install } = useInstall();
   const { mode } = useParking();
 
   return (
-    <Row icon={Smartphone} title="Install on your phone">
+    <Row icon={Smartphone} title={t("settings.installTitle")}>
       {platform === "installed" ? (
-        <p className="text-sm text-text-secondary">ParkFinder is installed. Open it from your home screen.</p>
+        <p className="text-sm text-text-secondary">{t("settings.installed")}</p>
       ) : canPrompt ? (
         <>
-          <p className="text-sm text-text-secondary">Get a home screen icon that opens full screen, even with weak signal.</p>
+          <p className="text-sm text-text-secondary">{t("settings.installBody")}</p>
           <Button variant="soft" size="sm" className="mt-3" onClick={() => void install()}>
-            Install ParkFinder
+            {t("settings.installApp")}
           </Button>
         </>
       ) : platform === "ios" ? (
         <>
           <ol className="mt-1 list-decimal space-y-1 pl-5 text-sm text-text-secondary">
-            <li>Open this page in Safari.</li>
-            <li>
-              Tap the <b>Share</b> button. On newer iPhones, tap{" "}
-              <Ellipsis aria-label="the three dots" className="inline size-4" /> first.
-            </li>
-            <li>
-              Choose <b>Add to Home Screen</b>, then <b>Add</b>.
-            </li>
+            <li>{t("settings.iosStep1")}</li>
+            <li>{t.rich("settings.iosStep2", bold)}</li>
+            <li>{t.rich("settings.iosStep3", bold)}</li>
           </ol>
           {mode === "local" && (
-            <p className="mt-3 text-sm text-text-secondary">
-              Safari can delete spots saved here if you don&apos;t open ParkFinder for about a week. The Home Screen
-              version isn&apos;t affected, but it starts empty.
-            </p>
+            <p className="mt-3 text-sm text-text-secondary">{t("settings.iosWarn")}</p>
           )}
         </>
       ) : (
-        <p className="text-sm text-text-secondary">
-          Open your browser menu <EllipsisVertical aria-label="(three dots)" className="inline size-4" /> and choose{" "}
-          <b>Install app</b> or <b>Add to Home screen</b>.
-        </p>
+        <p className="text-sm text-text-secondary">{t.rich("settings.otherBrowser", bold)}</p>
       )}
     </Row>
   );

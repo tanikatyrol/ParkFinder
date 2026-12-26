@@ -1,15 +1,17 @@
 "use client";
 
-import { History, House, Map as MapIcon, Plus, Settings } from "lucide-react";
+import { History, House, type LucideIcon, Map as MapIcon, Plus, Settings } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import type { MessageKey } from "@/lib/i18n/messages";
+import { useT } from "@/lib/i18n/store";
 import { Logo, LogoMark } from "../brand/Logo";
 
-const ITEMS = [
-  { href: "/", label: "Home", icon: House, also: ["/find", "/join"] },
-  { href: "/parking", label: "Car parks", icon: MapIcon, also: ["/carpark"] },
-  { href: "/history", label: "History", icon: History, also: ["/session"] },
-  { href: "/settings", label: "Settings", icon: Settings, also: ["/vehicles", "/vehicle", "/admin"] },
+const ITEMS: { href: string; label: MessageKey; icon: LucideIcon; also: string[] }[] = [
+  { href: "/", label: "nav.home", icon: House, also: ["/find", "/join"] },
+  { href: "/parking", label: "nav.carParks", icon: MapIcon, also: ["/carpark"] },
+  { href: "/history", label: "nav.history", icon: History, also: ["/session"] },
+  { href: "/settings", label: "nav.settings", icon: Settings, also: ["/vehicles", "/vehicle", "/admin"] },
 ];
 
 /** Screens that are part of the main app; forms and sign-in screens have no navigation. */
@@ -25,6 +27,7 @@ const SCREENS = ITEMS.flatMap((item) => [item.href, ...item.also]);
  */
 export function MainNav() {
   const pathname = usePathname();
+  const t = useT();
   if (!SCREENS.includes(pathname)) return null;
   const active = ITEMS.findIndex((item) => item.href === pathname || item.also.includes(pathname));
 
@@ -38,7 +41,7 @@ export function MainNav() {
           className={`relative z-10 flex h-16 flex-col items-center justify-center gap-1 text-[0.7rem] leading-tight font-semibold transition-colors large-text:h-[4.5rem] rail:rounded-2xl lg:h-12 lg:flex-row lg:justify-start lg:gap-3 lg:px-4 lg:text-[0.95rem] large-text:lg:h-14 ${on ? "text-white" : "text-navy-muted hover:text-white"}`}
         >
           <Icon aria-hidden className="size-[1.375rem] lg:size-5" strokeWidth={on ? 2.4 : 2} />
-          {label}
+          {t(label)}
         </Link>
       </li>
     );
@@ -47,24 +50,24 @@ export function MainNav() {
   const save = (
     <Link
       href="/"
-      aria-label="Save where I parked"
+      aria-label={t("nav.saveWhere")}
       className="flex flex-col items-center justify-center gap-0.5 text-[0.7rem] font-semibold text-white lg:flex-row lg:gap-2 lg:text-[0.95rem]"
     >
       <span className="grid size-10 place-items-center rounded-full bg-blue shadow-[0_8px_18px_-6px_var(--color-blue)] transition active:scale-90 lg:size-6 lg:bg-transparent lg:shadow-none">
         <Plus aria-hidden className="size-6 lg:size-5" strokeWidth={2.6} />
       </span>
       <span className="rail:max-lg:sr-only">
-        Save<span className="hidden lg:inline"> where I parked</span>
+        {t("nav.save")}<span className="hidden lg:inline">{t("nav.whereIParked")}</span>
       </span>
     </Link>
   );
 
   return (
     <nav
-      aria-label="Main"
+      aria-label={t("nav.main")}
       className="fixed inset-x-0 bottom-0 z-30 rounded-t-[1.5rem] bg-navy pb-safe shadow-[0_-10px_30px_-18px_rgb(20_45_78/0.55)] [view-transition-name:main-nav] rail:inset-y-0 rail:right-auto rail:flex rail:flex-col rail:rounded-none rail:pb-0 rail:pl-[env(safe-area-inset-left)] rail:max-lg:w-24 lg:w-60"
     >
-      <Link href="/" aria-label="ParkFinder home" className="hidden shrink-0 rail:flex rail:pt-6 rail:max-lg:justify-center lg:justify-start lg:px-6 [@media(max-height:32rem)]:hidden!">
+      <Link href="/" aria-label={t("nav.parkfinderHome")} className="hidden shrink-0 rail:flex rail:pt-6 rail:max-lg:justify-center lg:justify-start lg:px-6 [@media(max-height:32rem)]:hidden!">
         <span className="lg:hidden">
           <LogoMark />
         </span>
@@ -108,7 +111,7 @@ export function MainNav() {
         </div>
       </div>
 
-      <p className="hidden px-6 pb-6 text-xs text-navy-muted lg:block">Never forget where you parked.</p>
+      <p className="hidden px-6 pb-6 text-xs text-navy-muted lg:block">{t("common.neverForget")}</p>
     </nav>
   );
 }

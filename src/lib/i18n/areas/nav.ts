@@ -1,0 +1,48 @@
+import type { Area } from "../area";
+
+export const nav = {
+  en: {
+    "nav.main": "Main",
+    "nav.home": "Home",
+    "nav.carParks": "Car parks",
+    "nav.history": "History",
+    "nav.settings": "Settings",
+    "nav.save": "Save",
+    "nav.saveWhere": "Save where I parked",
+    "nav.whereIParked": " where I parked",
+    "nav.parkfinderHome": "ParkFinder home",
+  },
+  ms: {
+    "nav.main": "Utama",
+    "nav.home": "Laman Utama",
+    "nav.carParks": "Tempat letak kereta",
+    "nav.history": "Sejarah",
+    "nav.settings": "Tetapan",
+    "nav.save": "Simpan",
+    "nav.saveWhere": "Simpan tempat saya letak kereta",
+    "nav.whereIParked": " tempat saya letak kereta",
+    "nav.parkfinderHome": "Laman utama ParkFinder",
+  },
+  zh: {
+    "nav.main": "主菜单",
+    "nav.home": "主页",
+    "nav.carParks": "停车场",
+    "nav.history": "历史",
+    "nav.settings": "设置",
+    "nav.save": "保存",
+    "nav.saveWhere": "保存我的停车位置",
+    "nav.whereIParked": " 我的停车位置",
+    "nav.parkfinderHome": "ParkFinder 主页",
+  },
+  ta: {
+    "nav.main": "முதன்மை",
+    "nav.home": "முகப்பு",
+    "nav.carParks": "வாகன நிறுத்தங்கள்",
+    "nav.history": "வரலாறு",
+    "nav.settings": "அமைப்புகள்",
+    "nav.save": "சேமி",
+    "nav.saveWhere": "நான் நிறுத்திய இடத்தைச் சேமி",
+    "nav.whereIParked": " நான் நிறுத்திய இடம்",
+    "nav.parkfinderHome": "ParkFinder முகப்பு",
+  },
+} satisfies Area;

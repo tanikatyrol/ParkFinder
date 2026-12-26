@@ -3,6 +3,7 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { config } from "@/lib/config";
+import { tNow, useT } from "@/lib/i18n/store";
 import { finishIntro, useIntro } from "@/lib/intro";
 import { inviteCode, keepInvite } from "@/lib/invite";
 import { AuthScreen } from "../auth/AuthScreen";
@@ -13,24 +14,24 @@ import { useParking } from "./ParkingProvider";
 
 function Splash() {
   return (
-    <div role="status" aria-label="Loading ParkFinder" className="grid min-h-dvh place-items-center">
+    <div role="status" aria-label={tNow("common.parkfinder")} className="grid min-h-dvh place-items-center">
       <Parky mood="loading" className="h-32 w-36" />
     </div>
   );
 }
 
 function SetupProblem() {
+  const t = useT();
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center px-6 py-10">
       <div className={`${cardClass} p-6`}>
         <Parky mood="confused" className="mb-3 h-28 w-32" />
-        <h1 className="text-xl font-bold">Supabase settings need attention</h1>
+        <h1 className="text-xl font-bold">{t("auth.setupTitle")}</h1>
         <p role="alert" className="mt-2 rounded-2xl bg-warning/10 px-4 py-3 text-sm ring-1 ring-warning/30 wrap-break-word">
           {config.problem}
         </p>
         <p className="mt-4 text-text-secondary">
-          Fix the environment variables in Vercel (Project → Settings → Environment Variables) or in{" "}
-          <code>.env.local</code>, then redeploy. The README walks through it.
+          {t.rich("auth.setupBody", (text) => <code key={text}>{text}</code>)}
         </p>
       </div>
     </main>

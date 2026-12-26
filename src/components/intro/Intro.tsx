@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { useRef, useState } from "react";
 import { config } from "@/lib/config";
 import { useInstall } from "@/lib/install";
+import { type T, useT } from "@/lib/i18n/store";
 import { Logo } from "../brand/Logo";
 import { Parky } from "../brand/Parky";
 import { Button, iconButtonClass } from "../ui/Button";
@@ -88,13 +89,14 @@ function FindArt() {
 
 function Extras() {
   const { platform } = useInstall();
+  const t = useT();
   const items = [
-    { icon: CircleParking, text: "Find car parks near you or where you're going" },
-    { icon: Bell, text: "Set a reminder to head back" },
-    { icon: WifiOff, text: "Works with no signal, even in basements" },
+    { icon: CircleParking, text: t("intro.extraFind") },
+    { icon: Bell, text: t("intro.extraReminder") },
+    { icon: WifiOff, text: t("intro.extraOffline") },
     {
       icon: Lock,
-      text: config.mode === "cloud" ? "Private to your account and backed up" : "Your records stay on this phone",
+      text: config.mode === "cloud" ? t("intro.extraCloud") : t("intro.extraLocal"),
     },
   ];
   return (
@@ -112,8 +114,8 @@ function Extras() {
       {platform !== "installed" && (
         <p className="mt-4 text-sm text-text-secondary">
           {platform === "ios" && config.mode === "local"
-            ? "Tip: add ParkFinder to your Home Screen first, so Safari doesn't delete your saved spots."
-            : "Tip: add ParkFinder to your Home Screen."}
+            ? t("intro.tipIos")
+            : t("intro.tipAdd")}
         </p>
       )}
     </div>
@@ -122,50 +124,45 @@ function Extras() {
 
 type Slide = { title: string; step?: string; art?: React.ReactNode; text?: React.ReactNode; list?: React.ReactNode };
 
-const SLIDES: Slide[] = [
-  {
-    title: "Welcome to ParkFinder",
-    text: "Never forget where you parked. I’m Parky, and here’s how it works.",
-    art: <WelcomeArt />,
-  },
-  {
-    step: "Step 1",
-    title: "Save your spot",
-    text: (
-      <>
-        When you park, tap <b>Save My Parking</b>. Take a photo and add the floor and bay number. Your location is
-        saved too.
-      </>
-    ),
-    art: <SaveArt />,
-  },
-  {
-    step: "Step 2",
-    title: "Find your car",
-    text: (
-      <>
-        Tap <b>Find My Car</b> to see your photos, bay number and directions. Then tap <b>I found my car</b> and the
-        spot moves to History.
-      </>
-    ),
-    art: <FindArt />,
-  },
-  {
-    title: "Good to know",
-    list: <Extras />,
-  },
-];
+function slidesFor(t: T): Slide[] {
+  const bold = (text: string) => <b key={text}>{text}</b>;
+  return [
+    {
+      title: t("intro.welcomeTitle"),
+      text: t("intro.welcomeText"),
+      art: <WelcomeArt />,
+    },
+    {
+      step: t("intro.step", { n: 1 }),
+      title: t("intro.saveTitle"),
+      text: <>{t.rich("intro.saveText", bold)}</>,
+      art: <SaveArt />,
+    },
+    {
+      step: t("intro.step", { n: 2 }),
+      title: t("intro.findTitle"),
+      text: <>{t.rich("intro.findText", bold)}</>,
+      art: <FindArt />,
+    },
+    {
+      title: t("intro.goodTitle"),
+      list: <Extras />,
+    },
+  ];
+}
 
 export function Intro({ replay, onDone }: { replay: boolean; onDone: () => void }) {
   const [index, setIndex] = useState(0);
   const touchStart = useRef<number | null>(null);
-  const slide = SLIDES[index];
-  const last = index === SLIDES.length - 1;
-  const go = (delta: number) => setIndex((i) => Math.min(SLIDES.length - 1, Math.max(0, i + delta)));
+  const t = useT();
+  const slides = slidesFor(t);
+  const slide = slides[index];
+  const last = index === slides.length - 1;
+  const go = (delta: number) => setIndex((i) => Math.min(slides.length - 1, Math.max(0, i + delta)));
 
   return (
     <main
-      aria-label="Introduction"
+      aria-label={t("intro.aria")}
       className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-6 pt-[max(1rem,env(safe-area-inset-top))]"
       onTouchStart={(event) => (touchStart.current = event.touches[0].clientX)}
       onTouchEnd={(event) => {
@@ -178,7 +175,7 @@ export function Intro({ replay, onDone }: { replay: boolean; onDone: () => void 
     >
       <div className="flex min-h-11 items-center justify-between">
         {index > 0 ? (
-          <button type="button" onClick={() => go(-1)} aria-label="Previous" className={iconButtonClass}>
+          <button type="button" onClick={() => go(-1)} aria-label={t("intro.previous")} className={iconButtonClass}>
             <ChevronLeft aria-hidden className="size-6" />
           </button>
         ) : (
@@ -190,7 +187,7 @@ export function Intro({ replay, onDone }: { replay: boolean; onDone: () => void 
             onClick={onDone}
             className="min-h-11 rounded-xl px-3 font-semibold text-text-secondary transition-colors hover:text-link"
           >
-            {replay ? "Close" : "Skip"}
+            {replay ? t("intro.close") : t("common.skip")}
           </button>
         )}
       </div>
@@ -215,10 +212,10 @@ export function Intro({ replay, onDone }: { replay: boolean; onDone: () => void 
 
       <div className="sticky bottom-0 -mx-6 bg-background px-6 pt-2 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
         <p className="sr-only">
-          Page {index + 1} of {SLIDES.length}
+          {t("intro.pageOf", { n: index + 1, total: slides.length })}
         </p>
         <div aria-hidden className="mb-5 flex justify-center gap-2 [@media(max-height:720px)]:mb-3">
-          {SLIDES.map((item, i) => (
+          {slides.map((item, i) => (
             <span
               key={item.title}
               className={`h-2 rounded-full transition-all duration-300 ${i === index ? "w-6 bg-primary" : "w-2 bg-border"}`}
@@ -226,7 +223,7 @@ export function Intro({ replay, onDone }: { replay: boolean; onDone: () => void 
           ))}
         </div>
         <Button variant="primary" size="lg" className="w-full" onClick={() => (last ? onDone() : go(1))}>
-          {last ? (replay ? "Done" : "Get started") : "Next"}
+          {last ? (replay ? t("common.done") : t("intro.getStarted")) : t("common.next")}
         </Button>
       </div>
     </main>

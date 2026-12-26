@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import "@/lib/install";
+import { useApplyLocale } from "@/lib/i18n/store";
 import { useApplyTextSize } from "@/lib/text-size";
 import { useApplyTheme } from "@/lib/theme";
 import { MainNav } from "../layout/MainNav";
@@ -35,6 +36,8 @@ function ServiceWorker() {
 function ThemeSync() {
   useApplyTheme(usePathname());
   useApplyTextSize();
+  // Keeps <html lang> in step with the chosen language. Screens re-render on their own (useT).
+  useApplyLocale();
   return null;
 }
 

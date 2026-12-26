@@ -8,6 +8,7 @@ import { getSupabase, homeAddress } from "@/lib/supabase/client";
 import { Logo } from "../brand/Logo";
 import { Parky } from "../brand/Parky";
 import { Button } from "../ui/Button";
+import { useT } from "@/lib/i18n/store";
 import { cardClass } from "../ui/Card";
 import { inputClass } from "../ui/ChipSelect";
 import { GOOGLE_ATTEMPT, GoogleButton, useGoogleEnabled } from "./GoogleSignIn";
@@ -30,6 +31,7 @@ export function PasswordField({
   optional?: boolean;
 }) {
   const id = useId();
+  const t = useT();
   const [visible, setVisible] = useState(false);
   return (
     <div>
@@ -50,7 +52,7 @@ export function PasswordField({
         <button
           type="button"
           onClick={() => setVisible((v) => !v)}
-          aria-label={visible ? "Hide password" : "Show password"}
+          aria-label={visible ? t("auth.hidePassword") : t("auth.showPassword")}
           className="absolute top-1/2 right-1 grid size-11 -translate-y-1/2 place-items-center rounded-xl text-text-secondary transition-colors hover:text-link"
         >
           {visible ? <EyeOff aria-hidden className="size-5" /> : <Eye aria-hidden className="size-5" />}
@@ -70,6 +72,7 @@ export function AuthScreen() {
   );
   const [sent, setSent] = useState<string | null>(null);
   const emailId = useId();
+  const t = useT();
   const google = useGoogleEnabled();
   const invited = useKeptInvite() !== null;
 
@@ -108,7 +111,7 @@ export function AuthScreen() {
           throw Object.assign(new Error("exists"), { code: "user_already_exists" });
         }
         if (!data.session) {
-          setSent(`Almost done! We sent a confirmation link to ${address}. Open it, then sign in.`);
+          setSent(t("auth.confirmSent", { address }));
           setMode("sign-in");
         }
       } else {
@@ -116,19 +119,19 @@ export function AuthScreen() {
           redirectTo: `${window.location.origin}/reset-password`,
         });
         if (error) throw error;
-        setSent(`If ${address} has an account, a reset link is on its way.`);
+        setSent(t("auth.resetSent", { address }));
       }
     } catch (problem) {
       // An account made with Google has no password, so the email form can't open it.
       const { code } = problem as { code?: string };
       const tryGoogle = google && ["invalid_credentials", "user_already_exists", "email_exists"].includes(code ?? "");
-      setError(authErrorMessage(problem as Error) + (tryGoogle ? " If you use Google, tap Continue with Google." : ""));
+      setError(authErrorMessage(problem as Error) + (tryGoogle ? t("auth.googleHint") : ""));
     } finally {
       setBusy(false);
     }
   }
 
-  const titles = { "sign-in": "Sign in", "sign-up": "Create account", forgot: "Reset password" };
+  const titles = { "sign-in": t("auth.signIn"), "sign-up": t("auth.createAccount"), forgot: t("auth.resetPassword") };
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md animate-rise flex-col justify-center px-4 py-8">
@@ -137,12 +140,12 @@ export function AuthScreen() {
         <h1>
           <Logo />
         </h1>
-        <p className="mt-1.5 text-text-secondary">Never forget where you parked.</p>
+        <p className="mt-1.5 text-text-secondary">{t("common.neverForget")}</p>
       </div>
 
       {invited && (
         <p role="status" className="mb-4 rounded-2xl bg-blue-light px-4 py-3 text-center text-sm font-semibold ring-1 ring-blue/25">
-          To join the car you&apos;ve been invited to, sign in or create an account.
+          {t("auth.invited")}
         </p>
       )}
 
@@ -156,13 +159,13 @@ export function AuthScreen() {
               }}
             />
             <p className="my-4 flex items-center gap-3 text-sm text-text-secondary before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border">
-              or use email
+              {t("auth.orEmail")}
             </p>
           </>
         )}
 
         {mode !== "forgot" ? (
-          <div role="tablist" aria-label="Sign in or create account" className="mb-5 grid grid-cols-2 gap-1 rounded-2xl bg-background p-1">
+          <div role="tablist" aria-label={t("auth.tabsAria")} className="mb-5 grid grid-cols-2 gap-1 rounded-2xl bg-background p-1">
             {(["sign-in", "sign-up"] as const).map((tab) => (
               <button
                 key={tab}
@@ -178,8 +181,8 @@ export function AuthScreen() {
           </div>
         ) : (
           <div className="mb-5">
-            <h2 className="text-xl font-bold">Reset password</h2>
-            <p className="text-sm text-text-secondary">We&apos;ll email you a link to choose a new one.</p>
+            <h2 className="text-xl font-bold">{t("auth.resetPassword")}</h2>
+            <p className="text-sm text-text-secondary">{t("auth.resetHint")}</p>
           </div>
         )}
 
@@ -198,7 +201,7 @@ export function AuthScreen() {
         <form onSubmit={submit} className="space-y-4">
           <div>
             <label htmlFor={emailId} className="mb-1.5 block text-sm font-semibold text-text-secondary">
-              Email
+              {t("auth.email")}
             </label>
             <input
               id={emailId}
@@ -213,14 +216,14 @@ export function AuthScreen() {
           </div>
           {mode !== "forgot" && (
             <PasswordField
-              label={mode === "sign-up" ? "Password (at least 6 characters)" : "Password"}
+              label={mode === "sign-up" ? t("auth.passwordNew") : t("auth.password")}
               value={password}
               onChange={setPassword}
               autoComplete={mode === "sign-up" ? "new-password" : "current-password"}
             />
           )}
           <Button type="submit" variant="primary" size="lg" className="w-full" loading={busy}>
-            {mode === "forgot" ? "Send reset link" : titles[mode]}
+            {mode === "forgot" ? t("auth.sendReset") : titles[mode]}
           </Button>
         </form>
 
@@ -230,12 +233,12 @@ export function AuthScreen() {
             onClick={() => switchMode(mode === "forgot" ? "sign-in" : "forgot")}
             className="min-h-11 rounded-lg px-3 text-sm font-semibold text-link hover:text-link-hover"
           >
-            {mode === "forgot" ? "Back to sign in" : "Forgot password?"}
+            {mode === "forgot" ? t("auth.backToSignIn") : t("auth.forgot")}
           </button>
         </div>
       </div>
 
-      <p className="mt-5 text-center text-sm text-text-secondary">Only you, and people you share a car with, can see your records.</p>
+      <p className="mt-5 text-center text-sm text-text-secondary">{t("auth.privacy")}</p>
     </main>
   );
 }

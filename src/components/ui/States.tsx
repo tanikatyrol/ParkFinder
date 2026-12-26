@@ -1,4 +1,7 @@
+"use client";
+
 import { LoaderCircle } from "lucide-react";
+import { useT } from "@/lib/i18n/store";
 import { Parky, type Mood } from "../brand/Parky";
 import { Button } from "./Button";
 
@@ -26,11 +29,13 @@ export function EmptyState({
 }
 
 /** Parky on his way: for a whole screen that's still loading. */
-export function Spinner({ label = "Loading…" }: { label?: string }) {
+export function Spinner({ label }: { label?: string }) {
+  const t = useT();
+  const text = label ?? t("common.loading");
   return (
     <div role="status" className="flex animate-fade flex-col items-center justify-center gap-2 py-14 text-text-secondary">
       <Parky mood="loading" className="h-28 w-32" />
-      <span className="text-sm font-semibold">{label}</span>
+      <span className="text-sm font-semibold">{text}</span>
     </div>
   );
 }
@@ -41,6 +46,7 @@ export function SmallSpinner({ className = "size-5", label }: { className?: stri
 }
 
 export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
+  const t = useT();
   return (
     <div role="alert" className="flex flex-col items-center px-6 py-10 text-center">
       <Parky mood="confused" className="mb-4 h-36 w-40" />
@@ -48,7 +54,7 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
       <p className="mt-1.5 max-w-xs text-text-secondary">{message}</p>
       {onRetry && (
         <Button className="mt-5 min-w-40" onClick={onRetry}>
-          Try again
+          {t("common.tryAgain")}
         </Button>
       )}
     </div>
