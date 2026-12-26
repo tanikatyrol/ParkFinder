@@ -38,6 +38,7 @@ export function ParkyScene3D({ className = "", fallback }: { className?: string;
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+    // Two is plenty for a small picture; more only costs battery on phones.
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -250,20 +251,26 @@ export function ParkyScene3D({ className = "", fallback }: { className?: string;
     };
     tick();
 
-    // Keep the scene visible only while it's on screen, so it doesn't draw for nothing.
-    const io = new IntersectionObserver(([entry]) => {
-      if (!entry) return;
-      if (entry.isIntersecting) {
-        if (!frame) tick();
-      } else {
+    // Draw only while the scene is on screen and the tab is visible, so it costs nothing otherwise.
+    let onScreen = true;
+    const sync = () => {
+      const should = onScreen && !document.hidden;
+      if (should && !frame) tick();
+      if (!should && frame) {
         cancelAnimationFrame(frame);
         frame = 0;
       }
+    };
+    const io = new IntersectionObserver(([entry]) => {
+      onScreen = !!entry?.isIntersecting;
+      sync();
     });
     io.observe(el);
+    document.addEventListener("visibilitychange", sync);
 
     return () => {
       cancelAnimationFrame(frame);
+      document.removeEventListener("visibilitychange", sync);
       io.disconnect();
       observer.disconnect();
       el.removeEventListener("pointerdown", onDown);

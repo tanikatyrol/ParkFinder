@@ -34,7 +34,7 @@ export function useShareExtras(session: LocalSession): ShareExtras {
 
 const tones = {
   /** On the navy card: a light button. */
-  onNavy: "bg-white text-[#0b6e5f] hover:bg-blue-light",
+  onNavy: "bg-white text-[#0b6e5f] hover:bg-[#eaf2ff]",
   /** On the page: WhatsApp's green. */
   onPage: "bg-[#0b6e5f] text-white hover:bg-[#095b4f]",
 };

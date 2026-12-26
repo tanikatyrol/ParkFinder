@@ -80,6 +80,16 @@ export async function scheduleReminder(sessionId: string, remindAt: string, body
   }
 }
 
+/**
+ * Which spots' waiting alerts an update should take off the phone. A spot whose
+ * reminder was cleared loses it. A moved reminder is replaced by the next
+ * schedule, which closes the old alert itself, so it isn't cancelled first.
+ */
+export function alertsToCancel(sessionId: string, changes: Record<string, unknown>, closedSpots: string[]): string[] {
+  const cleared = "remindAt" in changes && !changes.remindAt;
+  return [...(cleared ? [sessionId] : []), ...closedSpots];
+}
+
 /** Takes a spot's waiting reminder off the phone (it was changed or removed). */
 export async function cancelScheduledReminder(sessionId: string) {
   const worker = await registration();
