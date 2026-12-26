@@ -180,7 +180,7 @@ export function QuickSave({ onSaved, className = "" }: { onSaved?: () => void; c
             onClick={tap}
             disabled={saving}
             aria-busy={saving || undefined}
-            className="group flex min-h-20 w-full items-center gap-4 rounded-2xl bg-white p-4 text-left text-heading transition duration-200 hover:bg-blue-light active:scale-[0.98] disabled:opacity-80"
+            className="group flex min-h-20 w-full items-center gap-4 rounded-2xl bg-white p-4 text-left text-[#142d4e] transition duration-200 hover:bg-[#eaf2ff] active:scale-[0.98] disabled:opacity-80"
           >
             <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-primary text-white transition-transform group-hover:scale-105">
               {saving ? <span aria-hidden className="size-7 animate-spin rounded-full border-3 border-white/40 border-t-white" /> : <MapPin aria-hidden className="size-8" strokeWidth={2.4} />}
@@ -189,7 +189,7 @@ export function QuickSave({ onSaved, className = "" }: { onSaved?: () => void; c
               <span className="block text-2xl leading-tight font-extrabold tracking-tight">
                 {saving ? "Saving…" : carName ? `I've parked ${carName}` : "I've parked"}
               </span>
-              <span className="block text-sm text-text-secondary">
+              <span className="block text-sm text-[#4a5a72]">
                 {saving ? "Getting your location" : "One tap — no typing needed"}
               </span>
             </span>

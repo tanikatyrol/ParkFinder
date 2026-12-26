@@ -36,7 +36,7 @@ export function ReadAloudButton({
         aria-label={label}
         onClick={speak}
         className={`grid min-h-14 min-w-14 place-items-center rounded-2xl transition active:scale-[0.98] ${
-          voice.speaking ? "bg-white text-heading" : "bg-white/12 text-white hover:bg-white/20"
+          voice.speaking ? "bg-white text-[#142d4e]" : "bg-white/12 text-white hover:bg-white/20"
         }`}
       >
         <Icon aria-hidden className="size-6" />

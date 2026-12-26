@@ -1,6 +1,7 @@
 "use client";
 
 import { Bell, Camera, Car, ChevronLeft, CircleParking, Lock, MapPin, Navigation, WifiOff } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useRef, useState } from "react";
 import { config } from "@/lib/config";
 import { useInstall } from "@/lib/install";
@@ -9,16 +10,22 @@ import { Parky } from "../brand/Parky";
 import { Button, iconButtonClass } from "../ui/Button";
 import { cardClass } from "../ui/Card";
 
+// Three.js is big, so the 3D Parky loads after the intro has appeared. The drawing is the placeholder and the fallback.
+const ParkyScene3D = dynamic(() => import("../brand/ParkyScene3D").then((m) => m.ParkyScene3D), {
+  ssr: false,
+  loading: () => <Parky mood="welcome" className="size-56" />,
+});
+
 function WelcomeArt() {
   const pin = "absolute grid size-10 animate-pop place-items-center rounded-full text-lg font-extrabold shadow-raised ring-4 ring-card";
   return (
-    <div aria-hidden className="relative grid size-64 place-items-center">
-      <span className="absolute inset-0 rounded-full bg-blue-light" />
-      <span className="absolute inset-8 rounded-full bg-card shadow-card" />
-      <Parky mood="welcome" className="relative size-56" />
-      <span className={`${pin} top-3 left-3 bg-primary text-white`}>P</span>
-      <span className={`${pin} top-14 -right-2 bg-navy text-white [animation-delay:0.15s]`}>P</span>
-      <span className={`${pin} bottom-4 -left-1 bg-card text-link [animation-delay:0.3s]`}>P</span>
+    <div className="relative grid size-64 place-items-center">
+      <span aria-hidden className="absolute inset-0 rounded-full bg-blue-light" />
+      <span aria-hidden className="absolute inset-8 rounded-full bg-card shadow-card" />
+      <ParkyScene3D className="absolute inset-4" fallback={<Parky mood="welcome" className="relative size-56" />} />
+      <span aria-hidden className={`${pin} top-3 left-3 bg-primary text-white`}>P</span>
+      <span aria-hidden className={`${pin} top-14 -right-2 bg-navy text-white [animation-delay:0.15s]`}>P</span>
+      <span aria-hidden className={`${pin} bottom-4 -left-1 bg-card text-link [animation-delay:0.3s]`}>P</span>
     </div>
   );
 }
